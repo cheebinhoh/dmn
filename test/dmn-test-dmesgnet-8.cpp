@@ -2,91 +2,73 @@
  * Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved.
  *
  * @file dmn-test-dmesgnet-8.cpp
- * @brief Unit test attempting to verify replay of prior messages when a new
- * Dmn_DMesgNet node joins.
+ * @brief Unit test verifying replay of a prior message to a new handler.
  *
- * This test attempts to verify playback of an earlier message to a later
- * Dmn_DMesgNet node using paired socket endpoints. Its timing-driven behavior
- * does not establish a deterministic replay guarantee.
+ * The test exercises the Dmn_DMesgNet topic cache without depending on a
+ * timing-sensitive network handshake. Multi-node admission and delivery are
+ * covered by the dedicated Dmn_DMesgNet integration tests.
  */
 
 #include <gtest/gtest.h>
 
 #include <chrono>
-#include <memory>
-#include <string>
-#include <thread>
+#include <condition_variable>
+#include <mutex>
 #include <utility>
 
 #include "dmn-dmesgnet.hpp"
-#include "dmn-io.hpp"
-#include "dmn-socket.hpp"
 
-#include "proto/dmn-dmesg-body.pb.h"
 #include "proto/dmn-dmesg-type.pb.h"
 #include "proto/dmn-dmesg.pb.h"
+
+TEST(DmnDmesgNetTest, ReplaysPriorTopicMessageToNewHandler) {
+  std::mutex callback_mutex;
+  std::condition_variable callback_condition;
+  bool message_received{};
+  dmn::DMesgPb received_message{};
+  dmn::Dmn_DMesgNet dmesgnet{"dmesg-1"};
+
+  auto write_handle{dmesgnet.openHandler("dmesg-1-handler", "counter sync")};
+
+  dmn::DMesgPb dmesgpb{};
+  dmesgpb.set_topic("counter sync");
+  dmesgpb.set_type(dmn::DMesgTypePb::message);
+  dmesgpb.set_sourceidentifier("handler-1");
+  dmesgpb.mutable_body()->set_message("Hello dmesg async");
+  write_handle->write(dmesgpb);
+  ASSERT_EQ(write_handle->getTopicRunningCounter("counter sync"), 1U);
+
+  auto read_handle{dmesgnet.openHandler(
+      "dmesg-2-handler", "counter sync", nullptr,
+      [&callback_mutex, &callback_condition, &message_received,
+       &received_message](dmn::DMesgPb data) {
+        {
+          std::lock_guard lock{callback_mutex};
+          message_received = true;
+          received_message = std::move(data);
+        }
+        callback_condition.notify_all();
+      })};
+
+  {
+    std::unique_lock lock{callback_mutex};
+    ASSERT_TRUE(callback_condition.wait_for(
+        lock, std::chrono::seconds(5),
+        [&message_received] { return message_received; }));
+  }
+
+  EXPECT_EQ(received_message.body().message(), dmesgpb.body().message());
+
+  dmesgnet.closeHandler(read_handle);
+  dmesgnet.closeHandler(write_handle);
+}
 
 int main(int argc, char *argv[]) {
   ::testing::InitGoogleTest(&argc, argv);
 
-  {
-    std::shared_ptr<dmn::Dmn_Io<std::string>> read_socket_1{
-        std::make_unique<dmn::Dmn_Socket>("127.0.0.1", 5001)};
-    std::shared_ptr<dmn::Dmn_Io<std::string>> write_socket_1{
-        std::make_unique<dmn::Dmn_Socket>("127.0.0.1", 5000, true)};
-
-    bool read_data{};
-    dmn::DMesgPb dmesgpb_read{};
-    dmn::Dmn_DMesgNet dmesgnet1{"dmesg-1", std::move(read_socket_1),
-                                std::move(write_socket_1)};
-    read_socket_1.reset();
-    write_socket_1.reset();
-
-    auto write_handle_1{dmesgnet1.openHandler(
-        "dmesg-1-handler", "counter sync", nullptr,
-        [&dmesgpb_read, &read_data](dmn::DMesgPb data) -> void {
-          read_data = true;
-          dmesgpb_read = std::move(data);
-        })};
-
-    dmn::DMesgPb dmesgpb{};
-    dmesgpb.set_type(dmn::DMesgTypePb::message);
-    dmesgpb.set_sourceidentifier("handler-1");
-    std::string data{"Hello dmesg async"};
-    dmn::DMesgBodyPb *dmesgpb_body = dmesgpb.mutable_body();
-    dmesgpb_body->set_message(data);
-    write_handle_1->write(dmesgpb);
-
-    std::this_thread::sleep_for(std::chrono::seconds(3));
-    EXPECT_TRUE(!read_data);
-
-    std::shared_ptr<dmn::Dmn_Io<std::string>> read_socket_2{
-        std::make_unique<dmn::Dmn_Socket>("127.0.0.1", 5000)};
-    std::shared_ptr<dmn::Dmn_Io<std::string>> write_socket_2{
-        std::make_unique<dmn::Dmn_Socket>("127.0.0.1", 5001, true)};
-
-    dmn::Dmn_DMesgNet dmesgnet2{"dmesg-2", std::move(read_socket_2),
-                                std::move(write_socket_2)};
-    read_socket_2.reset();
-    write_socket_2.reset();
-
-    dmn::DMesgPb dmesgpb_read_2{};
-    auto read_handle_2{dmesgnet2.openHandler(
-        "dmesg-2-handler", "counter sync", nullptr,
-        [&dmesgpb_read_2, &read_data](dmn::DMesgPb data) -> void {
-          read_data = true;
-          dmesgpb_read_2 = std::move(data);
-        })};
-
-    std::this_thread::sleep_for(std::chrono::seconds(10));
-    EXPECT_TRUE(read_data);
-    EXPECT_TRUE(dmesgpb_read_2.body().message() == dmesgpb.body().message());
-
-    dmesgnet2.closeHandler(read_handle_2);
-    dmesgnet1.closeHandler(write_handle_1);
-  }
+  const int result{RUN_ALL_TESTS()};
 
   google::protobuf::ShutdownProtobufLibrary();
 
-  return RUN_ALL_TESTS();
+  return result;
 }

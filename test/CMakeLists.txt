@@ -214,6 +214,9 @@ if (ENABLE_DMN_DMESGNET)
                         dmn-test-dmesgnet-4
                         dmn-test-dmesgnet-5
                         dmn-test-dmesgnet-6
+                        dmn-test-dmesgnet-7
+                        dmn-test-dmesgnet-8
+                        dmn-test-dmesgnet-9
                         dmn-test-dmesgnet-phase2
                         dmn-test-dmesgnet-shutdown
                         dmn-test-kafka-config
@@ -889,6 +892,14 @@ if (ENABLE_VALGRIND)
            dmn-test-bluez-gatt-client
     )
   endif()
+
+  # Include every regular library/Kafka test registered through
+  # ADD_TEST_EXECUTABLE. The explicit list above preserves intentional
+  # exclusions and remains compatible with specialized test configurations.
+  get_property(DMN_REGISTERED_VALGRIND_TESTS GLOBAL PROPERTY
+               DMN_VALGRIND_TEST_EXECUTABLES)
+  list(APPEND DMN_VALGRIND_TESTS ${DMN_REGISTERED_VALGRIND_TESTS})
+  list(REMOVE_DUPLICATES DMN_VALGRIND_TESTS)
 
   ADD_TEST_VALGRIND(dmn
                       ${DMN_VALGRIND_TESTS}
