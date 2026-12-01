@@ -3327,9 +3327,9 @@ TEST(DmnBluezDeviceList, SignalQueueOverflowInvalidatesAndResynchronizes) {
   client.setEventHandler([&](const auto &event) {
     std::lock_guard lock{mutex};
 
-    overflowReported |=
-        event.kind == dmn::Dmn_BluezEventKind::Error &&
-        event.message.find("signal queue dropped") != std::string::npos;
+    overflowReported |= event.kind == dmn::Dmn_BluezEventKind::Error &&
+                        event.message.find("D-Bus signal delivery overflow") !=
+                            std::string::npos;
     inventoryRestoredAfterOverflow |=
         overflowReported &&
         event.kind == dmn::Dmn_BluezEventKind::ServiceAvailable;
@@ -3369,7 +3369,7 @@ TEST(DmnBluezDeviceList, StagingOverflowRejectsSnapshotAndAllowsRetry) {
 
   client.setEventHandler([&](const auto &event) {
     if (event.kind == dmn::Dmn_BluezEventKind::Error &&
-        event.message.find("staging queue overflow") != std::string::npos) {
+        event.message.find("snapshot staging overflow") != std::string::npos) {
       std::lock_guard lock{mutex};
 
       overflowEvent = true;
@@ -3394,7 +3394,7 @@ TEST(DmnBluezDeviceList, StagingOverflowRejectsSnapshotAndAllowsRetry) {
   const auto failedSnapshot{pendingSnapshot.get()};
   ASSERT_FALSE(failedSnapshot);
   EXPECT_EQ(failedSnapshot.error().kind, dmn::Dmn_DbusErrorKind::ResourceLimit);
-  EXPECT_NE(failedSnapshot.error().message.find("staging queue overflow"),
+  EXPECT_NE(failedSnapshot.error().message.find("snapshot staging overflow"),
             std::string::npos);
   EXPECT_TRUE(client.devices().empty());
 

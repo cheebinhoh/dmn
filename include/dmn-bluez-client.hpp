@@ -194,7 +194,8 @@ enum class Dmn_BluezEventKind {
   DeviceRemoved,
 
   /**
-   * @brief An inventory, signal-decoding, or synchronization error occurred.
+   * @brief An inventory, signal-decoding, queue, or synchronization error
+   *        occurred; inspect the message for the failed layer and recovery.
    */
   Error,
 
@@ -231,6 +232,9 @@ struct Dmn_BluezEvent {
 
   /**
    * @brief Human-readable detail for service-state and error events.
+   *
+   * Error messages identify whether D-Bus signal delivery, snapshot staging,
+   * or application event delivery overflowed and state the required recovery.
    */
   std::string message;
 };

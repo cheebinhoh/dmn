@@ -335,7 +335,8 @@ public:
 
         return std::unexpected(makeError(
             Dmn_DbusErrorKind::ResourceLimit,
-            "BlueZ inventory staging queue overflow; retry snapshot"));
+            "BlueZ snapshot staging overflow: live signals exceeded the "
+            "staging limit; retry the snapshot"));
       }
 
       auto previousDevices{std::move(m_devices)};
@@ -865,7 +866,8 @@ private:
               {Dmn_BluezEventKind::Error,
                {},
                {},
-               "BlueZ inventory staging queue overflow; resnapshot required"});
+               "BlueZ snapshot staging overflow: live signals exceeded the "
+               "staging limit; snapshot invalidated; retry required"});
         } else {
           m_staged_signals.push_back(
               {member, std::move(path), std::move(arguments)});
@@ -907,8 +909,9 @@ private:
       events.push_back({Dmn_BluezEventKind::Error,
                         {},
                         {},
-                        "D-Bus signal queue dropped BlueZ events; "
-                        "resynchronizing inventory"});
+                        "D-Bus signal delivery overflow: BlueZ signals were "
+                        "dropped; inventory invalidated; resynchronization "
+                        "scheduled"});
     }
 
     for (const auto &event : events) {
@@ -1095,8 +1098,9 @@ private:
         m_event_queue.push_back({Dmn_BluezEventKind::Error,
                                  {},
                                  {},
-                                 "BlueZ event queue overflow; inventory "
-                                 "resynchronization required"});
+                                 "BlueZ event delivery overflow: pending "
+                                 "events were discarded; inventory "
+                                 "invalidated; resynchronization scheduled"});
       } else {
         m_event_queue.push_back(event);
       }

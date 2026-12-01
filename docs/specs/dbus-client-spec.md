@@ -385,7 +385,10 @@ invalidates the cached adapter/device inventory, emits an error event, and
 requests a fresh `GetManagedObjects` snapshot. It never attempts to infer or
 replay dropped `PropertiesChanged`, `InterfacesAdded`, or `InterfacesRemoved`
 signals. The snapshot is authoritative; `ServiceAvailable` is emitted only
-after a successful resynchronization.
+after a successful resynchronization. BlueZ error messages distinguish
+transport signal-delivery overflow, snapshot staging overflow, and
+application event-delivery overflow; each message identifies the invalidated
+state and whether a snapshot retry or scheduled resynchronization is required.
 
 ## 4. BlueZ layer built on the generic capability
 
