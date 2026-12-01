@@ -1568,6 +1568,64 @@ TEST_F(DbusClientTest, ShutdownReportsQueuedSignalsItDiscards) {
   EXPECT_GT(status.shutdown_discarded_signal_bytes, 0U);
 }
 
+TEST_F(DbusClientTest,
+       DeliversSignalOverflowNotificationOutsideTheBoundedSignalQueue) {
+  auto config{dmn::Dmn_DbusClientConfig{}};
+  config.bus_kind = dmn::Dmn_DbusBusKind::Address;
+  config.bus_address = m_bus.address();
+  config.limits.max_signal_messages = 1;
+  dmn::Dmn_DbusClient client{config};
+
+  std::mutex mutex;
+  std::condition_variable condition;
+  bool callbackStarted{};
+  bool overflowReported{};
+  std::size_t droppedMessages{};
+  std::promise<void> releasePromise;
+  auto release{releasePromise.get_future().share()};
+
+  client.setSignalOverflowHandler([&](const auto &overflow) {
+    std::lock_guard lock{mutex};
+
+    overflowReported = true;
+    droppedMessages = overflow.dropped_signal_messages;
+    condition.notify_all();
+  });
+
+  dmn::Dmn_DbusSignalMatch match;
+  match.interface = kInterface;
+  match.member = "Changed";
+  auto subscription{
+      client.subscribe(match, [&](std::vector<dmn::Dmn_DbusValue>) {
+        {
+          std::lock_guard lock{mutex};
+
+          callbackStarted = true;
+          condition.notify_all();
+        }
+
+        release.wait();
+      })};
+  ASSERT_TRUE(subscription) << subscription.error().message;
+
+  auto emitted{
+      client.call(kServiceName, kObjectPath, kInterface, "EmitSignalBurst")};
+  ASSERT_TRUE(emitted) << emitted.error().message;
+
+  {
+    std::unique_lock lock{mutex};
+
+    ASSERT_TRUE(condition.wait_for(lock, 2s, [&] { return callbackStarted; }));
+    ASSERT_TRUE(condition.wait_for(lock, 2s, [&] { return overflowReported; }));
+  }
+
+  EXPECT_GT(droppedMessages, 0U);
+  EXPECT_GT(client.status().dropped_signal_messages, 0U);
+
+  releasePromise.set_value();
+  EXPECT_TRUE(client.drainSignalCallbacks());
+}
+
 TEST_F(DbusClientTest, RejectsArrayElementTypeMismatchBeforeSendingCall) {
   const auto callsBefore{m_service->echoCallCount()};
   auto mismatched{

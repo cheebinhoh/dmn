@@ -336,6 +336,23 @@ struct Dmn_DbusClientStatus {
 };
 
 /**
+ * @brief Coalesced notification that signal deliveries were dropped at a
+ *        callback-queue bound.
+ */
+struct Dmn_DbusSignalOverflow {
+  /**
+   * @brief Number of incoming signals dropped since the prior notification.
+   */
+  std::size_t dropped_signal_messages{};
+
+  /**
+   * @brief Encoded bytes belonging to signals dropped since the prior
+   *        notification.
+   */
+  std::size_t dropped_signal_bytes{};
+};
+
+/**
  * @brief Move-only RAII token that owns one signal subscription.
  *
  * Destroying or explicitly cancelling the token removes its match and
@@ -529,7 +546,7 @@ private:
  * worker. Signal callbacks receive owned values on the callback worker, not
  * on the dispatch worker. Signal callback deliveries and serialized message
  * sizes are bounded by Dmn_DbusClientLimits; overload is reflected in
- * status().
+ * status() and may be delivered through the coalesced overflow handler.
  *
  * The synchronous call() helper waits on its calling thread and must not be
  * called from the dispatch worker. Do not call it from a signal callback
@@ -581,6 +598,12 @@ public:
    * @brief Signal callback receiving its object path and owned arguments.
    */
   using SignalCallbackWithPath = std::function<void(std::string, Arguments)>;
+
+  /**
+   * @brief Callback receiving a coalesced signal-queue overflow notification.
+   */
+  using SignalOverflowCallback =
+      std::function<void(const Dmn_DbusSignalOverflow &)>;
 
   /**
    * @brief Connect to the explicitly selected bus without fallback.
@@ -758,6 +781,19 @@ public:
                                        SignalCallbackWithPath callback,
                                        std::chrono::milliseconds timeout)
       -> Dmn_DbusResult<Dmn_DbusSubscription>;
+
+  /**
+   * @brief Install or clear the bounded signal-overflow notification handler.
+   *
+   * The handler runs on the client-owned callback worker, never from the
+   * libdbus dispatch/filter thread. Multiple dropped signals are coalesced
+   * into one reserved notification so queue saturation cannot suppress the
+   * notification itself. Clearing the handler discards any pending
+   * notification; those drops remain observable through status() only.
+   *
+   * @param handler Callback invoked after one or more signal deliveries drop.
+   */
+  void setSignalOverflowHandler(SignalOverflowCallback handler);
 
   /**
    * @brief Wait for all signal callbacks queued before this call to finish.

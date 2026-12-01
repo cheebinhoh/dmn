@@ -169,6 +169,11 @@ includes:
 - A callback-queue drain barrier that waits for signal callbacks already
   queued before the barrier to finish. It cannot be called from the callback
   worker itself.
+- A coalesced signal-overflow notification handler delivered on the callback
+  worker through reserved out-of-band capacity. Queue saturation must not hide
+  the fact that signal state was lost. The notification reports the number and
+  encoded bytes dropped since the prior notification; the cumulative counters
+  remain available through `status()`.
 - Support for the standard `org.freedesktop.DBus.ObjectManager` calls and
   signals through the generic typed value API. The generic layer transports
   and validates D-Bus values; BlueZ interprets its object/interface/property
@@ -317,6 +322,13 @@ callback worker; shutdown from that context would self-join.
 - The D-Bus dispatch callback performs bounded signature/type/size checks and
   copies data into owned values. It never invokes application callbacks or
   waits on a DMesg/BlueZ/application queue.
+- When a signal delivery exceeds a configured callback-queue bound, the
+  dispatch callback increments the cumulative drop counters and records one
+  coalesced overflow notification without consuming normal callback capacity.
+  The callback worker delivers that notification before later normal signal
+  callbacks. If no overflow handler is installed, or the handler is cleared,
+  drops remain observable through `status()` only; pending notifications are
+  discarded when the handler is cleared.
 - A caller needing a snapshot/event ordering boundary drains the callback
   worker after the corresponding D-Bus reply; signals queued before that reply
   are processed before the caller closes its staging window.
@@ -326,8 +338,8 @@ callback worker; shutdown from that context would self-join.
   process-wide `Dmn_Runtime` unless an explicit executor contract is added.
 - Pending calls, signal subscriptions, callback deliveries, strings, arrays,
   and nested values have finite limits. Saturation, timeout, cancellation,
-  malformed data, and disconnect are observable outcomes, never silent
-  success.
+  malformed data, signal loss, and disconnect are observable outcomes, never
+  silent success.
 - Every call completes at most once. A late reply after timeout/cancellation
   is discarded. Shutdown rejects new work, completes pending calls with a
   shutdown outcome, cancels subscriptions, stops and joins dispatch/callback
@@ -367,6 +379,13 @@ must identify the narrow send/receive policy and user permissions required
 for the BlueZ operations actually used. Authentication by the local bus does
 not imply permission to pair/connect, or trust in any remote Bluetooth peer.
 Policy denial and missing BlueZ service are explicit typed errors.
+
+BlueZ installs a generic-client signal-overflow handler. On notification it
+invalidates the cached adapter/device inventory, emits an error event, and
+requests a fresh `GetManagedObjects` snapshot. It never attempts to infer or
+replay dropped `PropertiesChanged`, `InterfacesAdded`, or `InterfacesRemoved`
+signals. The snapshot is authoritative; `ServiceAvailable` is emitted only
+after a successful resynchronization.
 
 ## 4. BlueZ layer built on the generic capability
 
@@ -470,6 +489,10 @@ both bus selectors against private daemons, and exact/over resource
 boundaries. Legacy D-Bus endpoint/facade and DMesg conflict/lifetime
 regressions remain required gates.
 
+The overflow-specific test also fills the bounded signal queue while a
+callback is blocked and verifies that the reserved notification still reaches
+the callback worker with nonzero drop counts.
+
 Every public operation in `dmn-dbus-client.hpp` now has executable success
 and/or failure-path coverage against a standard Linux `dbus-daemon` started by
 the test fixture. Tests use a test-owned private bus address and fake D-Bus
@@ -568,7 +591,7 @@ Each public class/API surface is covered as follows:
 | `Dmn_DbusClient` construction and bus configuration                                                                                       | `DbusClientSessionTest.DefaultSessionSelectionUsesPrivateDaemon` runs in an isolated test process for default session selection; `DbusClientSessionTest.ExplicitAddressSelectsPrivateBusDaemon` connects to an explicitly addressed isolated bus; `DbusClientInitializationTest.SystemBusSelectionUsesPrivateDaemonOverride`; `DbusClientTest.RejectsInvalidConnectionConfigurationWithoutFallback`; `DbusClientTest.RejectsEveryZeroOrOutOfRangeResourceLimit`; concurrent runtime initialization with legacy endpoints. |
 | `call()` / `callAsync()`                                                                                                                  | Primitive/byte values, nested array/dictionary/struct/variant calls, remote error, timeout, bad identifiers, exact/over message-byte bounds on arguments and value/depth bounds on arguments and replies, in-flight and queued-command/subscription saturation, cancellation, late reply, disconnect, shutdown, and repeat-shutdown/admission cases.                                                                                                                                                                      |
 | `getProperty()` / `setProperty()`                                                                                                         | Typed get/set, remote unknown-property and wrong-value-type errors, and malformed property reply shapes in `DbusClientTest.GetsAndSetsTypedPropertiesThroughPropertiesInterface`.                                                                                                                                                                                                                                                                                                                                         |
-| `subscribe()` / `subscribeWithPath()`                                                                                                     | Callback execution context and ownership, exact path and path namespace filtering, retained path, invalid matches/callbacks and setup timeout validation, token cancellation, and overlap ordering.                                                                                                                                                                                                                                                                                                                  |
+| `subscribe()` / `subscribeWithPath()` / `setSignalOverflowHandler()`                                                                       | Callback execution context and ownership, exact path and path namespace filtering, retained path, invalid matches/callbacks and setup timeout validation, token cancellation, overlap ordering, and reserved overflow notification delivery when the normal signal queue is full.                                                                                                                                                                                                                                      |
 | `drainSignalCallbacks()`                                                                                                                  | Drains already-queued work; rejects invocation from the callback worker; reports shutdown.                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `dispatchThreadId()` / `status()`                                                                                                         | Stable worker identity, connection/pending/shutdown status, visible message/byte overflow and shutdown discards, and bus-disconnect state.                                                                                                                                                                                                                                                                                                                                                                                |
 | `Dmn_DbusClientLimits`                                                                                                                    | Invalid zero/out-of-range configuration; exact and over value/message/signal-byte thresholds; pending/command/subscription and signal-queue caps; recursive depth and oversized reply tests.                                                                                                                                                                                                                                                                                                                              |

@@ -34,13 +34,26 @@
  *          v
  *   private session/state worker --> private callback dispatcher
  *          |
- *          +--> backend-neutral record model and bounded delivery
+ *          +--> shared, backend-neutral record reconciliation
+ *          |      and bounded, ordered delivery
  *          |
- *          +--> Avahi on Linux
- *          `--> Bonjour/DNS-SD on macOS
+ *          `--> exactly one platform composition root
+ *                  +--> Avahi poller and native objects on Linux
+ *                  `--> Bonjour/DNS-SD poller and native objects on macOS
  *
- * Native backends own daemon references and translate callbacks into copied
- * discovery values. They do not know about Dmn_DMesgNet. The optional
+ * The record model and delivery queue are shared orchestration, not a native
+ * backend layered above or below the other backend. The selected composition
+ * root owns the platform poller, daemon references and native handles; it
+ * translates native callbacks into owned backend-neutral contributions, and
+ * the shared session worker reconciles them before the dispatcher emits
+ * bounded, ordered application events. Linux therefore uses Avahi *or*
+ * macOS uses Bonjour/DNS-SD; both are alternate providers of the same seam,
+ * never simultaneously active and never dependent on one another.
+ * Adding another platform backend should therefore require a new composition
+ * root and native adapter, not changes to the public value types, record
+ * model, delivery protocol or Dmn_DMesgNet integration.
+ *
+ * Native backends do not know about Dmn_DMesgNet. The optional
  * Dmn_DMesgNetDiscovery coordinator is a separate integration layer: an
  * application forwards selected discovery events to it, and its injected
  * transport factory decides whether a peer is merely environment-trusted or
