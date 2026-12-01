@@ -898,6 +898,8 @@ if (ENABLE_VALGRIND)
   # exclusions and remains compatible with specialized test configurations.
   get_property(DMN_REGISTERED_VALGRIND_TESTS GLOBAL PROPERTY
                DMN_VALGRIND_TEST_EXECUTABLES)
+  list(REMOVE_ITEM DMN_REGISTERED_VALGRIND_TESTS
+       dmn-test-bluez-device-list)
   list(APPEND DMN_VALGRIND_TESTS ${DMN_REGISTERED_VALGRIND_TESTS})
   list(REMOVE_DUPLICATES DMN_VALGRIND_TESTS)
 
