@@ -34,13 +34,26 @@
  *          v
  *   private session/state worker --> private callback dispatcher
  *          |
- *          +--> backend-neutral record model and bounded delivery
+ *          +--> shared, backend-neutral record reconciliation
+ *          |      and bounded, ordered delivery
  *          |
- *          +--> Avahi on Linux
- *          `--> Bonjour/DNS-SD on macOS
+ *          `--> exactly one platform composition root
+ *                  +--> Avahi poller and native objects on Linux
+ *                  `--> Bonjour/DNS-SD poller and native objects on macOS
  *
- * Native backends own daemon references and translate callbacks into copied
- * discovery values. They do not know about Dmn_DMesgNet. The optional
+ * The record model and delivery queue are shared orchestration, not a native
+ * backend layered above or below the other backend. The selected composition
+ * root owns the platform poller, daemon references and native handles; it
+ * translates native callbacks into owned backend-neutral contributions, and
+ * the shared session worker reconciles them before the dispatcher emits
+ * bounded, ordered application events. Linux therefore uses Avahi *or*
+ * macOS uses Bonjour/DNS-SD; both are alternate providers of the same seam,
+ * never simultaneously active and never dependent on one another.
+ * Adding another platform backend should therefore require a new composition
+ * root and native adapter, not changes to the public value types, record
+ * model, delivery protocol or Dmn_DMesgNet integration.
+ *
+ * Native backends do not know about Dmn_DMesgNet. The optional
  * Dmn_DMesgNetDiscovery coordinator is a separate integration layer: an
  * application forwards selected discovery events to it, and its injected
  * transport factory decides whether a peer is merely environment-trusted or
@@ -70,18 +83,18 @@ namespace dmn {
  * separately by Dmn_DiscoveryError.
  */
 enum class Dmn_DiscoveryErrorKind {
-  InvalidArgument,
-  Unsupported,
   BackendUnavailable,
-  Permission,
-  ResourceLimit,
-  Resolution,
-  Collision,
-  Cancelled,
-  Internal,
   CallbackFailure,
+  Cancelled,
+  Collision,
+  Internal,
+  InvalidArgument,
+  Permission,
   ReentrantCall,
-  Stopped
+  Resolution,
+  ResourceLimit,
+  Stopped,
+  Unsupported
 };
 
 /**
@@ -183,10 +196,10 @@ struct Dmn_DiscoveryRefreshStatus {
 
 /** @brief Independently monitored operation that reported a failure. */
 enum class Dmn_DiscoveryOperation {
-  ServiceRecord,
-  TextRecord,
   IPv4Address,
-  IPv6Address
+  IPv6Address,
+  ServiceRecord,
+  TextRecord
 };
 
 /** @brief Failure retained for one record watch or address lookup. */
@@ -457,6 +470,7 @@ public:
   /** @brief Attempt to stop an initialized registration and release its handle.
    */
   ~Dmn_DiscoveryRegistration();
+
   Dmn_DiscoveryRegistration(const Dmn_DiscoveryRegistration &) = delete;
   Dmn_DiscoveryRegistration &
   operator=(const Dmn_DiscoveryRegistration &) = delete;
@@ -510,6 +524,7 @@ public:
 
   /** @brief Attempt to shut down the client and release its workers. */
   ~Dmn_DiscoveryClient();
+
   Dmn_DiscoveryClient(const Dmn_DiscoveryClient &) = delete;
   Dmn_DiscoveryClient &operator=(const Dmn_DiscoveryClient &) = delete;
   Dmn_DiscoveryClient(Dmn_DiscoveryClient &&) = delete;

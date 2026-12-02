@@ -45,6 +45,11 @@ macro(ADD_TEST_EXECUTABLE ...)
 
     add_test(NAME ${arg} COMMAND ${arg})
     set_tests_properties(${arg} PROPERTIES LABELS "${ARGV0}")
+
+    if ("${ARGV0}" STREQUAL "dmn" OR "${ARGV0}" STREQUAL "kafka")
+      set_property(GLOBAL APPEND PROPERTY DMN_VALGRIND_TEST_EXECUTABLES
+                   "${arg}")
+    endif()
   endforeach()
 endmacro()
 
@@ -154,7 +159,8 @@ macro(ADD_TEST_VALGRIND ...)
                $<TARGET_FILE:${arg}>
     )
 
-    set_tests_properties(valgrind-${arg} PROPERTIES LABELS "valgrind")
+    set_tests_properties(valgrind-${arg}
+                         PROPERTIES LABELS "valgrind" TIMEOUT 600)
   endforeach()
 endmacro()
 

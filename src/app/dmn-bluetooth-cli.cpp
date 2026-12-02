@@ -44,6 +44,10 @@
 
 #include <unicode/uchar.h>
 
+#if defined(DMN_BLUETOOTH_TESTING) && defined(__linux__)
+#include <sys/prctl.h>
+#endif
+
 namespace {
 
 using namespace std::chrono_literals;
@@ -884,6 +888,15 @@ auto runMonitor(const Options &options) -> int {
 } // namespace
 
 auto main(int argc, char **argv) -> int {
+#if defined(DMN_BLUETOOTH_TESTING) && defined(__linux__)
+  const char *backtraceEnabled{std::getenv("DMN_TEST_CLI_BACKTRACE")};
+  if (backtraceEnabled != nullptr && std::strcmp(backtraceEnabled, "1") == 0 &&
+      prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0) != 0) {
+    std::cerr << "unable to enable test backtraces: " << std::strerror(errno)
+              << '\n';
+  }
+#endif
+
   if (argc == 2 && std::string_view{argv[1]} == "--version") {
     std::cout << "dmn-bluetooth-cli " << DMN_VERSION << '\n';
 

@@ -354,7 +354,14 @@ TEST(DmnRuntimeState, RetainsStateUntilCompletionAfterClientHandleReleased) {
   EXPECT_FALSE(weakState.expired());
 
   Runtime_Main_Loop loop{runtime()};
-  EXPECT_EQ(completion.wait_for(5s), std::future_status::ready);
+  ASSERT_EQ(completion.wait_for(5s), std::future_status::ready);
+  // The completion future can become ready before the runtime job releases
+  // its last state reference.
+  auto barrier{std::make_shared<std::promise<void>>()};
+  auto barrierFuture{barrier->get_future()};
+  runtime()->addJob(
+      [barrier](const dmn::Dmn_Runtime_Job &) { barrier->set_value(); });
+  ASSERT_EQ(barrierFuture.wait_for(5s), std::future_status::ready);
   loop.stop();
 
   EXPECT_EQ(stepCount.load(), 1);

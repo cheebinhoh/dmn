@@ -130,6 +130,8 @@ public:
   explicit Impl(const Dmn_BluezClientConfig &config)
       : m_dbus(makeDbusConfig(config)) {
     m_loading = true;
+    m_dbus.setSignalOverflowHandler(
+        [this](const auto &) { onSignalOverflow(); });
 
     subscribe(
         {"org.bluez", std::string{kObjectManager}, "InterfacesAdded", "/", {}});
@@ -333,7 +335,8 @@ public:
 
         return std::unexpected(makeError(
             Dmn_DbusErrorKind::ResourceLimit,
-            "BlueZ inventory staging queue overflow; retry snapshot"));
+            "BlueZ snapshot staging overflow: live signals exceeded the "
+            "staging limit; retry the snapshot"));
       }
 
       auto previousDevices{std::move(m_devices)};
@@ -837,33 +840,20 @@ private:
   void onSignal(const std::string &member, std::string path,
                 Dmn_DbusClient::Arguments arguments) {
     const auto droppedSignals{m_dbus.status().dropped_signal_messages};
+    if (droppedSignals != m_last_dropped_signal_messages) {
+      onSignalOverflow();
+
+      return;
+    }
+
     std::lock_guard eventOrderLock{m_event_order_mutex};
 
     std::vector<Dmn_BluezEvent> events;
-    bool requestRecovery{};
 
     {
       std::lock_guard lock{m_mutex};
 
-      if (droppedSignals != m_last_dropped_signal_messages) {
-        m_last_dropped_signal_messages = droppedSignals;
-        m_available = false;
-        m_adapters.clear();
-        m_devices.clear();
-        m_device_paths.clear();
-
-        if (m_loading) {
-          m_staged_signals.clear();
-          m_stage_overflow = true;
-        }
-
-        requestRecovery = true;
-        events.push_back({Dmn_BluezEventKind::Error,
-                          {},
-                          {},
-                          "D-Bus signal queue dropped BlueZ events; "
-                          "resynchronizing inventory"});
-      } else if (m_loading) {
+      if (m_loading) {
         if (m_staged_signals.size() >= s_maxStagedSignals) {
           m_staged_signals.clear();
           m_stage_overflow = true;
@@ -876,7 +866,8 @@ private:
               {Dmn_BluezEventKind::Error,
                {},
                {},
-               "BlueZ inventory staging queue overflow; resnapshot required"});
+               "BlueZ snapshot staging overflow: live signals exceeded the "
+               "staging limit; snapshot invalidated; retry required"});
         } else {
           m_staged_signals.push_back(
               {member, std::move(path), std::move(arguments)});
@@ -886,19 +877,54 @@ private:
       }
     }
 
-    if (requestRecovery) {
-      {
-        std::lock_guard recoveryLock{m_recovery_mutex};
+    for (const auto &event : events) {
+      emit(event);
+    }
+  }
 
-        m_recovery_requested = true;
+  void onSignalOverflow() {
+    const auto droppedSignals{m_dbus.status().dropped_signal_messages};
+    std::lock_guard eventOrderLock{m_event_order_mutex};
+
+    std::vector<Dmn_BluezEvent> events;
+
+    {
+      std::lock_guard lock{m_mutex};
+
+      if (droppedSignals == m_last_dropped_signal_messages) {
+        return;
       }
 
-      m_recovery_condition.notify_one();
+      m_last_dropped_signal_messages = droppedSignals;
+      m_available = false;
+      m_adapters.clear();
+      m_devices.clear();
+      m_device_paths.clear();
+
+      if (m_loading) {
+        m_staged_signals.clear();
+        m_stage_overflow = true;
+      }
+
+      events.push_back({Dmn_BluezEventKind::Error,
+                        {},
+                        {},
+                        "D-Bus signal delivery overflow: BlueZ signals were "
+                        "dropped; inventory invalidated; resynchronization "
+                        "scheduled"});
     }
 
     for (const auto &event : events) {
       emit(event);
     }
+
+    {
+      std::lock_guard recoveryLock{m_recovery_mutex};
+
+      m_recovery_requested = true;
+    }
+
+    m_recovery_condition.notify_one();
   }
 
   void applySignal(const std::string &member, const std::string &path,
@@ -1072,8 +1098,9 @@ private:
         m_event_queue.push_back({Dmn_BluezEventKind::Error,
                                  {},
                                  {},
-                                 "BlueZ event queue overflow; inventory "
-                                 "resynchronization required"});
+                                 "BlueZ event delivery overflow: pending "
+                                 "events were discarded; inventory "
+                                 "invalidated; resynchronization scheduled"});
       } else {
         m_event_queue.push_back(event);
       }

@@ -697,8 +697,7 @@ public:
     }
 
     if (!m_callbacks.exec([this] { callbackLoop(); })) {
-      m_stopping = true;
-      m_callbackCondition.notify_all();
+      requestStop();
 
       try {
         (void)m_dispatch.wait();
@@ -1071,6 +1070,20 @@ public:
     return result;
   }
 
+  void setSignalOverflowHandler(SignalOverflowCallback handler) {
+    {
+      std::lock_guard lock{m_callbackMutex};
+
+      m_signal_overflow_handler = std::move(handler);
+      if (!m_signal_overflow_handler) {
+        m_pending_signal_overflow_messages = 0;
+        m_pending_signal_overflow_bytes = 0;
+      }
+    }
+
+    m_callbackCondition.notify_all();
+  }
+
   auto drainSignalCallbacks() -> Dmn_DbusResult<void> {
     {
       std::lock_guard lock{m_callbackMutex};
@@ -1155,8 +1168,7 @@ public:
                                   [this] { return m_pending.empty(); });
     }
 
-    m_stopping = true;
-    m_callbackCondition.notify_all();
+    requestStop();
 
     (void)m_dispatch.wait();
 
@@ -1190,6 +1202,15 @@ public:
   }
 
 private:
+  void requestStop() {
+    {
+      std::lock_guard lock{m_callbackMutex};
+      m_stopping = true;
+    }
+
+    m_callbackCondition.notify_all();
+  }
+
   static void deletePendingContext(void *data) {
     delete static_cast<std::shared_ptr<CallRequest> *>(data);
   }
@@ -1552,6 +1573,12 @@ private:
                     callbacks.size()) {
       self->m_droppedSignalMessages.fetch_add(1);
       self->m_droppedSignalBytes.fetch_add(bytes);
+      if (self->m_signal_overflow_handler) {
+        ++self->m_pending_signal_overflow_messages;
+        self->m_pending_signal_overflow_bytes += bytes;
+      }
+
+      self->m_callbackCondition.notify_all();
 
       return DBUS_HANDLER_RESULT_HANDLED;
     }
@@ -1677,10 +1704,18 @@ private:
   void callbackLoop() {
     while (true) {
       QueuedSignal signal;
+      SignalOverflowCallback overflowHandler;
+      Dmn_DbusSignalOverflow overflow;
+      bool deliverOverflow{};
+
       {
         std::unique_lock lock{m_callbackMutex};
+
         m_callbackCondition.wait(lock, [this] {
-          return m_stopping.load() || !m_signalQueue.empty();
+          return m_stopping.load() ||
+                 (m_pending_signal_overflow_messages != 0 &&
+                  static_cast<bool>(m_signal_overflow_handler)) ||
+                 !m_signalQueue.empty();
         });
 
         if (m_stopping.load()) {
@@ -1700,14 +1735,38 @@ private:
           return;
         }
 
-        signal = std::move(m_signalQueue.front());
-        m_signalQueue.pop_front();
+        if (m_pending_signal_overflow_messages != 0 &&
+            m_signal_overflow_handler) {
+          overflow = {m_pending_signal_overflow_messages,
+                      m_pending_signal_overflow_bytes};
+          m_pending_signal_overflow_messages = 0;
+          m_pending_signal_overflow_bytes = 0;
+          overflowHandler = m_signal_overflow_handler;
+          deliverOverflow = true;
+        } else {
+          signal = std::move(m_signalQueue.front());
+          m_signalQueue.pop_front();
 
-        if (!signal.completion) {
-          m_queuedSignalBytes -= signal.bytes;
+          if (!signal.completion) {
+            m_queuedSignalBytes -= signal.bytes;
+          }
+
+          m_callbackCondition.notify_all();
+        }
+      }
+
+      if (deliverOverflow) {
+        try {
+          overflowHandler(overflow);
+        } catch (const std::exception &error) {
+          recordTerminalError(std::string{"signal overflow callback failed: "} +
+                              error.what());
+        } catch (...) {
+          recordTerminalError(
+              "signal overflow callback failed with an unknown exception");
         }
 
-        m_callbackCondition.notify_all();
+        continue;
       }
 
       if (signal.completion) {
@@ -1747,6 +1806,9 @@ private:
   std::condition_variable m_callbackCondition;
   std::deque<QueuedSignal> m_signalQueue;
   std::size_t m_queuedSignalBytes{};
+  SignalOverflowCallback m_signal_overflow_handler;
+  std::size_t m_pending_signal_overflow_messages{};
+  std::size_t m_pending_signal_overflow_bytes{};
   std::atomic_size_t m_droppedSignalMessages{};
   std::atomic_size_t m_droppedSignalBytes{};
   std::atomic_size_t m_shutdownDiscardedSignalMessages{};
@@ -1923,6 +1985,10 @@ auto Dmn_DbusClient::subscribeWithPath(
       impl->cancel(id);
     }
   }};
+}
+
+void Dmn_DbusClient::setSignalOverflowHandler(SignalOverflowCallback handler) {
+  m_impl->setSignalOverflowHandler(std::move(handler));
 }
 
 auto Dmn_DbusClient::drainSignalCallbacks() -> Dmn_DbusResult<void> {

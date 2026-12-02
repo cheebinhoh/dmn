@@ -60,35 +60,16 @@ set_tests_properties(dmn-test-discovery-bonjour
                                   TIMEOUT 20
 )
 
+ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-command)
+target_link_libraries(dmn-test-discovery-command PRIVATE dmn-discovery-core-test)
+set_tests_properties(dmn-test-discovery-command
+                       PROPERTIES LABELS "dmn;dmn-discovery"
+                                  TIMEOUT 20
+)
+
 ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-core)
 target_link_libraries(dmn-test-discovery-core PRIVATE dmn-discovery-core-test)
 set_tests_properties(dmn-test-discovery-core
-                       PROPERTIES LABELS "dmn;dmn-discovery"
-)
-
-ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-public-conversion)
-target_sources(dmn-test-discovery-public-conversion
-                 PRIVATE ${PROJECT_SOURCE_DIR}/src/dmn-discovery-public-conversion.cpp)
-target_link_libraries(dmn-test-discovery-public-conversion PRIVATE dmn-discovery-core-test)
-set_tests_properties(dmn-test-discovery-public-conversion
-                       PROPERTIES LABELS "dmn;dmn-discovery"
-)
-
-ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-records)
-target_link_libraries(dmn-test-discovery-records PRIVATE dmn-discovery-core-test)
-set_tests_properties(dmn-test-discovery-records
-                       PROPERTIES LABELS "dmn;dmn-discovery"
-)
-
-ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-retry)
-target_link_libraries(dmn-test-discovery-retry PRIVATE dmn-discovery-core-test)
-set_tests_properties(dmn-test-discovery-retry
-                       PROPERTIES LABELS "dmn;dmn-discovery"
-)
-
-ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-registration)
-target_link_libraries(dmn-test-discovery-registration PRIVATE dmn-discovery-core-test)
-set_tests_properties(dmn-test-discovery-registration
                        PROPERTIES LABELS "dmn;dmn-discovery"
 )
 
@@ -105,16 +86,29 @@ set_tests_properties(dmn-test-discovery-dispatcher
                                   TIMEOUT 20
 )
 
-ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-command)
-target_link_libraries(dmn-test-discovery-command PRIVATE dmn-discovery-core-test)
-set_tests_properties(dmn-test-discovery-command
+ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-public-conversion)
+target_sources(dmn-test-discovery-public-conversion
+                 PRIVATE ${PROJECT_SOURCE_DIR}/src/dmn-discovery-public-conversion.cpp)
+target_link_libraries(dmn-test-discovery-public-conversion PRIVATE dmn-discovery-core-test)
+set_tests_properties(dmn-test-discovery-public-conversion
                        PROPERTIES LABELS "dmn;dmn-discovery"
-                                  TIMEOUT 20
 )
 
-ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-slots)
-target_link_libraries(dmn-test-discovery-slots PRIVATE dmn-discovery-core-test)
-set_tests_properties(dmn-test-discovery-slots
+ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-records)
+target_link_libraries(dmn-test-discovery-records PRIVATE dmn-discovery-core-test)
+set_tests_properties(dmn-test-discovery-records
+                       PROPERTIES LABELS "dmn;dmn-discovery"
+)
+
+ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-registration)
+target_link_libraries(dmn-test-discovery-registration PRIVATE dmn-discovery-core-test)
+set_tests_properties(dmn-test-discovery-registration
+                       PROPERTIES LABELS "dmn;dmn-discovery"
+)
+
+ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-retry)
+target_link_libraries(dmn-test-discovery-retry PRIVATE dmn-discovery-core-test)
+set_tests_properties(dmn-test-discovery-retry
                        PROPERTIES LABELS "dmn;dmn-discovery"
 )
 
@@ -123,6 +117,12 @@ target_link_libraries(dmn-test-discovery-session PRIVATE dmn-discovery-core-test
 set_tests_properties(dmn-test-discovery-session
                        PROPERTIES LABELS "dmn;dmn-discovery"
                                   TIMEOUT 20
+)
+
+ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-slots)
+target_link_libraries(dmn-test-discovery-slots PRIVATE dmn-discovery-core-test)
+set_tests_properties(dmn-test-discovery-slots
+                       PROPERTIES LABELS "dmn;dmn-discovery"
 )
 
 ADD_TEST_EXECUTABLE(dmn
@@ -214,6 +214,9 @@ if (ENABLE_DMN_DMESGNET)
                         dmn-test-dmesgnet-4
                         dmn-test-dmesgnet-5
                         dmn-test-dmesgnet-6
+                        dmn-test-dmesgnet-7
+                        dmn-test-dmesgnet-8
+                        dmn-test-dmesgnet-9
                         dmn-test-dmesgnet-phase2
                         dmn-test-dmesgnet-shutdown
                         dmn-test-kafka-config
@@ -889,6 +892,16 @@ if (ENABLE_VALGRIND)
            dmn-test-bluez-gatt-client
     )
   endif()
+
+  # Include every regular library/Kafka test registered through
+  # ADD_TEST_EXECUTABLE. The explicit list above preserves intentional
+  # exclusions and remains compatible with specialized test configurations.
+  get_property(DMN_REGISTERED_VALGRIND_TESTS GLOBAL PROPERTY
+               DMN_VALGRIND_TEST_EXECUTABLES)
+  list(REMOVE_ITEM DMN_REGISTERED_VALGRIND_TESTS
+       dmn-test-bluez-device-list)
+  list(APPEND DMN_VALGRIND_TESTS ${DMN_REGISTERED_VALGRIND_TESTS})
+  list(REMOVE_DUPLICATES DMN_VALGRIND_TESTS)
 
   ADD_TEST_VALGRIND(dmn
                       ${DMN_VALGRIND_TESTS}
