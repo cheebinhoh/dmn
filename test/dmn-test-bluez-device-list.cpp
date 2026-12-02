@@ -25,6 +25,7 @@
 #include <cstring>
 #include <fcntl.h>
 #include <future>
+#include <iostream>
 #include <mutex>
 #include <optional>
 #include <poll.h>
@@ -1726,6 +1727,67 @@ void waitForCliOutput(CliProcess &process, std::chrono::milliseconds timeout) {
   }
 }
 
+void reportCliBacktrace(pid_t pid) {
+  const auto *enabled{std::getenv("DMN_TEST_CLI_BACKTRACE")};
+  if (enabled == nullptr || std::strcmp(enabled, "1") != 0) {
+    return;
+  }
+
+  std::cerr << "CLI exit timed out; capturing thread backtraces for pid " << pid
+            << '\n';
+  std::vector<std::string> arguments{"timeout", "-k",
+                                     "2s",      "15s",
+                                     "gdb",     "-nx",
+                                     "-q",      "-batch",
+                                     "-p",      std::to_string(pid),
+                                     "-ex",     "set pagination off",
+                                     "-ex",     "info threads",
+                                     "-ex",     "thread apply all bt"};
+  std::vector<char *> argv;
+  for (auto &argument : arguments) {
+    argv.push_back(argument.data());
+  }
+  argv.push_back(nullptr);
+
+  posix_spawn_file_actions_t actions;
+  auto error{posix_spawn_file_actions_init(&actions)};
+  if (error != 0) {
+    std::cerr << "unable to initialize debugger output: "
+              << std::strerror(error) << '\n';
+    return;
+  }
+
+  error =
+      posix_spawn_file_actions_adddup2(&actions, STDERR_FILENO, STDOUT_FILENO);
+  if (error != 0) {
+    posix_spawn_file_actions_destroy(&actions);
+    std::cerr << "unable to configure debugger output: " << std::strerror(error)
+              << '\n';
+    return;
+  }
+
+  pid_t debugger{};
+  error = posix_spawnp(&debugger, argv.front(), &actions, nullptr, argv.data(),
+                       environ);
+  posix_spawn_file_actions_destroy(&actions);
+  if (error != 0) {
+    std::cerr << "unable to start debugger: " << std::strerror(error) << '\n';
+    return;
+  }
+
+  int status{};
+  pid_t waited{};
+  do {
+    waited = waitpid(debugger, &status, 0);
+  } while (waited < 0 && errno == EINTR);
+  if (waited < 0) {
+    std::cerr << "unable to wait for debugger: " << std::strerror(errno)
+              << '\n';
+  } else if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+    std::cerr << "debugger failed or timed out (status " << status << ")\n";
+  }
+}
+
 auto waitForCliText(CliProcess &process, std::string_view expected,
                     std::chrono::milliseconds timeout) -> bool {
   const auto deadline{std::chrono::steady_clock::now() + timeout};
@@ -1803,6 +1865,7 @@ auto waitForCliExit(CliProcess &process,
     waitForCliOutput(process, 20ms);
   }
 
+  reportCliBacktrace(process.pid);
   return false;
 }
 
@@ -2267,6 +2330,32 @@ TEST(DmnAncsBluezMonitorTest, RejectsKnownDeviceOnUnpoweredAdapter) {
 #endif
 
 #if defined(DMN_BLUETOOTH_CLI_EXECUTABLE)
+TEST(DmnBluetoothMonitorCli, ReportsThreadBacktraceOnExitTimeout) {
+  const auto *enabled{std::getenv("DMN_TEST_CLI_BACKTRACE")};
+  if (enabled == nullptr || std::strcmp(enabled, "1") != 0) {
+    GTEST_SKIP() << "CLI backtrace diagnostics are not enabled";
+  }
+
+  PrivateBus bus;
+  ASSERT_TRUE(bus.valid());
+  FakeBluezService service{bus.address(), 0, 0, true};
+  service.enableAncsGatt();
+  auto process{startCli(
+      bus.address(), {"monitor", "Known headset", "--services-timeout", "1"},
+      DMN_BLUETOOTH_CLI_EXECUTABLE, "DMN_BLUETOOTH_TEST_BUS_ADDRESS")};
+  ASSERT_TRUE(waitForCliText(process, "message: Private body", 10s))
+      << process.output;
+
+  testing::internal::CaptureStderr();
+  const auto exited{waitForCliExit(process, 50ms)};
+  const auto diagnostic{testing::internal::GetCapturedStderr()};
+  EXPECT_FALSE(exited);
+  EXPECT_NE(diagnostic.find("capturing thread backtraces"), std::string::npos)
+      << diagnostic;
+  EXPECT_NE(diagnostic.find("Thread "), std::string::npos) << diagnostic;
+  EXPECT_NE(diagnostic.find("#0 "), std::string::npos) << diagnostic;
+}
+
 TEST(DmnBluetoothMonitorCli, PairsOnlySelectedDeviceBeforeConnectFailure) {
   PrivateBus bus;
   ASSERT_TRUE(bus.valid());

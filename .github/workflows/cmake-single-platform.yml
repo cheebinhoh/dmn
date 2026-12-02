@@ -49,6 +49,7 @@ jobs:
             appstream \
             dbus-daemon \
             desktop-file-utils \
+            gdb \
             libdbus-1-dev \
             libadwaita-1-dev \
             libgtk-4-dev \
@@ -60,6 +61,7 @@ jobs:
         run: |
           cmake -S . -B build-gtk \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG -g" \
             -DCMAKE_INSTALL_PREFIX=/app \
             -DBUILD_SHARED_LIBS=OFF \
             -DDMN_BUILD_TESTS=ON \
@@ -71,6 +73,8 @@ jobs:
         run: cmake --build build-gtk --parallel 2
 
       - name: Run all configured tests
+        env:
+          DMN_TEST_CLI_BACKTRACE: '1'
         run: ctest --test-dir build-gtk --output-on-failure
 
       - name: Verify Runtime and Development install components
