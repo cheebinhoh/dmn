@@ -1574,7 +1574,6 @@ TEST_F(DbusClientTest,
   config.bus_kind = dmn::Dmn_DbusBusKind::Address;
   config.bus_address = m_bus.address();
   config.limits.max_signal_messages = 1;
-  dmn::Dmn_DbusClient client{config};
 
   std::mutex mutex;
   std::condition_variable condition;
@@ -1583,6 +1582,20 @@ TEST_F(DbusClientTest,
   std::size_t droppedMessages{};
   std::promise<void> releasePromise;
   auto release{releasePromise.get_future().share()};
+  dmn::Dmn_DbusClient client{config};
+  struct ReleaseCallback {
+    std::promise<void> &promise;
+    bool released{};
+
+    void release() {
+      if (!released) {
+        promise.set_value();
+        released = true;
+      }
+    }
+
+    ~ReleaseCallback() { release(); }
+  } releaseCallback{releasePromise};
 
   client.setSignalOverflowHandler([&](const auto &overflow) {
     std::lock_guard lock{mutex};
@@ -1596,7 +1609,7 @@ TEST_F(DbusClientTest,
   match.interface = kInterface;
   match.member = "Changed";
   auto subscription{
-      client.subscribe(match, [&](std::vector<dmn::Dmn_DbusValue>) {
+      client.subscribe(match, [&, release](std::vector<dmn::Dmn_DbusValue>) {
         {
           std::lock_guard lock{mutex};
 
@@ -1608,21 +1621,31 @@ TEST_F(DbusClientTest,
       })};
   ASSERT_TRUE(subscription) << subscription.error().message;
 
-  auto emitted{
-      client.call(kServiceName, kObjectPath, kInterface, "EmitSignalBurst")};
-  ASSERT_TRUE(emitted) << emitted.error().message;
+  auto firstSignal{
+      client.call(kServiceName, kObjectPath, kInterface, "EmitSignal")};
+  ASSERT_TRUE(firstSignal) << firstSignal.error().message;
 
   {
     std::unique_lock lock{mutex};
-
     ASSERT_TRUE(condition.wait_for(lock, 2s, [&] { return callbackStarted; }));
+  }
+
+  auto burst{
+      client.call(kServiceName, kObjectPath, kInterface, "EmitSignalBurst")};
+  ASSERT_TRUE(burst) << burst.error().message;
+  ASSERT_TRUE(dmn_test_dbus::waitUntil(
+      [&client] { return client.status().dropped_signal_messages > 0; }, 2s));
+
+  releaseCallback.release();
+
+  {
+    std::unique_lock lock{mutex};
     ASSERT_TRUE(condition.wait_for(lock, 2s, [&] { return overflowReported; }));
   }
 
   EXPECT_GT(droppedMessages, 0U);
   EXPECT_GT(client.status().dropped_signal_messages, 0U);
 
-  releasePromise.set_value();
   EXPECT_TRUE(client.drainSignalCallbacks());
 }
 
