@@ -83,18 +83,18 @@ namespace dmn {
  * separately by Dmn_DiscoveryError.
  */
 enum class Dmn_DiscoveryErrorKind {
-  InvalidArgument,
-  Unsupported,
   BackendUnavailable,
-  Permission,
-  ResourceLimit,
-  Resolution,
-  Collision,
-  Cancelled,
-  Internal,
   CallbackFailure,
+  Cancelled,
+  Collision,
+  Internal,
+  InvalidArgument,
+  Permission,
   ReentrantCall,
-  Stopped
+  Resolution,
+  ResourceLimit,
+  Stopped,
+  Unsupported
 };
 
 /**
@@ -196,10 +196,10 @@ struct Dmn_DiscoveryRefreshStatus {
 
 /** @brief Independently monitored operation that reported a failure. */
 enum class Dmn_DiscoveryOperation {
-  ServiceRecord,
-  TextRecord,
   IPv4Address,
-  IPv6Address
+  IPv6Address,
+  ServiceRecord,
+  TextRecord
 };
 
 /** @brief Failure retained for one record watch or address lookup. */
@@ -470,6 +470,7 @@ public:
   /** @brief Attempt to stop an initialized registration and release its handle.
    */
   ~Dmn_DiscoveryRegistration();
+
   Dmn_DiscoveryRegistration(const Dmn_DiscoveryRegistration &) = delete;
   Dmn_DiscoveryRegistration &
   operator=(const Dmn_DiscoveryRegistration &) = delete;
@@ -523,6 +524,7 @@ public:
 
   /** @brief Attempt to shut down the client and release its workers. */
   ~Dmn_DiscoveryClient();
+
   Dmn_DiscoveryClient(const Dmn_DiscoveryClient &) = delete;
   Dmn_DiscoveryClient &operator=(const Dmn_DiscoveryClient &) = delete;
   Dmn_DiscoveryClient(Dmn_DiscoveryClient &&) = delete;

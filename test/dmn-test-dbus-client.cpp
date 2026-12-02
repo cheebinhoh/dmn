@@ -712,22 +712,39 @@ private:
 class DbusClientTest : public ::testing::Test {
 protected:
   void SetUp() override {
+    log("setting up fixture");
     ASSERT_TRUE(m_bus.valid());
     ASSERT_TRUE(m_bus.setAsSessionBus());
+    log("creating service");
     m_service = std::make_unique<FakeDbusService>(m_bus.address());
     dmn::Dmn_DbusClientConfig config;
     config.bus_kind = dmn::Dmn_DbusBusKind::Address;
     config.bus_address = m_bus.address();
     config.limits.method_timeout = 500ms;
+    log("creating fixture client");
     m_client = std::make_unique<dmn::Dmn_DbusClient>(config);
+    log("fixture setup complete");
   }
 
   void TearDown() override {
+    log("destroying fixture client");
     m_client.reset();
+    log("destroying service");
     m_service.reset();
+    log("fixture teardown complete");
+  }
+
+  void log(std::string_view stage) const {
+    const auto elapsed{std::chrono::duration_cast<std::chrono::milliseconds>(
+                           std::chrono::steady_clock::now() - m_started)
+                           .count()};
+    std::osyncstream{std::cerr} << "[D-Bus fixture] " << elapsed
+                                << "ms: " << stage << '\n';
   }
 
   PrivateBus m_bus;
+  const std::chrono::steady_clock::time_point m_started{
+      std::chrono::steady_clock::now()};
   std::unique_ptr<FakeDbusService> m_service;
   std::unique_ptr<dmn::Dmn_DbusClient> m_client;
 };
@@ -1235,17 +1252,41 @@ TEST_F(DbusClientTest, QueuedCommandLimitBoundsCallsAndSubscriptions) {
 }
 
 TEST_F(DbusClientTest, EnforcesExactAndExceededValueAndMessageLimits) {
+  const auto started{std::chrono::steady_clock::now()};
+  const auto log{[started](std::string_view stage) {
+    const auto elapsed{std::chrono::duration_cast<std::chrono::milliseconds>(
+                           std::chrono::steady_clock::now() - started)
+                           .count()};
+    std::osyncstream{std::cerr} << "[D-Bus limits test] " << elapsed
+                                << "ms: " << stage << '\n';
+  }};
+  struct LogDestruction {
+    const decltype(log) &write;
+    std::string_view name;
+    bool constructed{};
+    ~LogDestruction() {
+      if (constructed) {
+        write(name);
+      }
+    }
+  };
+
   dmn::Dmn_DbusClientConfig exactConfig;
   exactConfig.bus_kind = dmn::Dmn_DbusBusKind::Address;
   exactConfig.bus_address = m_bus.address();
   exactConfig.limits.method_timeout = 500ms;
   exactConfig.limits.max_values = 1;
+  log("creating value-limit client");
+  LogDestruction valueClientDestroyed{log, "value-limit client destroyed"};
   dmn::Dmn_DbusClient exactValueClient{exactConfig};
+  valueClientDestroyed.constructed = true;
+  log("calling at value limit");
   auto atValueLimit{exactValueClient.call(kServiceName, kObjectPath, kInterface,
                                           "Echo",
                                           {dmn::Dmn_DbusValue{"one value"}})};
   ASSERT_TRUE(atValueLimit) << atValueLimit.error().message;
 
+  log("calling over value limit");
   auto overValueLimit{exactValueClient.call(
       kServiceName, kObjectPath, kInterface, "Echo",
       {dmn::Dmn_DbusValue{"one"}, dmn::Dmn_DbusValue{"two"}})};
@@ -1253,7 +1294,11 @@ TEST_F(DbusClientTest, EnforcesExactAndExceededValueAndMessageLimits) {
   EXPECT_EQ(overValueLimit.error().kind, dmn::Dmn_DbusErrorKind::ResourceLimit);
 
   exactConfig.limits.max_values = 2;
+  log("creating reply-limit client");
+  LogDestruction replyClientDestroyed{log, "reply-limit client destroyed"};
   dmn::Dmn_DbusClient limitedReplyClient{exactConfig};
+  replyClientDestroyed.constructed = true;
+  log("calling over reply value limit");
   auto overReplyValueLimit{limitedReplyClient.call(
       kServiceName, kObjectPath, "org.freedesktop.DBus.ObjectManager",
       "GetManagedObjects")};
@@ -1266,20 +1311,29 @@ TEST_F(DbusClientTest, EnforcesExactAndExceededValueAndMessageLimits) {
   const auto exactMessageSize{encodedEchoCallSize(payload)};
   exactConfig.limits.max_values = 16;
   exactConfig.limits.max_message_bytes = exactMessageSize;
+  log("creating message-limit client");
+  LogDestruction messageClientDestroyed{log, "message-limit client destroyed"};
   dmn::Dmn_DbusClient exactMessageClient{exactConfig};
+  messageClientDestroyed.constructed = true;
+  log("calling at message limit");
   auto atMessageLimit{exactMessageClient.call(kServiceName, kObjectPath,
                                               kInterface, "Echo",
                                               {dmn::Dmn_DbusValue{payload}})};
   ASSERT_TRUE(atMessageLimit) << atMessageLimit.error().message;
 
   exactConfig.limits.max_message_bytes = exactMessageSize - 1;
+  log("creating small-message client");
+  LogDestruction smallClientDestroyed{log, "small-message client destroyed"};
   dmn::Dmn_DbusClient smallMessageClient{exactConfig};
+  smallClientDestroyed.constructed = true;
+  log("calling over message limit");
   auto overMessageLimit{smallMessageClient.call(kServiceName, kObjectPath,
                                                 kInterface, "Echo",
                                                 {dmn::Dmn_DbusValue{payload}})};
   ASSERT_FALSE(overMessageLimit);
   EXPECT_EQ(overMessageLimit.error().kind,
             dmn::Dmn_DbusErrorKind::ResourceLimit);
+  log("test body complete; destroying clients");
 }
 
 TEST_F(DbusClientTest, ShutdownCompletesOutstandingCallsWithShutdownError) {

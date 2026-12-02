@@ -75,7 +75,8 @@ jobs:
       - name: Run all configured tests
         env:
           DMN_TEST_CLI_BACKTRACE: '1'
-        run: ctest --test-dir build-gtk --output-on-failure
+        # Stream test progress and timing diagnostics while investigating hangs.
+        run: ctest --test-dir build-gtk --verbose --output-on-failure
 
       - name: Verify Runtime and Development install components
         run: |

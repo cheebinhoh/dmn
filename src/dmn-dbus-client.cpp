@@ -697,8 +697,7 @@ public:
     }
 
     if (!m_callbacks.exec([this] { callbackLoop(); })) {
-      m_stopping = true;
-      m_callbackCondition.notify_all();
+      requestStop();
 
       try {
         (void)m_dispatch.wait();
@@ -1169,8 +1168,7 @@ public:
                                   [this] { return m_pending.empty(); });
     }
 
-    m_stopping = true;
-    m_callbackCondition.notify_all();
+    requestStop();
 
     (void)m_dispatch.wait();
 
@@ -1204,6 +1202,15 @@ public:
   }
 
 private:
+  void requestStop() {
+    {
+      std::lock_guard lock{m_callbackMutex};
+      m_stopping = true;
+    }
+
+    m_callbackCondition.notify_all();
+  }
+
   static void deletePendingContext(void *data) {
     delete static_cast<std::shared_ptr<CallRequest> *>(data);
   }
