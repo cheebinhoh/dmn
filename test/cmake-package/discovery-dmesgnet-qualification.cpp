@@ -61,6 +61,7 @@ std::uint32_t parseNumber(std::string_view text, std::string_view label) {
       std::from_chars(text.data(), text.data() + text.size(), value)};
   check(error == std::errc{} && end == text.data() + text.size() && value != 0,
         label);
+
   return value;
 }
 
@@ -82,14 +83,17 @@ void waitUntil(Predicate predicate, std::string_view message) {
     if (predicate()) {
       return;
     }
+
     std::this_thread::sleep_for(50ms);
   }
+
   throw std::runtime_error{std::string{message}};
 }
 
 class FramedIo final : public Dmn_Io<std::string> {
 public:
   explicit FramedIo(int fd) : m_fd{fd} {}
+
   ~FramedIo() noexcept override { shutdown(); }
 
   FramedIo(const FramedIo &) = delete;
@@ -100,11 +104,13 @@ public:
     if (!readExact(&network_size, sizeof(network_size))) {
       return std::nullopt;
     }
+
     const auto size{ntohl(network_size)};
     check(size <= 1024 * 1024, "received DMesgNet frame is too large");
     std::string value(size, '\0');
     check(size == 0 || readExact(value.data(), value.size()),
           "received incomplete DMesgNet frame");
+
     return value;
   }
 
@@ -138,9 +144,11 @@ private:
       if (count <= 0) {
         return false;
       }
+
       bytes_ptr += count;
       size -= static_cast<std::size_t>(count);
     }
+
     return true;
   }
 
@@ -171,6 +179,7 @@ int createListener(std::uint16_t port) {
                sizeof(address)) == 0,
         "cannot bind TCP listener");
   check(::listen(fd, 1) == 0, "cannot listen for TCP connection");
+
   return fd;
 }
 
@@ -187,6 +196,7 @@ findCandidate(const Dmn_DiscoveryBrowser &browser, std::string_view instance) {
       return candidate.key;
     }
   }
+
   return std::nullopt;
 }
 
@@ -203,11 +213,13 @@ void advertise(Dmn_DiscoveryClient &client, std::string_view node,
     throw std::runtime_error{"discovery advertisement was not accepted: " +
                              result.error().detail};
   }
+
   registration = std::move(*result);
   waitUntil(
       [&] {
         auto status{registration->status()};
         check(status.has_value(), "discovery registration status failed");
+
         return status->state == Dmn_DiscoveryRegistrationState::Established;
       },
       "discovery registration did not become established");
@@ -219,6 +231,7 @@ dmn::DMesgPb helloMessage(std::string_view node, std::string_view text) {
   message.set_type(dmn::DMesgTypePb::message);
   message.set_sourceidentifier(std::string{node});
   message.mutable_body()->set_message(std::string{text});
+
   return message;
 }
 
@@ -274,6 +287,7 @@ void connectNode(std::string node, std::string peer, std::uint32_t interface,
         if (!status.detail.empty()) {
           std::cout << " detail=" << status.detail;
         }
+
         std::cout << std::endl;
       })};
   coordinator->start();
@@ -294,6 +308,7 @@ void connectNode(std::string node, std::string peer, std::uint32_t interface,
               << " record=" << static_cast<int>(event.candidate->record_state)
               << " txt=" << event.candidate->txt.size() << std::endl;
         }
+
         coordinator->handle(std::move(event));
       })};
   check(browse.has_value(), "discovery browse was not accepted");
@@ -302,6 +317,7 @@ void connectNode(std::string node, std::string peer, std::uint32_t interface,
   waitUntil(
       [&] {
         coordinator->retry(std::chrono::steady_clock::now());
+
         return coordinator->peerCount() == 1;
       },
       "discovery did not admit the peer");
@@ -331,6 +347,7 @@ void usage() {
 int main(int argc, char **argv) {
   if (argc == 2 && std::string_view{argv[1]} == "--help") {
     usage();
+
     return 0;
   }
 
@@ -353,7 +370,9 @@ int main(int argc, char **argv) {
     }
   } catch (const std::exception &error) {
     std::cerr << "qualification failed: " << error.what() << '\n';
+
     return 1;
   }
+
   return 0;
 }

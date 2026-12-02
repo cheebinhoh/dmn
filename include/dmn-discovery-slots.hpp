@@ -23,10 +23,14 @@ namespace dmn::detail {
 
 struct DiscoveryNativeSlotState;
 
-/** @brief Thread-safe admission and lifetime accounting for native handles. */
+/**
+ * @brief Thread-safe admission and lifetime accounting for native handles.
+ */
 class DiscoveryNativeSlots {
 public:
-  /** @brief Unique ownership of one admitted native operation slot. */
+  /**
+   * @brief Unique ownership of one admitted native operation slot.
+   */
   class Lease {
   public:
     Lease() = default;
@@ -36,7 +40,9 @@ public:
     Lease(Lease &&other) noexcept;
     Lease &operator=(Lease &&other) noexcept;
 
-    /** @brief Release the slot once; repeated calls have no effect. */
+    /**
+     * @brief Release the slot once; repeated calls have no effect.
+     */
     void release();
 
   private:
@@ -59,7 +65,9 @@ public:
    */
   [[nodiscard]] std::expected<Lease, DiscoveryError> reserve();
 
-  /** @brief Copy the number of currently owned slots. */
+  /**
+   * @brief Copy the number of currently owned slots.
+   */
   [[nodiscard]] std::size_t inUse() const;
 
 private:

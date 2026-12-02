@@ -26,12 +26,16 @@
 
 namespace dmn::detail {
 
-/** @brief Reserved per-session control operation. */
+/**
+ * @brief Reserved per-session control operation.
+ */
 enum class DiscoveryCommandControl { kReset, kStop };
 
 struct DiscoveryCommandState;
 
-/** @brief Interruptible native poll loop owned by the command worker. */
+/**
+ * @brief Interruptible native poll loop owned by the command worker.
+ */
 class DiscoveryCommandPoller {
 public:
   virtual ~DiscoveryCommandPoller() = default;
@@ -67,10 +71,14 @@ public:
   DiscoveryCommandWorker(DiscoveryCommandWorker &&) = delete;
   DiscoveryCommandWorker &operator=(DiscoveryCommandWorker &&) = delete;
 
-  /** @brief Whether the caller is executing on this state worker. */
+  /**
+   * @brief Whether the caller is executing on this state worker.
+   */
   [[nodiscard]] bool inWorkerContext() const;
 
-  /** @brief Interrupt an attached poller without admitting a command. */
+  /**
+   * @brief Interrupt an attached poller without admitting a command.
+   */
   void wakePoller() noexcept;
 
   /**
@@ -94,7 +102,9 @@ public:
    */
   [[nodiscard]] DiscoveryResult execute(Command command);
 
-  /** @brief Start a poller on the worker; commands interrupt its wait. */
+  /**
+   * @brief Start a poller on the worker; commands interrupt its wait.
+   */
   [[nodiscard]] DiscoveryResult
   attachPoller(std::shared_ptr<DiscoveryCommandPoller> poller);
 

@@ -11,6 +11,7 @@ int main() {
   dmn::Dmn_DiscoveryOptions options;
   options.max_browsers = 0;
   auto client = dmn::Dmn_DiscoveryClient::create(options);
+
   return !client && client.error().kind ==
                         dmn::Dmn_DiscoveryErrorKind::InvalidArgument
              ? 0

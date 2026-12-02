@@ -31,6 +31,7 @@ void waitUntil(Predicate predicate, const char *message) {
   while (!predicate() && std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(10ms);
   }
+
   check(predicate(), message);
 }
 
@@ -59,6 +60,7 @@ void run() {
   waitUntil(
       [&] {
         const auto snapshot{browser->snapshot()};
+
         return std::any_of(
             snapshot.m_browser.m_candidates.begin(),
             snapshot.m_browser.m_candidates.end(), [&](const auto &candidate) {
@@ -82,6 +84,7 @@ void run() {
   waitUntil(
       [&] {
         const auto snapshot{browser->snapshot()};
+
         return std::none_of(snapshot.m_browser.m_candidates.begin(),
                             snapshot.m_browser.m_candidates.end(),
                             [&](const auto &candidate) {
@@ -99,6 +102,7 @@ int main() {
     run();
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';
+
     return 1;
   }
 }

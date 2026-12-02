@@ -50,13 +50,19 @@ public:
   DiscoveryBonjourRegistration &
   operator=(DiscoveryBonjourRegistration &&) = delete;
 
-  /** @brief Start the native registration without automatic renaming. */
+  /**
+   * @brief Start the native registration without automatic renaming.
+   */
   [[nodiscard]] DiscoveryResult start();
 
-  /** @brief Copy the current native-operation failure, if any. */
+  /**
+   * @brief Copy the current native-operation failure, if any.
+   */
   [[nodiscard]] DiscoveryResult status() const;
 
-  /** @brief Withdraw the native reference after any callback unwinds. */
+  /**
+   * @brief Withdraw the native reference after any callback unwinds.
+   */
   [[nodiscard]] DiscoveryResult stop();
 
 private:

@@ -33,7 +33,9 @@ namespace dmn::detail {
 
 struct DiscoveryBonjourRef;
 
-/** @brief Narrow seam for DNSService reference operations. */
+/**
+ * @brief Narrow seam for DNSService reference operations.
+ */
 class DiscoveryBonjourApi {
 public:
   virtual ~DiscoveryBonjourApi() = default;
@@ -42,10 +44,14 @@ public:
   virtual void deallocate(DiscoveryBonjourRef *ref) noexcept = 0;
 };
 
-/** @brief Create the native DNSService reference adapter. */
+/**
+ * @brief Create the native DNSService reference adapter.
+ */
 std::shared_ptr<DiscoveryBonjourApi> makeDiscoveryBonjourApi();
 
-/** @brief Bounded, worker-owned set of interruptible native references. */
+/**
+ * @brief Bounded, worker-owned set of interruptible native references.
+ */
 class DiscoveryBonjourPoller final : public DiscoveryCommandPoller {
 public:
   using ErrorHandler = std::function<void(DiscoveryError)>;

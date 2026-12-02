@@ -39,8 +39,10 @@ void waitUntil(DiscoveryAvahiPoller &poller, Predicate predicate,
     if (!result) {
       throw std::runtime_error{result.error().m_message};
     }
+
     std::this_thread::sleep_for(10ms);
   }
+
   check(predicate(), message);
 }
 
@@ -54,6 +56,7 @@ void run() {
           if (client) {
             throw std::runtime_error{"daemon disconnected during test"};
           }
+
           client = nullptr;
         }
       }};
@@ -81,6 +84,7 @@ void run() {
             removed = true;
           }
         }
+
         return {};
       },
       failure};
@@ -94,6 +98,7 @@ void run() {
       {},
       [&](DiscoveryAvahiRegistrationEvent event) -> DiscoveryResult {
         established = event == DiscoveryAvahiRegistrationEvent::kEstablished;
+
         return {};
       },
       failure};
@@ -116,6 +121,7 @@ void run() {
         if (event.m_added) {
           srv = std::get<DiscoverySrv>(event.m_record).m_port == 12345;
         }
+
         return {};
       },
       failure};
@@ -132,6 +138,7 @@ void run() {
               std::get<std::vector<std::uint8_t>>(event.m_record) ==
               std::vector<std::uint8_t>{4, 'v', '=', 0, 255, 3, 'k', '=', 'v'};
         }
+
         return {};
       },
       failure};
@@ -145,6 +152,7 @@ void run() {
         address =
             event.m_port == 12345 &&
             event.m_address.m_bytes == std::vector<std::uint8_t>{192, 0, 2, 1};
+
         return {};
       },
       failure};
@@ -169,6 +177,7 @@ int main() {
     run();
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';
+
     return 1;
   }
 }

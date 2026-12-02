@@ -23,7 +23,9 @@
 
 namespace dmn::detail {
 
-/** @brief Non-data transition delivered by a browser. */
+/**
+ * @brief Non-data transition delivered by a browser.
+ */
 enum class DiscoveryControl {
   kReset,
   kBackendAvailable,
@@ -31,10 +33,14 @@ enum class DiscoveryControl {
   kOverflow
 };
 
-/** @brief Persistent admission and lifecycle status. */
+/**
+ * @brief Persistent admission and lifecycle status.
+ */
 enum class DiscoveryDeliveryState { kRunning, kOverflow, kStopped };
 
-/** @brief Owned data or control event in the common sequence space. */
+/**
+ * @brief Owned data or control event in the common sequence space.
+ */
 struct DiscoveryDelivery {
   std::uint64_t m_epoch;
   std::uint64_t m_sequence;
@@ -43,7 +49,9 @@ struct DiscoveryDelivery {
   std::optional<DiscoveryRegistrationStatus> m_registration{};
 };
 
-/** @brief Owned status independent of callback delivery. */
+/**
+ * @brief Owned status independent of callback delivery.
+ */
 struct DiscoveryDeliverySnapshot {
   std::uint64_t m_epoch;
   std::uint64_t m_sequence;
@@ -135,7 +143,9 @@ public:
    */
   [[nodiscard]] DiscoveryResult failOverflow();
 
-  /** @brief Latch overflow without allocating or constructing an error. */
+  /**
+   * @brief Latch overflow without allocating or constructing an error.
+   */
   void latchOverflow() noexcept;
 
   /**
@@ -150,16 +160,24 @@ public:
    */
   [[nodiscard]] std::optional<DiscoveryDelivery> pop();
 
-  /** @brief Read the current epoch. */
+  /**
+   * @brief Read the current epoch.
+   */
   [[nodiscard]] std::uint64_t epoch() const;
 
-  /** @brief Read the latest assigned event sequence. */
+  /**
+   * @brief Read the latest assigned event sequence.
+   */
   [[nodiscard]] std::uint64_t sequence() const;
 
-  /** @brief Read the authoritative admission state. */
+  /**
+   * @brief Read the authoritative admission state.
+   */
   [[nodiscard]] DiscoveryDeliveryState state() const;
 
-  /** @brief Whether an overflow remains latched across stop. */
+  /**
+   * @brief Whether an overflow remains latched across stop.
+   */
   [[nodiscard]] bool overflowed() const;
 
 private:

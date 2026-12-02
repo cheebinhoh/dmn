@@ -44,13 +44,18 @@ public:
     if (m_fail) {
       return nullptr;
     }
+
     if (m_immediate) {
       emit(AVAHI_RESOLVER_FOUND);
     }
+
     return &m_resolver;
   }
+
   void free(AvahiServiceResolver *) noexcept override { ++m_freed; }
+
   int clientError(AvahiClient *) override { return -1; }
+
   const char *errorString(int) override { return "fake native error"; }
 
   void emit(AvahiResolverEvent event) {
@@ -92,6 +97,7 @@ void immediateAndReplacement() {
       DiscoveryAddressFamily::kIpv6,
       [&](DiscoveryAvahiResolverEvent event) -> DiscoveryResult {
         events.push_back(std::move(event));
+
         return {};
       }};
   check(resolver.start().has_value(), "resolver startup failed");

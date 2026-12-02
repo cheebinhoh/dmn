@@ -8,6 +8,8 @@
 #include "dmn-discovery-public-conversion.hpp"
 #include "dmn-discovery-records.hpp"
 
+#include <algorithm>
+
 namespace dmn::detail {
 namespace {
 
@@ -162,7 +164,15 @@ discoveryPublicCandidate(const DiscoveryCandidate &candidate,
   case DiscoveryRecordState::kUnresolved:
     break;
   case DiscoveryRecordState::kResolving:
-    result.resolution = Dmn_DiscoveryResolutionState::Resolving;
+    result.resolution =
+        std::any_of(
+            candidate.m_failures.begin(), candidate.m_failures.end(),
+            [](const DiscoveryFailure &failure) {
+              return failure.m_operation.m_attempt == DiscoveryAttempt::kIpv4 ||
+                     failure.m_operation.m_attempt == DiscoveryAttempt::kIpv6;
+            })
+            ? Dmn_DiscoveryResolutionState::Partial
+            : Dmn_DiscoveryResolutionState::Resolving;
     result.record_state = Dmn_DiscoveryRecordState::Monitoring;
     break;
   case DiscoveryRecordState::kReady:

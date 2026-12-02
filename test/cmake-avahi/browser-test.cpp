@@ -40,13 +40,18 @@ public:
     if (m_fail) {
       return nullptr;
     }
+
     if (m_immediate) {
       emit(AVAHI_BROWSER_NEW, AVAHI_PROTO_INET);
     }
+
     return &m_browser;
   }
+
   void free(AvahiServiceBrowser *) noexcept override { ++m_freed; }
+
   int clientError(AvahiClient *) override { return -1; }
+
   const char *errorString(int) override { return "fake failure"; }
 
   void emit(AvahiBrowserEvent event, AvahiProtocol protocol,
@@ -82,6 +87,7 @@ void rejectsResultsOutsideQuery() {
         {"_ipp._tcp", "local.", 7},
         [&](DiscoveryAvahiBrowseEvent) -> DiscoveryResult {
           ++delivered;
+
           return {};
         }};
     check(browser.start().has_value(), "browser startup failed");
@@ -105,6 +111,7 @@ void lifecycleAndTransport() {
       {"_ipp._tcp", "local.", 7},
       [&](DiscoveryAvahiBrowseEvent event) -> DiscoveryResult {
         events.push_back(std::move(event));
+
         return {};
       }};
   check(browser.start().has_value(), "browser startup failed");

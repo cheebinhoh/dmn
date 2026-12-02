@@ -16,7 +16,9 @@
 
 namespace dmn::detail {
 
-/** @brief Injectable native record browser operations. */
+/**
+ * @brief Injectable native record browser operations.
+ */
 class DiscoveryAvahiRecordApi {
 public:
   virtual ~DiscoveryAvahiRecordApi() = default;
@@ -32,7 +34,9 @@ public:
 [[nodiscard]] std::shared_ptr<DiscoveryAvahiRecordApi>
 makeDiscoveryAvahiRecordApi();
 
-/** @brief One owned record add or removal for the watch's contribution. */
+/**
+ * @brief One owned record add or removal for the watch's contribution.
+ */
 struct DiscoveryAvahiRecordEvent {
   bool m_added;
   std::variant<DiscoverySrv, std::vector<std::uint8_t>> m_record;

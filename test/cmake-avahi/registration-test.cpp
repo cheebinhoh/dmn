@@ -34,10 +34,14 @@ public:
     if (m_fail_create) {
       return nullptr;
     }
+
     callback(&m_group, AVAHI_ENTRY_GROUP_UNCOMMITED, context);
+
     return &m_group;
   }
+
   void free(AvahiEntryGroup *) noexcept override { ++m_freed; }
+
   int add(AvahiEntryGroup *, AvahiIfIndex interfaceIndex,
           AvahiProtocol protocol, AvahiPublishFlags flags, const char *name,
           const char *type, const char *domain, std::uint16_t port,
@@ -51,15 +55,20 @@ public:
     m_port = port;
     m_wire.resize(avahi_string_list_serialize(txt, nullptr, 0));
     avahi_string_list_serialize(txt, m_wire.data(), m_wire.size());
+
     return m_add_result;
   }
+
   int commit(AvahiEntryGroup *) override {
     if (m_commit_result == 0) {
       m_callback(&m_group, AVAHI_ENTRY_GROUP_ESTABLISHED, m_context);
     }
+
     return m_commit_result;
   }
+
   int clientError(AvahiClient *) override { return -1; }
+
   const char *errorString(int) override { return "fake native error"; }
 
   void emit(AvahiEntryGroupState state) {
@@ -97,6 +106,7 @@ void establishmentAndWithdrawal() {
       api, &client, advertisement(), DiscoveryOptions{},
       [&](DiscoveryAvahiRegistrationEvent event) -> DiscoveryResult {
         events.push_back(event);
+
         return {};
       }};
   check(registration.start().has_value(), "registration startup failed");
@@ -124,6 +134,7 @@ void collisionAndFailures() {
       api, &client, advertisement(), DiscoveryOptions{},
       [&](DiscoveryAvahiRegistrationEvent event) -> DiscoveryResult {
         events.push_back(event);
+
         return {};
       }};
   check(registration.start().has_value(), "registration startup failed");
@@ -140,6 +151,7 @@ void collisionAndFailures() {
       api, &client, advertisement(), DiscoveryOptions{},
       [&](DiscoveryAvahiRegistrationEvent event) -> DiscoveryResult {
         events.push_back(event);
+
         return {};
       }};
   check(immediateCollision.start().has_value() && events.size() == 1 &&

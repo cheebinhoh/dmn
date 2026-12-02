@@ -22,14 +22,18 @@
 
 namespace dmn::detail {
 
-/** @brief Explicit interface-scoped Bonjour service query. */
+/**
+ * @brief Explicit interface-scoped Bonjour service query.
+ */
 struct DiscoveryBonjourQuery {
   std::string m_type;
   std::string m_domain;
   std::optional<std::uint32_t> m_interface;
 };
 
-/** @brief Owned native browse update without a fabricated query transport. */
+/**
+ * @brief Owned native browse update without a fabricated query transport.
+ */
 struct DiscoveryBonjourBrowseEvent {
   bool m_added;
   DiscoveryServiceKey m_key;

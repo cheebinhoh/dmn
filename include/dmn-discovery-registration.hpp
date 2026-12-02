@@ -19,19 +19,25 @@
 
 namespace dmn::detail {
 
-/** @brief Owned advertisement; the native daemon chooses its target host. */
+/**
+ * @brief Owned advertisement; the native daemon chooses its target host.
+ */
 struct DiscoveryAdvertisement {
   DiscoveryServiceKey m_key;
   std::uint16_t m_port;
   DiscoveryTxt m_txt;
 };
 
-/** @brief Validate an advertisement against the portable discovery limits. */
+/**
+ * @brief Validate an advertisement against the portable discovery limits.
+ */
 [[nodiscard]] DiscoveryResult
 validateAdvertisement(const DiscoveryOptions &options,
                       const DiscoveryAdvertisement &advertisement);
 
-/** @brief Locally observed registration lifecycle. */
+/**
+ * @brief Locally observed registration lifecycle.
+ */
 enum class DiscoveryRegistrationState {
   kRegistering,
   kEstablished,
@@ -42,7 +48,9 @@ enum class DiscoveryRegistrationState {
   kStopped
 };
 
-/** @brief Owned registration state and last reported error. */
+/**
+ * @brief Owned registration state and last reported error.
+ */
 struct DiscoveryRegistrationStatus {
   DiscoveryRegistrationState m_state;
   std::optional<DiscoveryError> m_error;
@@ -76,52 +84,86 @@ public:
   create(const DiscoveryOptions &options, DiscoveryAdvertisement advertisement,
          bool backendAvailable, Handler handler);
 
-  /** @brief Replace the internal synchronous notification sink. */
+  /**
+   * @brief Replace the internal synchronous notification sink.
+   */
   void setHandler(Handler handler);
 
-  /** @brief Report successful native registration for a live generation. */
+  /**
+   * @brief Report successful native registration for a live generation.
+   */
   [[nodiscard]] DiscoveryResult established(std::uint64_t generation);
 
-  /** @brief Report a name collision without renaming the advertisement. */
+  /**
+   * @brief Report a name collision without renaming the advertisement.
+   */
   [[nodiscard]] DiscoveryResult collision(std::uint64_t generation,
                                           std::string message);
 
-  /** @brief Report a native registration failure. */
+  /**
+   * @brief Report a native registration failure.
+   */
   [[nodiscard]] DiscoveryResult failed(std::uint64_t generation,
                                        std::string message);
 
-  /** @brief Report a typed native registration failure. */
+  /**
+   * @brief Report a typed native registration failure.
+   */
   [[nodiscard]] DiscoveryResult failed(std::uint64_t generation,
                                        DiscoveryError error);
 
-  /** @brief Invalidate the current native generation after backend loss. */
+  /**
+   * @brief Invalidate the current native generation after backend loss.
+   *
+   * Collision and failed registrations retain their terminal status.
+   */
   [[nodiscard]] DiscoveryResult backendLost();
 
-  /** @brief Request registration again after backend recovery. */
+  /**
+   * @brief Request registration again after backend recovery.
+   */
   [[nodiscard]] DiscoveryResult backendAvailable();
 
-  /** @brief Report a terminal backend failure, including while unavailable. */
+  /**
+   * @brief Report a terminal backend failure, including while unavailable.
+   *
+   * A previous collision or failure remains authoritative.
+   */
   [[nodiscard]] DiscoveryResult backendFailed(DiscoveryError error);
 
-  /** @brief Mark this registration stopped without emitting a notification. */
+  /**
+   * @brief Mark this registration stopped without emitting a notification.
+   */
   [[nodiscard]] DiscoveryResult stop();
 
-  /** @brief Latch an overflow without recursively delivering another event. */
+  /**
+   * @brief Latch an overflow without recursively delivering another event.
+   */
   void markOverflow() noexcept;
 
-  /** @brief Read overflow state without copying its diagnostic. */
+  /**
+   * @brief Read overflow state without copying its diagnostic.
+   */
   [[nodiscard]] bool overflowed() const noexcept;
 
-  /** @brief Retain an internal delivery failure without emitting an event. */
+  /**
+   * @brief Retain an internal delivery failure without emitting an event.
+   */
   void markDeliveryFailure(DiscoveryError error);
 
-  /** @brief Copy current status independently of callback delivery. */
+  /**
+   * @brief Copy current status independently of callback delivery.
+   */
   [[nodiscard]] DiscoveryRegistrationStatus status() const;
 
-  /** @brief Read the owned advertisement. */
+  /**
+   * @brief Read the owned advertisement.
+   */
   [[nodiscard]] const DiscoveryAdvertisement &advertisement() const;
 
-  /** @brief Read the current native generation token. */
+  /**
+   * @brief Read the current native generation token.
+   */
   [[nodiscard]] std::uint64_t generation() const;
 
 private:

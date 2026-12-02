@@ -38,6 +38,7 @@ TEST(DmnDiscoverySlotsTest, LeasesCanOutliveTheirAllocator) {
     ASSERT_TRUE(reserved);
     lease = std::move(*reserved);
   }
+
   lease.release();
 }
 

@@ -2,8 +2,8 @@
 
 # Explicit mDNS-to-DMesgNet Integration
 
-**Status: Phase 9.1 implementation complete; Phase 9.2 authentication and
-cross-process qualification remain.**
+**Status: Phase 9.1 is implemented with the concurrency limitations below;
+Phase 9.2 authentication and cross-process qualification remain.**
 
 This specification defines the separate Phase 9 feature that may connect
 `Dmn_DiscoveryClient` observations to `Dmn_DMesgNet`. Discovery remains a
@@ -71,6 +71,13 @@ The coordinator is the separate public library type
 4. one mutex-serialized caller control path for discovery events, session
    state and retry; the coordinator does not own an unbounded event queue;
 5. one owned status snapshot and ordered status callback.
+
+Current implementation limitation: status callbacks can overlap or arrive out
+of order when callers invoke coordinator operations concurrently. `shutdown()`
+does not drain concurrent factory calls or status callbacks. Callers must
+serialize callbacks as needed and quiesce concurrent operations before
+destroying the coordinator. The ordered-callback and shutdown-drain
+requirements above and in section 3.4 are not yet met.
 
 The public header exposes only Dmn value types, standard-library ownership and
 the injected factory contract. No implementation may expose Avahi, Bonjour,

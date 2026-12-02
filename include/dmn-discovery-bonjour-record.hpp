@@ -18,14 +18,18 @@
 
 namespace dmn::detail {
 
-/** @brief Owned record update from one interface-scoped subscription. */
+/**
+ * @brief Owned record update from one interface-scoped subscription.
+ */
 struct DiscoveryBonjourRecordEvent {
   bool m_added;
   DiscoveryRecordKind m_kind;
   std::vector<std::uint8_t> m_wire;
 };
 
-/** @brief One worker-owned native SRV or TXT record watch. */
+/**
+ * @brief One worker-owned native SRV or TXT record watch.
+ */
 class DiscoveryBonjourRecordWatch {
 public:
   using Handler = std::function<DiscoveryResult(DiscoveryBonjourRecordEvent)>;

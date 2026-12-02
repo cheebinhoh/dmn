@@ -470,6 +470,7 @@ TEST(DmnDiscoveryCoreTest, PublishesOwnedRecordAndAddressChanges) {
           return std::unexpected{
               DiscoveryError{DiscoveryErrorKind::kBackend, "address rejected"}};
         }
+
         return {};
       }));
   const auto readyEvent{events.back()};
@@ -522,11 +523,13 @@ TEST(DmnDiscoveryCoreTest, RecordFailureAndContributionRemovalEmitChanges) {
             return std::unexpected{
                 DiscoveryError{DiscoveryErrorKind::kBackend, "missing source"}};
           }
+
           return records.addSrv(
               id, *records.monitorGeneration(id, DiscoveryRecordKind::kSrv),
               {0, 0, 42, "host.local."});
         }));
   }
+
   ASSERT_EQ(events.back().m_candidate.m_records.m_state,
             DiscoveryRecordState::kResolving);
 
@@ -561,6 +564,7 @@ TEST(DmnDiscoveryCoreTest, RecordUpdateCannotInvalidateItsOwnBrowserEntry) {
       [&](DiscoveryRecords &, std::uint64_t) -> DiscoveryResult {
         EXPECT_FALSE(browser.removeObservation(
             key, DiscoveryContribution::kIpv4, *source));
+
         return {};
       }));
   EXPECT_EQ(browser.snapshot().m_candidates.size(), 1);
@@ -578,6 +582,7 @@ TEST(DmnDiscoveryCoreTest, ThrowingRecordUpdateDoesNotPartiallyMutateState) {
                       std::uint64_t token) -> DiscoveryResult {
                      static_cast<void>(records.setMonitoring(
                          token, DiscoveryRecordKind::kSrv, true));
+
                      throw std::runtime_error{"failed update"};
                    })),
                std::runtime_error);
@@ -586,6 +591,7 @@ TEST(DmnDiscoveryCoreTest, ThrowingRecordUpdateDoesNotPartiallyMutateState) {
       [](DiscoveryRecords &records, std::uint64_t token) -> DiscoveryResult {
         EXPECT_FALSE(
             records.monitorGeneration(token, DiscoveryRecordKind::kSrv));
+
         return {};
       }));
 }
@@ -608,6 +614,7 @@ TEST(DmnDiscoveryCoreTest, RefreshTimeoutIsNotChangedByLaterRecovery) {
             records.setMonitoring(token, DiscoveryRecordKind::kSrv, true));
         EXPECT_TRUE(
             records.setMonitoring(token, DiscoveryRecordKind::kTxt, true));
+
         return records.addSrv(
             token, *records.monitorGeneration(token, DiscoveryRecordKind::kSrv),
             {0, 0, 42, "host.local."});
@@ -641,6 +648,7 @@ TEST(DmnDiscoveryCoreTest, RefreshTimeoutIsNotChangedByLaterRecovery) {
             token, newGeneration,
             *records.addressGeneration(token, DiscoveryAddressFamily::kIpv4),
             "host.local.", 42, address));
+
         return {};
       }));
   EXPECT_EQ(events.back().m_candidate.m_records.m_state,
@@ -669,6 +677,7 @@ TEST(DmnDiscoveryCoreTest, RefreshSupersedesAndSucceedsWithMatchingAddress) {
             records.setMonitoring(token, DiscoveryRecordKind::kSrv, true));
         EXPECT_TRUE(
             records.setMonitoring(token, DiscoveryRecordKind::kTxt, true));
+
         return records.addSrv(
             token, *records.monitorGeneration(token, DiscoveryRecordKind::kSrv),
             {0, 0, 42, "host.local."});
@@ -695,6 +704,7 @@ TEST(DmnDiscoveryCoreTest, RefreshSupersedesAndSucceedsWithMatchingAddress) {
             token, generation,
             *records.addressGeneration(token, DiscoveryAddressFamily::kIpv4),
             "host.local.", 42, address));
+
         return {};
       }));
   EXPECT_EQ(events.back().m_candidate.m_refresh->m_id, *second);
@@ -729,11 +739,13 @@ TEST(DmnDiscoveryCoreTest, RetryFailureRemovesOnlyFailedSourceAndRecovers) {
               records.setMonitoring(id, DiscoveryRecordKind::kSrv, true));
           EXPECT_TRUE(
               records.setMonitoring(id, DiscoveryRecordKind::kTxt, true));
+
           return records.addSrv(
               id, *records.monitorGeneration(id, DiscoveryRecordKind::kSrv),
               {0, 0, 42, "host.local."});
         }));
   }
+
   const auto resolution{
       browser.snapshot().m_candidates.front().m_records.m_generation};
   const auto firstLookup{browser.attemptGeneration(
@@ -756,9 +768,11 @@ TEST(DmnDiscoveryCoreTest, RetryFailureRemovesOnlyFailedSourceAndRecovers) {
         [&](DiscoveryRecords &records, std::uint64_t id) -> DiscoveryResult {
           EXPECT_TRUE(records.addAddress(id, resolution, lookup, "host.local.",
                                          42, address));
+
           return {};
         }));
   }
+
   ASSERT_TRUE(browser.failAttempt(key, DiscoveryContribution::kIpv4, *first,
                                   DiscoveryAttempt::kIpv4, *firstLookup,
                                   resolution, true, "timeout"));
@@ -789,6 +803,7 @@ TEST(DmnDiscoveryCoreTest, RetryFailureRemovesOnlyFailedSourceAndRecovers) {
                                         "host.local.", 42, firstAddress));
         EXPECT_TRUE(records.addAddress(id, resolution, *retryLookup,
                                        "host.local.", 42, firstAddress));
+
         return {};
       }));
   ASSERT_TRUE(browser.succeedAttempt(key, DiscoveryContribution::kIpv4, *first,
@@ -845,6 +860,7 @@ TEST(DmnDiscoveryCoreTest, DeadlineWinsOverLateAddressWithoutTimerPolling) {
             records.setMonitoring(token, DiscoveryRecordKind::kSrv, true));
         EXPECT_TRUE(
             records.setMonitoring(token, DiscoveryRecordKind::kTxt, true));
+
         return records.addSrv(
             token, *records.monitorGeneration(token, DiscoveryRecordKind::kSrv),
             {0, 0, 42, "host.local."});
@@ -862,6 +878,7 @@ TEST(DmnDiscoveryCoreTest, DeadlineWinsOverLateAddressWithoutTimerPolling) {
             token, generation,
             *records.addressGeneration(token, DiscoveryAddressFamily::kIpv4),
             "host.local.", 42, address));
+
         return {};
       }));
   EXPECT_EQ(browser.snapshot().m_candidates.front().m_refresh->m_state,
@@ -882,6 +899,7 @@ TEST(DmnDiscoveryCoreTest, RecordWatchFailureRetriesWithoutAnotherBrowse) {
             records.setMonitoring(token, DiscoveryRecordKind::kSrv, true));
         EXPECT_TRUE(
             records.setMonitoring(token, DiscoveryRecordKind::kTxt, true));
+
         return records.addSrv(
             token, *records.monitorGeneration(token, DiscoveryRecordKind::kSrv),
             {0, 0, 42, "host.local."});
@@ -904,6 +922,7 @@ TEST(DmnDiscoveryCoreTest, RecordWatchFailureRetriesWithoutAnotherBrowse) {
       [](DiscoveryRecords &records, std::uint64_t token) -> DiscoveryResult {
         EXPECT_TRUE(
             records.setMonitoring(token, DiscoveryRecordKind::kSrv, true));
+
         return records.addSrv(
             token, *records.monitorGeneration(token, DiscoveryRecordKind::kSrv),
             {0, 0, 42, "host.local."});
@@ -934,6 +953,7 @@ TEST(DmnDiscoveryCoreTest, RefreshCancelsAddressRetryButNotRecordRetry) {
             records.setMonitoring(token, DiscoveryRecordKind::kSrv, true));
         EXPECT_TRUE(
             records.setMonitoring(token, DiscoveryRecordKind::kTxt, true));
+
         return records.addSrv(
             token, *records.monitorGeneration(token, DiscoveryRecordKind::kSrv),
             {0, 0, 42, "host.local."});

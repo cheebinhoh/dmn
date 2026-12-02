@@ -5,6 +5,7 @@ FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y \
       automake \
       autoconf \
+      avahi-daemon \
       build-essential \
       cmake \
       clang \
@@ -15,6 +16,7 @@ RUN apt-get update && apt-get install -y \
       gdb \
       openjdk-17-jre-headless \
       libatomic1 \
+      libavahi-client-dev \
       dbus-daemon \
       desktop-file-utils \
       appstream \
@@ -58,6 +60,7 @@ RUN cmake -B build \
       -DDMN_BUILD_TESTS=ON \
       -DDMN_ALLOW_DEPENDENCY_FETCH=ON \
       -DBUILD_KAFKA_TEST=ON \
+      -DENABLE_DMN_DISCOVERY=ON \
       -DENABLE_APP_DMESG_DAEMON=ON \
       -DENABLE_APP_BLUEZ_DISCOVERY_CLI=ON \
       -DENABLE_APP_BLUETOOTH_CLI=ON \

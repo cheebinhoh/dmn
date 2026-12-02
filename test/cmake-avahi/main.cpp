@@ -14,5 +14,6 @@ int main() {
   auto *volatile clientFactory = &avahi_client_new;
   const std::unique_ptr<AvahiSimplePoll, decltype(&avahi_simple_poll_free)>
       poll{avahi_simple_poll_new(), &avahi_simple_poll_free};
+
   return poll && clientFactory ? 0 : 1;
 }

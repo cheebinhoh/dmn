@@ -36,10 +36,13 @@ void check(bool value, const char *message) {
 class FakeAvahi final : public DiscoveryAvahiApi {
 public:
   AvahiSimplePoll *newPoll() override { return &m_poll; }
+
   void freePoll(AvahiSimplePoll *) noexcept override {
     m_destroyed.push_back("poll");
   }
+
   const AvahiPoll *pollApi(AvahiSimplePoll *) override { return &m_api; }
+
   int iterate(AvahiSimplePoll *, int timeoutMs) override {
     std::unique_lock lock{m_mutex};
     m_last_timeout = timeoutMs;
@@ -47,10 +50,12 @@ public:
       m_retry_waiting = true;
       m_changed.notify_all();
     }
+
     if (timeoutMs != 0 && !m_observe_timeout) {
       m_changed.wait(lock,
                      [&] { return m_woken || m_fail_poll || m_disconnect; });
     }
+
     m_woken = false;
     if (m_disconnect) {
       m_disconnect = false;
@@ -58,31 +63,40 @@ public:
       const auto context{m_context};
       lock.unlock();
       callback(&m_client, AVAHI_CLIENT_FAILURE, context);
+
       return 0;
     }
+
     return m_fail_poll ? -1 : 0;
   }
+
   void wake(AvahiSimplePoll *) noexcept override {
     std::lock_guard lock{m_mutex};
     m_woken = true;
     m_changed.notify_one();
   }
+
   AvahiClient *newClient(const AvahiPoll *, AvahiClientCallback callback,
                          void *context, int *error) override {
     if (m_fail_client) {
       *error = m_creation_error;
       return nullptr;
     }
+
     ++m_created;
     m_callback = callback;
     m_context = context;
     callback(&m_client, m_initial_state, context);
+
     return &m_client;
   }
+
   void freeClient(AvahiClient *) noexcept override {
     m_destroyed.push_back("client");
   }
+
   int clientError(AvahiClient *) override { return m_client_error; }
+
   const char *errorString(int) override { return "fake native error"; }
 
   void failPoll() {
@@ -99,6 +113,7 @@ public:
 
   bool waitForRetryPoll() {
     std::unique_lock lock{m_mutex};
+
     return m_changed.wait_for(lock, std::chrono::seconds{2},
                               [&] { return m_retry_waiting; });
   }
@@ -129,16 +144,21 @@ private:
 class PollBrowserApi final : public DiscoveryAvahiBrowserApi {
 public:
   explicit PollBrowserApi(std::shared_ptr<FakeAvahi> api) : m_api{api} {}
+
   AvahiServiceBrowser *create(AvahiClient *client, AvahiIfIndex, AvahiProtocol,
                               const char *, const char *, AvahiLookupFlags,
                               AvahiServiceBrowserCallback, void *) override {
     check(client != nullptr, "immediate callback did not provide client");
+
     return &m_browser;
   }
+
   void free(AvahiServiceBrowser *) noexcept override {
     m_api->m_destroyed.push_back("browser");
   }
+
   int clientError(AvahiClient *) override { return 17; }
+
   const char *errorString(int) override { return "fake native error"; }
 
 private:
@@ -238,6 +258,7 @@ void pollFailureStopsWorker() {
 
     static_cast<void>(result->wait_for(std::chrono::milliseconds{10}));
   }
+
   const auto result{worker.shutdown()};
   check(!result && result.error().m_message == "Avahi poll failed",
         "poll failure was not reported");
@@ -307,6 +328,7 @@ void retryDelayIsCapped() {
     check(poller.wait(false).has_value() && api->m_created == created + 1,
           "retry did not run at the expected delay");
   }
+
   check(poller.stop().has_value(), "poller cleanup failed");
 }
 
@@ -402,6 +424,7 @@ void browserIsFreedOnNormalShutdown() {
       std::chrono::steady_clock::now,
       [&]() -> DiscoveryResult {
         browser.reset();
+
         return {};
       })};
   check(worker.attachPoller(poller).has_value(), "poll startup failed");
@@ -444,6 +467,7 @@ void drivesTimersWithoutBlockingPastTheirDeadline() {
           ++expired;
           due.reset();
         }
+
         return due;
       }};
   check(poller.start().has_value(), "poll startup failed");
@@ -532,6 +556,7 @@ void nativeWakeFailureInterruptsPoll() {
   auto api{makeDiscoveryAvahiApi(
       [](int, const void *, std::size_t) -> std::ptrdiff_t {
         errno = EIO;
+
         return -1;
       })};
   auto *poll{api->newPoll()};

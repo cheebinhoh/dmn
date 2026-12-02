@@ -20,7 +20,9 @@
 
 namespace dmn::detail {
 
-/** @brief Worker-serialized ownership shared by native operation adapters. */
+/**
+ * @brief Worker-serialized ownership shared by native operation adapters.
+ */
 class DiscoveryBonjourOperation {
 public:
   using FailureHandler = std::function<void(DiscoveryError)>;
@@ -40,7 +42,8 @@ public:
   [[nodiscard]] DiscoveryResult stop();
   void report(DiscoveryError error);
 
-  /** @brief Catch all exceptions before returning through a native C callback.
+  /**
+   * @brief Catch all exceptions before returning through a native C callback.
    */
   template <typename Callback>
   void invoke(DNSServiceRef ref, Callback &&callback) noexcept {

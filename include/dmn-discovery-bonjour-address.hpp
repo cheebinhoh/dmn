@@ -17,13 +17,17 @@
 
 namespace dmn::detail {
 
-/** @brief Owned address addition or withdrawal from one lookup. */
+/**
+ * @brief Owned address addition or withdrawal from one lookup.
+ */
 struct DiscoveryBonjourAddressEvent {
   bool m_added;
   DiscoveryAddress m_address;
 };
 
-/** @brief One worker-owned Bonjour address lookup. */
+/**
+ * @brief One worker-owned Bonjour address lookup.
+ */
 class DiscoveryBonjourAddressLookup {
 public:
   using Handler = std::function<DiscoveryResult(DiscoveryBonjourAddressEvent)>;

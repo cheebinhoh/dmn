@@ -34,31 +34,39 @@ int failSecondStart(const char *, int *, void **, unsigned int *) {
 
 int failCallbackWorker(const char *, int *, void **, unsigned int *) {
   callbackFailureReached->set_value();
+
   return 1;
 }
 
 int failStateWorker(const char *, int *, void **, unsigned int *) {
   stateFailureReached->set_value();
   stateFailureRelease.wait();
+
   return 1;
 }
 
 int failShutdown(const char *, int *, void **, unsigned int *) {
   shutdownFailureReached->set_value();
   shutdownFailureRelease.wait();
+
   return 1;
 }
 
 class TestPoller final : public dmn::detail::DiscoveryCommandPoller {
 public:
   dmn::detail::DiscoveryResult start() override { return {}; }
+
   dmn::detail::DiscoveryResult wait(bool) override { return {}; }
+
   void wake() noexcept override {}
+
   dmn::detail::DiscoveryResult stop() override {
-    stopped = true;
+    m_stopped = true;
+
     return {};
   }
-  std::atomic<bool> stopped{false};
+
+  std::atomic<bool> m_stopped{false};
 };
 
 TEST(DmnDiscoveryWorkerFaultInjection, FirstWorkerFailureCanBeRetried) {
@@ -120,6 +128,7 @@ TEST(DmnDiscoveryWorkerFaultInjection, BrowserModelFailureDoesNotConsumeSlots) {
   for (int i = 0; i != 3; ++i) {
     EXPECT_THROW(static_cast<void>(client.browse({})), std::bad_alloc);
   }
+
   ASSERT_EQ(fiu_disable(point), 0);
   auto browser{client.browse({})};
   ASSERT_TRUE(browser);
@@ -177,9 +186,11 @@ TEST(DmnDiscoveryWorkerFaultInjection,
               return std::unexpected{DiscoveryError{
                   DiscoveryErrorKind::kBackend, "missing source"}};
             }
+
             return {};
           }));
     }
+
     ASSERT_EQ(fiu_enable(point, 1, nullptr, FIU_ONETIME), 0);
     DiscoveryResult result;
     if (updateRecords) {
@@ -197,6 +208,7 @@ TEST(DmnDiscoveryWorkerFaultInjection,
       ASSERT_FALSE(observed);
       result = std::unexpected{observed.error()};
     }
+
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error().m_kind, DiscoveryErrorKind::kResourceLimit);
     const auto snapshot{browser->snapshot()};
@@ -286,6 +298,7 @@ TEST(DmnDiscoveryWorkerFaultInjection, FailedResetDrainsOldCallback) {
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::yield();
   }
+
   const auto state{browser->snapshot().m_delivery.m_state};
   const auto blocked{reset.wait_for(20ms) == std::future_status::timeout};
   release.set_value();
@@ -326,6 +339,7 @@ TEST(DmnDiscoveryWorkerFaultInjection,
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::yield();
   }
+
   const bool joined{browser->snapshot().m_joined_reset_callers != 0};
   release.set_value();
   ASSERT_TRUE(reachedFailure);
@@ -385,6 +399,7 @@ TEST(DmnDiscoveryWorkerFaultInjection,
     EXPECT_EQ(failure.error().m_kind,
               dmn::detail::DiscoveryErrorKind::kResourceLimit);
   }
+
   ASSERT_EQ(fiu_disable(point), 0);
   auto browser{client.browse({})};
   ASSERT_TRUE(browser);
@@ -410,6 +425,7 @@ TEST(DmnDiscoveryWorkerFaultInjection,
            failure.error().m_kind ==
                dmn::detail::DiscoveryErrorKind::kResourceLimit;
     }
+
     ok = fiu_disable(point) == 0 && ok;
     finished.set_value(ok);
   })};
@@ -441,6 +457,7 @@ TEST(DmnDiscoveryWorkerFaultInjection, ShutdownFailureCanBeRetried) {
   auto failing{std::async(std::launch::async, [&] {
     try {
       static_cast<void>(client.shutdown());
+
       return false;
     } catch (const std::bad_alloc &) {
       return true;
@@ -452,6 +469,7 @@ TEST(DmnDiscoveryWorkerFaultInjection, ShutdownFailureCanBeRetried) {
   auto secondStartedFuture{secondStarted.get_future()};
   auto retry{std::async(std::launch::async, [&] {
     secondStarted.set_value();
+
     return client.shutdown();
   })};
   ASSERT_EQ(secondStartedFuture.wait_for(std::chrono::seconds{2}),
@@ -493,7 +511,7 @@ TEST(DmnDiscoveryWorkerFaultInjection, StateFailureCompletesWaitersAndJoins) {
   EXPECT_FALSE(completion->get());
   EXPECT_FALSE(queued->get());
   EXPECT_FALSE(worker.shutdown());
-  EXPECT_TRUE(poller->stopped.load());
+  EXPECT_TRUE(poller->m_stopped.load());
   EXPECT_FALSE(worker.shutdown());
   stateFailureReached = nullptr;
 }
@@ -531,6 +549,7 @@ TEST(DmnDiscoveryWorkerFaultInjection, CallbackFailureCancelsNativeBrowser) {
   auto cancellation{cancelled.get_future()};
   auto browser{client.browse({}, {[&] {
                                     cancelled.set_value();
+
                                     return dmn::detail::DiscoveryResult{};
                                   },
                                   {}})};
@@ -587,11 +606,13 @@ TEST(DmnDiscoveryWorkerFaultInjection, CallbackFailureCleansEverySession) {
   std::atomic<int> cancelled{0};
   auto first{client.browse({}, {[&]() -> dmn::detail::DiscoveryResult {
                                   ++cancelled;
+
                                   return {};
                                 },
                                 {}})};
   auto second{client.browse({}, {[&]() -> dmn::detail::DiscoveryResult {
                                    ++cancelled;
+
                                    return {};
                                  },
                                  {}})};
@@ -626,6 +647,7 @@ TEST(DmnDiscoveryWorkerFaultInjection,
   std::atomic<int> cancelled{0};
   auto browser{client.browse({}, {[&]() -> dmn::detail::DiscoveryResult {
                                     ++cancelled;
+
                                     return {};
                                   },
                                   {}})};
@@ -660,8 +682,10 @@ TEST(DmnDiscoveryWorkerFaultInjection,
         r->m_kind == dmn::detail::DiscoveryErrorKind::kResourceLimit) {
       break;
     }
+
     std::this_thread::yield();
   }
+
   const auto browserError{browser->snapshot().m_cleanup_error};
   const auto registrationError{registration->status().m_error};
   EXPECT_TRUE(browserError &&
@@ -680,5 +704,6 @@ TEST(DmnDiscoveryWorkerFaultInjection,
 
 int main(int argc, char *argv[]) {
   ::testing::InitGoogleTest(&argc, argv);
+
   return RUN_ALL_TESTS();
 }

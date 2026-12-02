@@ -43,13 +43,18 @@ public:
     if (m_fail) {
       return nullptr;
     }
+
     if (m_immediate) {
       emit(AVAHI_BROWSER_NEW, m_data);
     }
+
     return &m_browser;
   }
+
   void free(AvahiRecordBrowser *) noexcept override { ++m_freed; }
+
   int clientError(AvahiClient *) override { return -1; }
+
   const char *errorString(int) override { return "fake native error"; }
 
   void emit(AvahiBrowserEvent event, const std::vector<std::uint8_t> &data) {
@@ -91,6 +96,7 @@ void srvAddRemoveAndLifetime() {
       DiscoveryOptions{},
       [&](DiscoveryAvahiRecordEvent event) -> DiscoveryResult {
         events.push_back(std::move(event));
+
         return {};
       }};
   check(watch.start().has_value(), "record watch startup failed");
@@ -126,6 +132,7 @@ void txtValidationAndFailures() {
       DiscoveryOptions{},
       [&](DiscoveryAvahiRecordEvent event) -> DiscoveryResult {
         events.push_back(std::move(event));
+
         return {};
       },
       [&](DiscoveryError error) { failure = std::move(error); }};
