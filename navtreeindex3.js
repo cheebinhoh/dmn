@@ -1,5 +1,6 @@
 var NAVTREEINDEX3 =
 {
+"dmn-ancs-bluez-monitor_8hpp.html#a5196b933c9b2ce0f6266bd2c768f6ebea253ca7dd096ee0956cccee4d376cab8b":[3,0,0,1,7,6],
 "dmn-ancs-bluez-monitor_8hpp.html#a5196b933c9b2ce0f6266bd2c768f6ebea346216f05a1e317a3f90321e214d664c":[3,0,0,1,7,0],
 "dmn-ancs-bluez-monitor_8hpp.html#a5196b933c9b2ce0f6266bd2c768f6ebea4039036d3d20091fb6400cb1368a97fc":[3,0,0,1,7,9],
 "dmn-ancs-bluez-monitor_8hpp.html#a5196b933c9b2ce0f6266bd2c768f6ebea4d604dd8f008145471dc845683399189":[3,0,0,1,7,7],
@@ -248,6 +249,5 @@ var NAVTREEINDEX3 =
 "functions_func.html":[2,3,1],
 "functions_func.html":[2,3,1,0],
 "functions_func_b.html":[2,3,1,1],
-"functions_func_c.html":[2,3,1,2],
-"functions_func_d.html":[2,3,1,3]
+"functions_func_c.html":[2,3,1,2]
 };

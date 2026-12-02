@@ -102,22 +102,29 @@ $(function(){initNavTree('structdmn_1_1Dmn__DiscoveryEvent.html','','structdmn_1
 Public Attributes</h2></td></tr>
 <tr class="memitem:a7617ff20dbbae38166607b7abc11d34f" id="r_a7617ff20dbbae38166607b7abc11d34f"><td class="memItemLeft" align="right" valign="top"><a id="a7617ff20dbbae38166607b7abc11d34f" name="a7617ff20dbbae38166607b7abc11d34f"></a>
 <a class="el" href="dmn-discovery_8hpp.html#adf7246b21e3805ab1c011139723a6064">Dmn_DiscoveryEventKind</a>&#160;</td><td class="memItemRight" valign="bottom"><b>kind</b> {Dmn_DiscoveryEventKind::Error}</td></tr>
+<tr class="memdesc:a7617ff20dbbae38166607b7abc11d34f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of data or lifecycle transition. <br /></td></tr>
 <tr class="memitem:a1b57b072f25c7c5a2b95646082ed5af9" id="r_a1b57b072f25c7c5a2b95646082ed5af9"><td class="memItemLeft" align="right" valign="top"><a id="a1b57b072f25c7c5a2b95646082ed5af9" name="a1b57b072f25c7c5a2b95646082ed5af9"></a>
 std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>epoch</b> {}</td></tr>
+<tr class="memdesc:a1b57b072f25c7c5a2b95646082ed5af9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Browser view generation associated with this event. <br /></td></tr>
 <tr class="memitem:aea491fdb3bba468304c5dea8e649305a" id="r_aea491fdb3bba468304c5dea8e649305a"><td class="memItemLeft" align="right" valign="top"><a id="aea491fdb3bba468304c5dea8e649305a" name="aea491fdb3bba468304c5dea8e649305a"></a>
 std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>sequence</b> {}</td></tr>
+<tr class="memdesc:aea491fdb3bba468304c5dea8e649305a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Browser-local event sequence number. <br /></td></tr>
 <tr class="memitem:ac8b8ecea52b17e0a640072482298d87f" id="r_ac8b8ecea52b17e0a640072482298d87f"><td class="memItemLeft" align="right" valign="top"><a id="ac8b8ecea52b17e0a640072482298d87f" name="ac8b8ecea52b17e0a640072482298d87f"></a>
 std::optional&lt; <a class="el" href="structdmn_1_1Dmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>key</b></td></tr>
+<tr class="memdesc:ac8b8ecea52b17e0a640072482298d87f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Service identity for a data event, when applicable. <br /></td></tr>
 <tr class="memitem:abfc505a160d6478603fab86694d6f5d5" id="r_abfc505a160d6478603fab86694d6f5d5"><td class="memItemLeft" align="right" valign="top"><a id="abfc505a160d6478603fab86694d6f5d5" name="abfc505a160d6478603fab86694d6f5d5"></a>
 std::optional&lt; <a class="el" href="structdmn_1_1Dmn__DiscoveryCandidate.html">Dmn_DiscoveryCandidate</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>candidate</b></td></tr>
+<tr class="memdesc:abfc505a160d6478603fab86694d6f5d5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Owned candidate associated with a service delta. <br /></td></tr>
 <tr class="memitem:a97a1fa1a12d306cf528111717932d510" id="r_a97a1fa1a12d306cf528111717932d510"><td class="memItemLeft" align="right" valign="top"><a id="a97a1fa1a12d306cf528111717932d510" name="a97a1fa1a12d306cf528111717932d510"></a>
 std::optional&lt; <a class="el" href="structdmn_1_1Dmn__DiscoveryError.html">Dmn_DiscoveryError</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>error</b></td></tr>
+<tr class="memdesc:a97a1fa1a12d306cf528111717932d510"><td class="mdescLeft">&#160;</td><td class="mdescRight">Error associated with the event, when present. <br /></td></tr>
 <tr class="memitem:a8aca69a4dd6035e0d8ec58b28d769ca8" id="r_a8aca69a4dd6035e0d8ec58b28d769ca8"><td class="memItemLeft" align="right" valign="top"><a id="a8aca69a4dd6035e0d8ec58b28d769ca8" name="a8aca69a4dd6035e0d8ec58b28d769ca8"></a>
 <a class="el" href="dmn-discovery_8hpp.html#ac99e4c85e837fadadcfa8b0ae944fa46">Dmn_DiscoveryBrowserState</a>&#160;</td><td class="memItemRight" valign="bottom"><b>browser_state</b> {Dmn_DiscoveryBrowserState::Running}</td></tr>
+<tr class="memdesc:a8aca69a4dd6035e0d8ec58b28d769ca8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Event-associated browser state; use snapshot() for current state. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>One ordered, owned browser event. </p>
-<p><span class="tt">candidate</span> is populated for service deltas; <span class="tt">key</span> may identify an operation-specific error. Control events need not carry either. Event sequence numbers are browser-local and monotonic within the browser lifetime; consumers should resnapshot after Reset or a detected gap. </p>
+<p><span class="tt"><a class="el" href="#abfc505a160d6478603fab86694d6f5d5" title="Owned candidate associated with a service delta.">candidate</a></span> is populated for service deltas; <span class="tt"><a class="el" href="#ac8b8ecea52b17e0a640072482298d87f" title="Service identity for a data event, when applicable.">key</a></span> may identify an operation-specific error. Control events need not carry either. Event sequence numbers are browser-local and monotonic within the browser lifetime; consumers should resnapshot after Reset or a detected gap. </p>
 </div><hr/>The documentation for this struct was generated from the following file:<ul>
 <li>include/<a class="el" href="dmn-discovery_8hpp_source.html">dmn-discovery.hpp</a></li>
 </ul>

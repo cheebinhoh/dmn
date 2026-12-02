@@ -117,7 +117,7 @@ Classes</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private multi-session callback dispatcher and drain barriers. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>One callback thread serves all sessions. Handles retain their stopped snapshot after client shutdown, but cannot create new work. This component does not yet own the state worker or native polling handles. </p>
+<p>One callback thread serves all sessions. Handles retain their stopped snapshot after client shutdown, but cannot create new work. The state worker and native polling handles are owned separately. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

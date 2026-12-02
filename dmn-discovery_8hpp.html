@@ -211,7 +211,7 @@ Enumerations</h2></td></tr>
 , <b>TextRecord</b>
  }</td></tr>
 <tr class="memdesc:a867cbb12f8183eeef7f59d2716d8ba0a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Independently monitored operation that reported a failure. <br /></td></tr>
-<tr class="memitem:a224b5174e6c669ef988004d4b1bdbe33" id="r_a224b5174e6c669ef988004d4b1bdbe33"><td class="memItemLeft" align="right" valign="top"><a id="a224b5174e6c669ef988004d4b1bdbe33" name="a224b5174e6c669ef988004d4b1bdbe33"></a>enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a224b5174e6c669ef988004d4b1bdbe33">dmn::Dmn_DiscoveryResolutionState</a> { <br />
+<tr class="memitem:a224b5174e6c669ef988004d4b1bdbe33" id="r_a224b5174e6c669ef988004d4b1bdbe33"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a224b5174e6c669ef988004d4b1bdbe33">dmn::Dmn_DiscoveryResolutionState</a> { <br />
 &#160;&#160;<b>Unresolved</b>
 , <b>Resolving</b>
 , <b>Partial</b>
@@ -220,7 +220,7 @@ Enumerations</h2></td></tr>
 &#160;&#160;<b>Unavailable</b>
 <br />
  }</td></tr>
-<tr class="memdesc:a224b5174e6c669ef988004d4b1bdbe33"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resolution state of an observed DNS-SD instance. <br /></td></tr>
+<tr class="memdesc:a224b5174e6c669ef988004d4b1bdbe33"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resolution state of an observed DNS-SD instance.  <a href="#a224b5174e6c669ef988004d4b1bdbe33">More...</a><br /></td></tr>
 <tr class="memitem:ac99e4c85e837fadadcfa8b0ae944fa46" id="r_ac99e4c85e837fadadcfa8b0ae944fa46"><td class="memItemLeft" align="right" valign="top"><a id="ac99e4c85e837fadadcfa8b0ae944fa46" name="ac99e4c85e837fadadcfa8b0ae944fa46"></a>enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac99e4c85e837fadadcfa8b0ae944fa46">dmn::Dmn_DiscoveryBrowserState</a> { <br />
 &#160;&#160;<b>Running</b>
 , <b>BackendUnavailable</b>
@@ -290,7 +290,7 @@ Architecture</h2>
 </div><div class="memdoc">
 <b>Initial value:</b><div class="fragment"><div class="line"> </div>
 <div class="line">    std::function&lt;void(<a class="code hl_struct" href="structdmn_1_1Dmn__DiscoveryRegistrationStatus.html">Dmn_DiscoveryRegistrationStatus</a>)&gt;</div>
-<div class="ttc" id="astructdmn_1_1Dmn__DiscoveryRegistrationStatus_html"><div class="ttname"><a href="structdmn_1_1Dmn__DiscoveryRegistrationStatus.html">dmn::Dmn_DiscoveryRegistrationStatus</a></div><div class="ttdoc">Owned registration state, including its last reported failure.</div><div class="ttdef"><b>Definition</b> dmn-discovery.hpp:358</div></div>
+<div class="ttc" id="astructdmn_1_1Dmn__DiscoveryRegistrationStatus_html"><div class="ttname"><a href="structdmn_1_1Dmn__DiscoveryRegistrationStatus.html">dmn::Dmn_DiscoveryRegistrationStatus</a></div><div class="ttdoc">Owned registration state, including its last reported failure.</div><div class="ttdef"><b>Definition</b> dmn-discovery.hpp:608</div></div>
 </div><!-- fragment -->
 <p>Callback receiving an owned registration transition by value. </p>
 
@@ -360,6 +360,31 @@ template&lt;typename T&gt; </div>
 
 <p>Stable Dmn category for a discovery operation failure. </p>
 <p>Callers should branch on this category rather than parse human-readable detail strings. Backend-specific codes, when available, are carried separately by Dmn_DiscoveryError. </p>
+
+</div>
+</div>
+<a id="a224b5174e6c669ef988004d4b1bdbe33" name="a224b5174e6c669ef988004d4b1bdbe33"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a224b5174e6c669ef988004d4b1bdbe33">&#9670;&#160;</a></span>Dmn_DiscoveryResolutionState</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum class <a class="el" href="#a224b5174e6c669ef988004d4b1bdbe33">dmn::Dmn_DiscoveryResolutionState</a></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel strong">strong</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Resolution state of an observed DNS-SD instance. </p>
+<p>Partial means a usable SRV record is monitored but no address is currently usable and at least one address lookup has failed. Resolved means at least one usable address is available, even if another lookup has failed. </p>
 
 </div>
 </div>

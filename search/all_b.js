@@ -7,5 +7,6 @@ var searchData=
   ['lifetime_4',['Ownership and Lifetime',['../dmn-runtime-state_8hpp.html#autotoc_md61',1,'']]],
   ['lifetime_5',['Concurrency and lifetime',['../classdmn_1_1Dmn__DbusClient.html#autotoc_md17',1,'']]],
   ['lifetime_20and_20cleanup_6',['Lifetime and cleanup',['../dmn-pub-sub_8hpp.html#autotoc_md57',1,'']]],
-  ['limits_7',['limits',['../structdmn_1_1Dmn__BluezClientConfig.html#a532e004c0295bbb955984c3eed16dd8e',1,'dmn::Dmn_BluezClientConfig::limits'],['../structdmn_1_1Dmn__DbusClientConfig.html#add61f75a57a460194b68fd19088a4a56',1,'dmn::Dmn_DbusClientConfig::limits']]]
+  ['limits_7',['limits',['../structdmn_1_1Dmn__BluezClientConfig.html#a532e004c0295bbb955984c3eed16dd8e',1,'dmn::Dmn_BluezClientConfig::limits'],['../structdmn_1_1Dmn__DbusClientConfig.html#add61f75a57a460194b68fd19088a4a56',1,'dmn::Dmn_DbusClientConfig::limits']]],
+  ['local_8',['local',['../structdmn_1_1Dmn__DiscoveryProvenance.html#a7f13cbbf7c3e60e958449ad65b71cf2c',1,'dmn::Dmn_DiscoveryProvenance']]]
 ];

@@ -97,19 +97,20 @@ $(function(){initNavTree('structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl.html','','
 Classes</h2></td></tr>
 <tr class="memitem:Peer" id="r_Peer"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl_1_1Peer.html">Peer</a></td></tr>
 <tr class="memitem:Retry" id="r_Retry"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl_1_1Retry.html">Retry</a></td></tr>
+<tr class="memitem:Generation" id="r_Generation"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl_1_1Generation.html">Generation</a></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a66da306fe54458da2000590938879db2" id="r_a66da306fe54458da2000590938879db2"><td class="memItemLeft" align="right" valign="top"><a id="a66da306fe54458da2000590938879db2" name="a66da306fe54458da2000590938879db2"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>Impl</b> (<a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Policy.html">Policy</a> value, <a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery.html#a67491fe9537569ed56fef557f4d74a10">TransportFactory</a> make, <a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery.html#a7c6628354e10dcaa0056eb329b315e77">StatusHandler</a> notify)</td></tr>
 <tr class="memitem:a5dd2a4b37ad5189033e0013c8c5d603f" id="r_a5dd2a4b37ad5189033e0013c8c5d603f"><td class="memItemLeft" align="right" valign="top"><a id="a5dd2a4b37ad5189033e0013c8c5d603f" name="a5dd2a4b37ad5189033e0013c8c5d603f"></a>
-<a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a>&#160;</td><td class="memItemRight" valign="bottom"><b>setLocked</b> (StatusKind kind, std::string detail={}, std::uint64_t generation={})</td></tr>
+<a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a>&#160;</td><td class="memItemRight" valign="bottom"><b>setLocked</b> (<a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery.html#a74516b650241de88036002b8bcf32c83">StatusKind</a> kind, std::string detail={}, std::uint64_t generation={})</td></tr>
 <tr class="memitem:a35158b06e87bec9c17a00b892ac2d7a4" id="r_a35158b06e87bec9c17a00b892ac2d7a4"><td class="memItemLeft" align="right" valign="top"><a id="a35158b06e87bec9c17a00b892ac2d7a4" name="a35158b06e87bec9c17a00b892ac2d7a4"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>notify</b> (<a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a> <a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery.html#a568a032800654b597828755efeabe1a8">status</a>) const</td></tr>
 <tr class="memitem:aa25449eb023c422015a3b2b468468f8a" id="r_aa25449eb023c422015a3b2b468468f8a"><td class="memItemLeft" align="right" valign="top"><a id="aa25449eb023c422015a3b2b468468f8a" name="aa25449eb023c422015a3b2b468468f8a"></a>
 std::expected&lt; <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Endpoint.html">Endpoint</a>, std::string &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>validate</b> (const <a class="el" href="structdmn_1_1Dmn__DiscoveryCandidate.html">Dmn_DiscoveryCandidate</a> &amp;candidate) const</td></tr>
-<tr class="memitem:a695f047c0b779a538113654f862d8a3a" id="r_a695f047c0b779a538113654f862d8a3a"><td class="memItemLeft" align="right" valign="top"><a id="a695f047c0b779a538113654f862d8a3a" name="a695f047c0b779a538113654f862d8a3a"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>scheduleRetryLocked</b> (const Key &amp;key, <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Endpoint.html">Endpoint</a> endpoint, std::string candidate_fingerprint, std::uint64_t generation, std::size_t attempts, Clock::time_point now)</td></tr>
+<tr class="memitem:a07773d9b7b6793a145872cc6bc7b1eae" id="r_a07773d9b7b6793a145872cc6bc7b1eae"><td class="memItemLeft" align="right" valign="top"><a id="a07773d9b7b6793a145872cc6bc7b1eae" name="a07773d9b7b6793a145872cc6bc7b1eae"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>scheduleRetryLocked</b> (const Key &amp;key, <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Endpoint.html">Endpoint</a> endpoint, std::string candidateFingerprint, std::uint64_t generation, std::size_t attempts, Clock::time_point now)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -118,26 +119,26 @@ static std::expected&lt; std::map&lt; std::string, std::vector&lt; std::uint8_t 
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:a05ef67f235e10d29836dacf4e520be4b" id="r_a05ef67f235e10d29836dacf4e520be4b"><td class="memItemLeft" align="right" valign="top"><a id="a05ef67f235e10d29836dacf4e520be4b" name="a05ef67f235e10d29836dacf4e520be4b"></a>
-<a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Policy.html">Policy</a>&#160;</td><td class="memItemRight" valign="bottom"><b>policy</b></td></tr>
-<tr class="memitem:af26a4caf3f33b449229f1a01fafc8455" id="r_af26a4caf3f33b449229f1a01fafc8455"><td class="memItemLeft" align="right" valign="top"><a id="af26a4caf3f33b449229f1a01fafc8455" name="af26a4caf3f33b449229f1a01fafc8455"></a>
-<a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery.html#a67491fe9537569ed56fef557f4d74a10">TransportFactory</a>&#160;</td><td class="memItemRight" valign="bottom"><b>factory</b></td></tr>
-<tr class="memitem:abbad99cc9abe293dfcbe05281e8375b7" id="r_abbad99cc9abe293dfcbe05281e8375b7"><td class="memItemLeft" align="right" valign="top"><a id="abbad99cc9abe293dfcbe05281e8375b7" name="abbad99cc9abe293dfcbe05281e8375b7"></a>
-<a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery.html#a7c6628354e10dcaa0056eb329b315e77">StatusHandler</a>&#160;</td><td class="memItemRight" valign="bottom"><b>handler</b></td></tr>
-<tr class="memitem:a65fc9a298f22f05bb9603cbb5a34cad7" id="r_a65fc9a298f22f05bb9603cbb5a34cad7"><td class="memItemLeft" align="right" valign="top"><a id="a65fc9a298f22f05bb9603cbb5a34cad7" name="a65fc9a298f22f05bb9603cbb5a34cad7"></a>
-std::mutex&#160;</td><td class="memItemRight" valign="bottom"><b>mutex</b></td></tr>
-<tr class="memitem:a5eba2f0eb25fa4c8623ccd755b62bbac" id="r_a5eba2f0eb25fa4c8623ccd755b62bbac"><td class="memItemLeft" align="right" valign="top"><a id="a5eba2f0eb25fa4c8623ccd755b62bbac" name="a5eba2f0eb25fa4c8623ccd755b62bbac"></a>
-std::map&lt; Key, <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl_1_1Peer.html">Peer</a>, KeyLess &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>peers</b></td></tr>
-<tr class="memitem:af3367c620ee5e808a6cbeac5dc4ef75b" id="r_af3367c620ee5e808a6cbeac5dc4ef75b"><td class="memItemLeft" align="right" valign="top"><a id="af3367c620ee5e808a6cbeac5dc4ef75b" name="af3367c620ee5e808a6cbeac5dc4ef75b"></a>
-std::map&lt; Key, <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl_1_1Retry.html">Retry</a>, KeyLess &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>retries</b></td></tr>
-<tr class="memitem:a0aa9a02e14d7a2e2b5b329bc3597f083" id="r_a0aa9a02e14d7a2e2b5b329bc3597f083"><td class="memItemLeft" align="right" valign="top"><a id="a0aa9a02e14d7a2e2b5b329bc3597f083" name="a0aa9a02e14d7a2e2b5b329bc3597f083"></a>
-std::map&lt; Key, std::uint64_t, KeyLess &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>generations</b></td></tr>
-<tr class="memitem:a46a0bddb6fc014dc3f5759f46745e14a" id="r_a46a0bddb6fc014dc3f5759f46745e14a"><td class="memItemLeft" align="right" valign="top"><a id="a46a0bddb6fc014dc3f5759f46745e14a" name="a46a0bddb6fc014dc3f5759f46745e14a"></a>
-<a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a>&#160;</td><td class="memItemRight" valign="bottom"><b>last</b> {}</td></tr>
-<tr class="memitem:a2c0b5ae854565b9935c71f0035a4c8f4" id="r_a2c0b5ae854565b9935c71f0035a4c8f4"><td class="memItemLeft" align="right" valign="top"><a id="a2c0b5ae854565b9935c71f0035a4c8f4" name="a2c0b5ae854565b9935c71f0035a4c8f4"></a>
-std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>next_generation</b> {}</td></tr>
-<tr class="memitem:a680daf18da515fa8a22f2cd4114ed081" id="r_a680daf18da515fa8a22f2cd4114ed081"><td class="memItemLeft" align="right" valign="top"><a id="a680daf18da515fa8a22f2cd4114ed081" name="a680daf18da515fa8a22f2cd4114ed081"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><b>started</b> {}</td></tr>
+<tr class="memitem:a8f37c746e32042f6f429aab2c65293da" id="r_a8f37c746e32042f6f429aab2c65293da"><td class="memItemLeft" align="right" valign="top"><a id="a8f37c746e32042f6f429aab2c65293da" name="a8f37c746e32042f6f429aab2c65293da"></a>
+<a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Policy.html">Policy</a>&#160;</td><td class="memItemRight" valign="bottom"><b>m_policy</b></td></tr>
+<tr class="memitem:a1e92b3780772e389c8e46f5d89b7271e" id="r_a1e92b3780772e389c8e46f5d89b7271e"><td class="memItemLeft" align="right" valign="top"><a id="a1e92b3780772e389c8e46f5d89b7271e" name="a1e92b3780772e389c8e46f5d89b7271e"></a>
+<a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery.html#a67491fe9537569ed56fef557f4d74a10">TransportFactory</a>&#160;</td><td class="memItemRight" valign="bottom"><b>m_factory</b></td></tr>
+<tr class="memitem:a9c5ece1e9ebcceb4b996e530bea27c11" id="r_a9c5ece1e9ebcceb4b996e530bea27c11"><td class="memItemLeft" align="right" valign="top"><a id="a9c5ece1e9ebcceb4b996e530bea27c11" name="a9c5ece1e9ebcceb4b996e530bea27c11"></a>
+<a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery.html#a7c6628354e10dcaa0056eb329b315e77">StatusHandler</a>&#160;</td><td class="memItemRight" valign="bottom"><b>m_handler</b></td></tr>
+<tr class="memitem:af8765b58030f74c19f95be3450a27ed1" id="r_af8765b58030f74c19f95be3450a27ed1"><td class="memItemLeft" align="right" valign="top"><a id="af8765b58030f74c19f95be3450a27ed1" name="af8765b58030f74c19f95be3450a27ed1"></a>
+std::mutex&#160;</td><td class="memItemRight" valign="bottom"><b>m_mutex</b></td></tr>
+<tr class="memitem:a17d3271a07d6641bedc3a1e54955aa8f" id="r_a17d3271a07d6641bedc3a1e54955aa8f"><td class="memItemLeft" align="right" valign="top"><a id="a17d3271a07d6641bedc3a1e54955aa8f" name="a17d3271a07d6641bedc3a1e54955aa8f"></a>
+std::map&lt; Key, <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl_1_1Peer.html">Peer</a>, KeyLess &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>m_peers</b></td></tr>
+<tr class="memitem:a3438c5cdc6efb7b63e56f0e2d91446ec" id="r_a3438c5cdc6efb7b63e56f0e2d91446ec"><td class="memItemLeft" align="right" valign="top"><a id="a3438c5cdc6efb7b63e56f0e2d91446ec" name="a3438c5cdc6efb7b63e56f0e2d91446ec"></a>
+std::map&lt; Key, <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl_1_1Retry.html">Retry</a>, KeyLess &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>m_retries</b></td></tr>
+<tr class="memitem:a9347475af76789cb37ef0c2208b15c63" id="r_a9347475af76789cb37ef0c2208b15c63"><td class="memItemLeft" align="right" valign="top"><a id="a9347475af76789cb37ef0c2208b15c63" name="a9347475af76789cb37ef0c2208b15c63"></a>
+std::map&lt; Key, <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl_1_1Generation.html">Generation</a>, KeyLess &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>m_generations</b></td></tr>
+<tr class="memitem:a0969dfd60c8554a00806a2a4a14c39e1" id="r_a0969dfd60c8554a00806a2a4a14c39e1"><td class="memItemLeft" align="right" valign="top"><a id="a0969dfd60c8554a00806a2a4a14c39e1" name="a0969dfd60c8554a00806a2a4a14c39e1"></a>
+<a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a>&#160;</td><td class="memItemRight" valign="bottom"><b>m_last</b> {}</td></tr>
+<tr class="memitem:af82f54a5d4caaab36e22b64ef9e94a4f" id="r_af82f54a5d4caaab36e22b64ef9e94a4f"><td class="memItemLeft" align="right" valign="top"><a id="af82f54a5d4caaab36e22b64ef9e94a4f" name="af82f54a5d4caaab36e22b64ef9e94a4f"></a>
+std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_next_generation</b> {}</td></tr>
+<tr class="memitem:a4d0acd81f779c0a2f8a6afe8a5129299" id="r_a4d0acd81f779c0a2f8a6afe8a5129299"><td class="memItemLeft" align="right" valign="top"><a id="a4d0acd81f779c0a2f8a6afe8a5129299" name="a4d0acd81f779c0a2f8a6afe8a5129299"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><b>m_started</b> {}</td></tr>
 </table>
 <hr/>The documentation for this struct was generated from the following file:<ul>
 <li>src/<a class="el" href="dmn-dmesgnet-discovery_8cpp.html">dmn-dmesgnet-discovery.cpp</a></li>

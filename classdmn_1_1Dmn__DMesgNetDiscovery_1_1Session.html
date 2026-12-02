@@ -92,6 +92,11 @@ $(function(){initNavTree('classdmn_1_1Dmn__DMesgNetDiscovery_1_1Session.html',''
   <div class="headertitle"><div class="title">dmn::Dmn_DMesgNetDiscovery::Session Class Reference<span class="mlabels"><span class="mlabel abstract">abstract</span></span></div></div>
 </div><!--header-->
 <div class="contents">
+
+<p>Owned transport session returned by an admission factory.  
+ <a href="#details">More...</a></p>
+
+<p><code>#include &lt;<a class="el" href="dmn-dmesgnet-discovery_8hpp_source.html">dmn-dmesgnet-discovery.hpp</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -105,7 +110,9 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>shutdown</b> 
 <tr class="memitem:ac800fe84d0e18f5f7f26e4feb0b0c609" id="r_ac800fe84d0e18f5f7f26e4feb0b0c609"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac800fe84d0e18f5f7f26e4feb0b0c609">authenticated</a> () const noexcept</td></tr>
 <tr class="memdesc:ac800fe84d0e18f5f7f26e4feb0b0c609"><td class="mdescLeft">&#160;</td><td class="mdescRight">Report whether the peer was authenticated by the factory.  <br /></td></tr>
 </table>
-<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>Owned transport session returned by an admission factory. </p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="ac800fe84d0e18f5f7f26e4feb0b0c609" name="ac800fe84d0e18f5f7f26e4feb0b0c609"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac800fe84d0e18f5f7f26e4feb0b0c609">&#9670;&#160;</a></span>authenticated()</h2>
 
@@ -130,7 +137,8 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>shutdown</b> 
 </div><div class="memdoc">
 
 <p>Report whether the peer was authenticated by the factory. </p>
-<p>The environment-trusted adapter intentionally returns false through its session implementation. </p>
+<p>The default is true for compatibility with simple injected sessions. An unauthenticated implementation must override this to return false, as the environment-trusted adapter does.</p>
+<dl class="section return"><dt>Returns</dt><dd>True if the factory authenticated the peer. </dd></dl>
 
 </div>
 </div>
@@ -162,7 +170,15 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>shutdown</b> 
 </div><div class="memdoc">
 
 <p>Open a handler on the owned DMesgNet session. </p>
-<p>The returned proxy is invalid when the session does not expose a DMesgNet publisher. Implementations must not retain the arguments. </p>
+<p>The returned proxy is invalid when the session does not expose a DMesgNet publisher. Implementations must not retain the arguments.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">name</td><td>Handler name. </td></tr>
+    <tr><td class="paramname">topic</td><td>Topic to receive and publish. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>A handler proxy, or an invalid proxy if unavailable. </dd></dl>
 
 </div>
 </div>
@@ -190,7 +206,8 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>shutdown</b> 
 </div><div class="memdoc">
 
 <p>Report whether the session completed transport setup. </p>
-<p>The default is ready for compatibility with simple injected sessions; authenticated adapters should override this until their handshake completes. </p>
+<p>The default is ready for compatibility with simple injected sessions; authenticated adapters should override this until their handshake completes.</p>
+<dl class="section return"><dt>Returns</dt><dd>True when transport setup has completed. </dd></dl>
 
 </div>
 </div>

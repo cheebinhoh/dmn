@@ -102,15 +102,35 @@ $(function(){initNavTree('structdmn_1_1Dmn__DiscoveryAdvertisement.html','','str
 Public Attributes</h2></td></tr>
 <tr class="memitem:a2425c78f6441f725734905098c59cd67" id="r_a2425c78f6441f725734905098c59cd67"><td class="memItemLeft" align="right" valign="top"><a id="a2425c78f6441f725734905098c59cd67" name="a2425c78f6441f725734905098c59cd67"></a>
 <a class="el" href="structdmn_1_1Dmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a>&#160;</td><td class="memItemRight" valign="bottom"><b>key</b></td></tr>
+<tr class="memdesc:a2425c78f6441f725734905098c59cd67"><td class="mdescLeft">&#160;</td><td class="mdescRight">Requested instance, service type, domain and interface selection. <br /></td></tr>
 <tr class="memitem:a3ae79a846985b1d57e9839d1d387afe3" id="r_a3ae79a846985b1d57e9839d1d387afe3"><td class="memItemLeft" align="right" valign="top"><a id="a3ae79a846985b1d57e9839d1d387afe3" name="a3ae79a846985b1d57e9839d1d387afe3"></a>
 std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><b>port</b> {}</td></tr>
-<tr class="memitem:acb060d81bf93210706fe4b4631526a35" id="r_acb060d81bf93210706fe4b4631526a35"><td class="memItemLeft" align="right" valign="top"><a id="acb060d81bf93210706fe4b4631526a35" name="acb060d81bf93210706fe4b4631526a35"></a>
-std::vector&lt; <a class="el" href="dmn-discovery_8hpp.html#a62f610e5b6722b36d22ac103dee3abd5">Dmn_DiscoveryTxtEntry</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>txt</b></td></tr>
+<tr class="memdesc:a3ae79a846985b1d57e9839d1d387afe3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Nonzero service port in host byte order. <br /></td></tr>
+<tr class="memitem:acb060d81bf93210706fe4b4631526a35" id="r_acb060d81bf93210706fe4b4631526a35"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="dmn-discovery_8hpp.html#a62f610e5b6722b36d22ac103dee3abd5">Dmn_DiscoveryTxtEntry</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acb060d81bf93210706fe4b4631526a35">txt</a></td></tr>
+<tr class="memdesc:acb060d81bf93210706fe4b4631526a35"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ordered, opaque TXT entries to publish.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Caller-owned description of an explicitly advertised service. </p>
 <p>The backend chooses the host target. Advertising does not open a socket, and a successful local acceptance does not mean that registration has completed or that another host has discovered the service. </p>
-</div><hr/>The documentation for this struct was generated from the following file:<ul>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="acb060d81bf93210706fe4b4631526a35" name="acb060d81bf93210706fe4b4631526a35"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acb060d81bf93210706fe4b4631526a35">&#9670;&#160;</a></span>txt</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt;<a class="el" href="dmn-discovery_8hpp.html#a62f610e5b6722b36d22ac103dee3abd5">Dmn_DiscoveryTxtEntry</a>&gt; dmn::Dmn_DiscoveryAdvertisement::txt</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Ordered, opaque TXT entries to publish. </p>
+<p>Avahi rejects multiple entries if any entry is empty; an empty list or a single empty entry represents an empty TXT record. </p>
+
+</div>
+</div>
+<hr/>The documentation for this struct was generated from the following file:<ul>
 <li>include/<a class="el" href="dmn-discovery_8hpp_source.html">dmn-discovery.hpp</a></li>
 </ul>
 </div><!-- contents -->

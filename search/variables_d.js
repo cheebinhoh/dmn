@@ -1,5 +1,6 @@
 var searchData=
 [
-  ['queued_5fsignal_5fbytes_0',['queued_signal_bytes',['../structdmn_1_1Dmn__DbusClientStatus.html#aae46cd202478c64abcc7dd9640320bc6',1,'dmn::Dmn_DbusClientStatus']]],
-  ['queued_5fsignal_5fmessages_1',['queued_signal_messages',['../structdmn_1_1Dmn__DbusClientStatus.html#a645f2c735b13fef13d6ba337cc7a2251',1,'dmn::Dmn_DbusClientStatus']]]
+  ['object_5fpath_0',['object_path',['../structdmn_1_1Dmn__BluezAdapter.html#a169f86363a645f982e32e39e2e1c4ab8',1,'dmn::Dmn_BluezAdapter::object_path'],['../structdmn_1_1Dmn__BluezDevice.html#abf4af45a142cda76b4704d37ad3db9ae',1,'dmn::Dmn_BluezDevice::object_path']]],
+  ['operation_1',['operation',['../structdmn_1_1Dmn__DiscoveryFailure.html#aa73f4d50be12dda6bb31370084587e76',1,'dmn::Dmn_DiscoveryFailure']]],
+  ['output_5fwrite_5fwaits_2',['output_write_waits',['../structdmn_1_1Dmn__DbusIoStatus.html#ad83fcfd49d8337e5193f044dbf35b571',1,'dmn::Dmn_DbusIoStatus']]]
 ];

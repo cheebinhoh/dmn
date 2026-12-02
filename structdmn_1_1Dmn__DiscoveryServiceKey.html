@@ -100,19 +100,88 @@ $(function(){initNavTree('structdmn_1_1Dmn__DiscoveryServiceKey.html','','struct
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:ab02804dccbfadb7cb839047d21f09584" id="r_ab02804dccbfadb7cb839047d21f09584"><td class="memItemLeft" align="right" valign="top"><a id="ab02804dccbfadb7cb839047d21f09584" name="ab02804dccbfadb7cb839047d21f09584"></a>
-std::string&#160;</td><td class="memItemRight" valign="bottom"><b>instance</b></td></tr>
-<tr class="memitem:a3ecef6455eee9777f01750d218581560" id="r_a3ecef6455eee9777f01750d218581560"><td class="memItemLeft" align="right" valign="top"><a id="a3ecef6455eee9777f01750d218581560" name="a3ecef6455eee9777f01750d218581560"></a>
-std::string&#160;</td><td class="memItemRight" valign="bottom"><b>service_type</b></td></tr>
-<tr class="memitem:a31ddbc44f0ca967abb96b8f15a9e35e1" id="r_a31ddbc44f0ca967abb96b8f15a9e35e1"><td class="memItemLeft" align="right" valign="top"><a id="a31ddbc44f0ca967abb96b8f15a9e35e1" name="a31ddbc44f0ca967abb96b8f15a9e35e1"></a>
-std::string&#160;</td><td class="memItemRight" valign="bottom"><b>domain</b></td></tr>
-<tr class="memitem:a914d82c2823a8cb272336e23178ca1e6" id="r_a914d82c2823a8cb272336e23178ca1e6"><td class="memItemLeft" align="right" valign="top"><a id="a914d82c2823a8cb272336e23178ca1e6" name="a914d82c2823a8cb272336e23178ca1e6"></a>
-std::optional&lt; std::uint32_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>interface_index</b></td></tr>
+<tr class="memitem:ab02804dccbfadb7cb839047d21f09584" id="r_ab02804dccbfadb7cb839047d21f09584"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab02804dccbfadb7cb839047d21f09584">instance</a></td></tr>
+<tr class="memdesc:ab02804dccbfadb7cb839047d21f09584"><td class="mdescLeft">&#160;</td><td class="mdescRight">Instance label, such as <span class="tt">Office Printer</span>.  <br /></td></tr>
+<tr class="memitem:a3ecef6455eee9777f01750d218581560" id="r_a3ecef6455eee9777f01750d218581560"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3ecef6455eee9777f01750d218581560">service_type</a></td></tr>
+<tr class="memdesc:a3ecef6455eee9777f01750d218581560"><td class="mdescLeft">&#160;</td><td class="mdescRight">DNS-SD service type, such as <span class="tt">_ipp._tcp</span> or <span class="tt">_http._udp</span>.  <br /></td></tr>
+<tr class="memitem:a31ddbc44f0ca967abb96b8f15a9e35e1" id="r_a31ddbc44f0ca967abb96b8f15a9e35e1"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a31ddbc44f0ca967abb96b8f15a9e35e1">domain</a></td></tr>
+<tr class="memdesc:a31ddbc44f0ca967abb96b8f15a9e35e1"><td class="mdescLeft">&#160;</td><td class="mdescRight">DNS domain containing the service, such as <span class="tt">local.</span>.  <br /></td></tr>
+<tr class="memitem:a914d82c2823a8cb272336e23178ca1e6" id="r_a914d82c2823a8cb272336e23178ca1e6"><td class="memItemLeft" align="right" valign="top">std::optional&lt; std::uint32_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a914d82c2823a8cb272336e23178ca1e6">interface_index</a></td></tr>
+<tr class="memdesc:a914d82c2823a8cb272336e23178ca1e6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Operating-system interface index, when one is known or selected.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Portable identity of one DNS-SD instance. </p>
 <p>The display spelling is retained. Instance labels are not split on literal dots. A missing interface index represents an interface-unknown result, distinct from every known interface. Identity comparison is DNS-aware and ASCII case-insensitive; ordinary Unicode normalization is not implied. </p>
-</div><hr/>The documentation for this struct was generated from the following file:<ul>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="a31ddbc44f0ca967abb96b8f15a9e35e1" name="a31ddbc44f0ca967abb96b8f15a9e35e1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a31ddbc44f0ca967abb96b8f15a9e35e1">&#9670;&#160;</a></span>domain</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string dmn::Dmn_DiscoveryServiceKey::domain</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>DNS domain containing the service, such as <span class="tt">local.</span>. </p>
+<p>Current native registration supports only the <span class="tt">local.</span> domain. </p>
+
+</div>
+</div>
+<a id="ab02804dccbfadb7cb839047d21f09584" name="ab02804dccbfadb7cb839047d21f09584"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab02804dccbfadb7cb839047d21f09584">&#9670;&#160;</a></span>instance</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string dmn::Dmn_DiscoveryServiceKey::instance</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Instance label, such as <span class="tt">Office Printer</span>. </p>
+<p>Use nonempty UTF-8 of at most 63 bytes without ASCII control characters. A literal dot is part of the label, not a separator. </p>
+
+</div>
+</div>
+<a id="a914d82c2823a8cb272336e23178ca1e6" name="a914d82c2823a8cb272336e23178ca1e6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a914d82c2823a8cb272336e23178ca1e6">&#9670;&#160;</a></span>interface_index</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt;std::uint32_t&gt; dmn::Dmn_DiscoveryServiceKey::interface_index</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Operating-system interface index, when one is known or selected. </p>
+<p>An observed key without an index has an unknown interface. For an advertisement, an empty value requests all available interfaces. A supplied index must be nonzero and supported by the native backend. </p>
+
+</div>
+</div>
+<a id="a3ecef6455eee9777f01750d218581560" name="a3ecef6455eee9777f01750d218581560"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3ecef6455eee9777f01750d218581560">&#9670;&#160;</a></span>service_type</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string dmn::Dmn_DiscoveryServiceKey::service_type</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>DNS-SD service type, such as <span class="tt">_ipp._tcp</span> or <span class="tt">_http._udp</span>. </p>
+<p>The name after the first underscore has 1-15 ASCII letters, digits or hyphens, includes a letter, and has no leading, trailing or adjacent hyphens. </p>
+
+</div>
+</div>
+<hr/>The documentation for this struct was generated from the following file:<ul>
 <li>include/<a class="el" href="dmn-discovery_8hpp_source.html">dmn-discovery.hpp</a></li>
 </ul>
 </div><!-- contents -->

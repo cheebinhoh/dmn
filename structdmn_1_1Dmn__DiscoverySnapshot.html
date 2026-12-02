@@ -102,18 +102,23 @@ $(function(){initNavTree('structdmn_1_1Dmn__DiscoverySnapshot.html','','structdm
 Public Attributes</h2></td></tr>
 <tr class="memitem:ade0f286561d59713ee37b7a21e9230e6" id="r_ade0f286561d59713ee37b7a21e9230e6"><td class="memItemLeft" align="right" valign="top"><a id="ade0f286561d59713ee37b7a21e9230e6" name="ade0f286561d59713ee37b7a21e9230e6"></a>
 <a class="el" href="dmn-discovery_8hpp.html#ac99e4c85e837fadadcfa8b0ae944fa46">Dmn_DiscoveryBrowserState</a>&#160;</td><td class="memItemRight" valign="bottom"><b>state</b> {Dmn_DiscoveryBrowserState::Running}</td></tr>
+<tr class="memdesc:ade0f286561d59713ee37b7a21e9230e6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Browser lifecycle and delivery state at snapshot time. <br /></td></tr>
 <tr class="memitem:a8fa274eb3adefc3cd9f8908b7b5815ce" id="r_a8fa274eb3adefc3cd9f8908b7b5815ce"><td class="memItemLeft" align="right" valign="top"><a id="a8fa274eb3adefc3cd9f8908b7b5815ce" name="a8fa274eb3adefc3cd9f8908b7b5815ce"></a>
 std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>epoch</b> {}</td></tr>
+<tr class="memdesc:a8fa274eb3adefc3cd9f8908b7b5815ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">Generation of the browser's current local view. <br /></td></tr>
 <tr class="memitem:a0dac31dcb8cb15252dc7ed928f7dd43a" id="r_a0dac31dcb8cb15252dc7ed928f7dd43a"><td class="memItemLeft" align="right" valign="top"><a id="a0dac31dcb8cb15252dc7ed928f7dd43a" name="a0dac31dcb8cb15252dc7ed928f7dd43a"></a>
 std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>sequence</b> {}</td></tr>
+<tr class="memdesc:a0dac31dcb8cb15252dc7ed928f7dd43a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Last event sequence assigned when the snapshot was taken. <br /></td></tr>
 <tr class="memitem:add7886ec3b3ea5091f60b62c186e150d" id="r_add7886ec3b3ea5091f60b62c186e150d"><td class="memItemLeft" align="right" valign="top"><a id="add7886ec3b3ea5091f60b62c186e150d" name="add7886ec3b3ea5091f60b62c186e150d"></a>
 std::vector&lt; <a class="el" href="structdmn_1_1Dmn__DiscoveryCandidate.html">Dmn_DiscoveryCandidate</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>candidates</b></td></tr>
+<tr class="memdesc:add7886ec3b3ea5091f60b62c186e150d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Candidates in the browser's current local view. <br /></td></tr>
 <tr class="memitem:a4d81498fd067c249db7884e977262836" id="r_a4d81498fd067c249db7884e977262836"><td class="memItemLeft" align="right" valign="top"><a id="a4d81498fd067c249db7884e977262836" name="a4d81498fd067c249db7884e977262836"></a>
 std::optional&lt; <a class="el" href="structdmn_1_1Dmn__DiscoveryError.html">Dmn_DiscoveryError</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>error</b></td></tr>
+<tr class="memdesc:a4d81498fd067c249db7884e977262836"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retained browser failure, if any. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>An owned point-in-time local browser view. </p>
-<p><span class="tt">sequence</span> is the last event sequence assigned when this snapshot was taken; taking a snapshot does not increment it. The snapshot is not a network-wide inventory. </p>
+<p><span class="tt"><a class="el" href="#a0dac31dcb8cb15252dc7ed928f7dd43a" title="Last event sequence assigned when the snapshot was taken.">sequence</a></span> is the last event sequence assigned when this snapshot was taken; taking a snapshot does not increment it. The snapshot is not a network-wide inventory. </p>
 </div><hr/>The documentation for this struct was generated from the following file:<ul>
 <li>include/<a class="el" href="dmn-discovery_8hpp_source.html">dmn-discovery.hpp</a></li>
 </ul>

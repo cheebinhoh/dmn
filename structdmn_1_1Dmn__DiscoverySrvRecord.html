@@ -102,16 +102,20 @@ $(function(){initNavTree('structdmn_1_1Dmn__DiscoverySrvRecord.html','','structd
 Public Attributes</h2></td></tr>
 <tr class="memitem:a13de9cf623ff6514c6e355e0bb347ad5" id="r_a13de9cf623ff6514c6e355e0bb347ad5"><td class="memItemLeft" align="right" valign="top"><a id="a13de9cf623ff6514c6e355e0bb347ad5" name="a13de9cf623ff6514c6e355e0bb347ad5"></a>
 std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><b>priority</b> {}</td></tr>
+<tr class="memdesc:a13de9cf623ff6514c6e355e0bb347ad5"><td class="mdescLeft">&#160;</td><td class="mdescRight">SRV priority advertised by the service. <br /></td></tr>
 <tr class="memitem:aa3de4c5582a744d4e3a8f8c5bbb537ff" id="r_aa3de4c5582a744d4e3a8f8c5bbb537ff"><td class="memItemLeft" align="right" valign="top"><a id="aa3de4c5582a744d4e3a8f8c5bbb537ff" name="aa3de4c5582a744d4e3a8f8c5bbb537ff"></a>
 std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><b>weight</b> {}</td></tr>
+<tr class="memdesc:aa3de4c5582a744d4e3a8f8c5bbb537ff"><td class="mdescLeft">&#160;</td><td class="mdescRight">SRV weight advertised by the service. <br /></td></tr>
 <tr class="memitem:a91d42b2ece5b95ad026798bc7780672b" id="r_a91d42b2ece5b95ad026798bc7780672b"><td class="memItemLeft" align="right" valign="top"><a id="a91d42b2ece5b95ad026798bc7780672b" name="a91d42b2ece5b95ad026798bc7780672b"></a>
 std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><b>port</b> {}</td></tr>
+<tr class="memdesc:a91d42b2ece5b95ad026798bc7780672b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Service port in host byte order. <br /></td></tr>
 <tr class="memitem:a6b0f6bb1a17c6f828354e784ae4e0137" id="r_a6b0f6bb1a17c6f828354e784ae4e0137"><td class="memItemLeft" align="right" valign="top"><a id="a6b0f6bb1a17c6f828354e784ae4e0137" name="a6b0f6bb1a17c6f828354e784ae4e0137"></a>
 std::string&#160;</td><td class="memItemRight" valign="bottom"><b>target</b></td></tr>
+<tr class="memdesc:a6b0f6bb1a17c6f828354e784ae4e0137"><td class="mdescLeft">&#160;</td><td class="mdescRight">DNS name of the service host. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>One SRV record observed for a service. </p>
-<p><span class="tt">port</span> is in host byte order. The target is retained as an owned display name; a target of "." or port zero does not describe a usable endpoint. </p>
+<p><span class="tt"><a class="el" href="#a91d42b2ece5b95ad026798bc7780672b" title="Service port in host byte order.">port</a></span> is in host byte order. The target is retained as an owned display name; a target of "." or port zero does not describe a usable endpoint. </p>
 </div><hr/>The documentation for this struct was generated from the following file:<ul>
 <li>include/<a class="el" href="dmn-discovery_8hpp_source.html">dmn-discovery.hpp</a></li>
 </ul>

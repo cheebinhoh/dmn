@@ -102,12 +102,16 @@ $(function(){initNavTree('structdmn_1_1Dmn__DiscoveryError.html','','structdmn_1
 Public Attributes</h2></td></tr>
 <tr class="memitem:a200d700eae84e9e17b884905906d707d" id="r_a200d700eae84e9e17b884905906d707d"><td class="memItemLeft" align="right" valign="top"><a id="a200d700eae84e9e17b884905906d707d" name="a200d700eae84e9e17b884905906d707d"></a>
 <a class="el" href="dmn-discovery_8hpp.html#a274caddceea0e915c2e4f9f77c038179">Dmn_DiscoveryErrorKind</a>&#160;</td><td class="memItemRight" valign="bottom"><b>kind</b> {Dmn_DiscoveryErrorKind::Internal}</td></tr>
+<tr class="memdesc:a200d700eae84e9e17b884905906d707d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Portable category for programmatic error handling. <br /></td></tr>
 <tr class="memitem:aad889bc60d1501799691378367f986e6" id="r_aad889bc60d1501799691378367f986e6"><td class="memItemLeft" align="right" valign="top"><a id="aad889bc60d1501799691378367f986e6" name="aad889bc60d1501799691378367f986e6"></a>
 std::string&#160;</td><td class="memItemRight" valign="bottom"><b>detail</b></td></tr>
+<tr class="memdesc:aad889bc60d1501799691378367f986e6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Human-readable diagnostic; it may be empty. <br /></td></tr>
 <tr class="memitem:a24df06755edb325b34368101f1dde303" id="r_a24df06755edb325b34368101f1dde303"><td class="memItemLeft" align="right" valign="top"><a id="a24df06755edb325b34368101f1dde303" name="a24df06755edb325b34368101f1dde303"></a>
 std::optional&lt; std::string &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>backend_domain</b></td></tr>
+<tr class="memdesc:a24df06755edb325b34368101f1dde303"><td class="mdescLeft">&#160;</td><td class="mdescRight">Native error domain, when provided by the backend. <br /></td></tr>
 <tr class="memitem:ae295b60e842771ef1d44e09254c64afe" id="r_ae295b60e842771ef1d44e09254c64afe"><td class="memItemLeft" align="right" valign="top"><a id="ae295b60e842771ef1d44e09254c64afe" name="ae295b60e842771ef1d44e09254c64afe"></a>
 std::optional&lt; std::int64_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>backend_code</b></td></tr>
+<tr class="memdesc:ae295b60e842771ef1d44e09254c64afe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Native error code in the backend domain, when available. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Owned discovery failure with an optional native error identity. </p>

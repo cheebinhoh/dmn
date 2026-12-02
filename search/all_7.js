@@ -11,5 +11,6 @@ var searchData=
   ['hasoverlap_8',['hasOverlap',['../classdmn_1_1Dmn__IntervalBTree.html#a4a600d2488e1ba52b1cadb816c8212cf',1,'dmn::Dmn_IntervalBTree']]],
   ['hasstatefncs_9',['hasStateFncs',['../classdmn_1_1Dmn__State.html#a995bc2b803f138a67b1d77f519b8d6de',1,'dmn::Dmn_State']]],
   ['hasstaticrunpriortocreateinstance_10',['HasStaticRunPriorToCreateInstance',['../conceptdmn_1_1HasStaticRunPriorToCreateInstance.html',1,'dmn']]],
-  ['heartbeat_11',['Heartbeat',['../classdmn_1_1Dmn__DMesgNet_1_1Heartbeat.html',1,'dmn::Dmn_DMesgNet']]]
+  ['heartbeat_11',['Heartbeat',['../classdmn_1_1Dmn__DMesgNet_1_1Heartbeat.html',1,'dmn::Dmn_DMesgNet']]],
+  ['hostname_12',['hostname',['../structdmn_1_1Dmn__DiscoveryCandidate.html#a52a867cc850378e906cd489508b47a1a',1,'dmn::Dmn_DiscoveryCandidate::hostname'],['../structdmn_1_1Dmn__DMesgNetDiscovery_1_1Endpoint.html#a2a1806d801e0a107349f8e82730b3ff2',1,'dmn::Dmn_DMesgNetDiscovery::Endpoint::hostname']]]
 ];

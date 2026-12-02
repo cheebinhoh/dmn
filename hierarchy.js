@@ -248,6 +248,7 @@ var hierarchy =
     ] ],
     [ "dmn::Dmn_DMesgNetDiscovery::FactoryError", "structdmn_1_1Dmn__DMesgNetDiscovery_1_1FactoryError.html", null ],
     [ "dmn::Dmn_Runtime_Task::promise_type::FinalAwaiter", "structdmn_1_1Dmn__Runtime__Task_1_1promise__type_1_1FinalAwaiter.html", null ],
+    [ "dmn::Dmn_DMesgNetDiscovery::Impl::Generation", "structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl_1_1Generation.html", null ],
     [ "dmn::Dmn_DMesg::HandlerEvent", "structdmn_1_1Dmn__DMesg_1_1HandlerEvent.html", null ],
     [ "dmn::Dmn_DMesg::HandlerSpec", "structdmn_1_1Dmn__DMesg_1_1HandlerSpec.html", null ],
     [ "dmn::Dmn_DMesgNet::Heartbeat", "classdmn_1_1Dmn__DMesgNet_1_1Heartbeat.html", null ],

@@ -102,14 +102,17 @@ $(function(){initNavTree('structdmn_1_1Dmn__DiscoveryAddress.html','','structdmn
 Public Attributes</h2></td></tr>
 <tr class="memitem:ac8601786d6de74efee0cc3f56da9bd1b" id="r_ac8601786d6de74efee0cc3f56da9bd1b"><td class="memItemLeft" align="right" valign="top"><a id="ac8601786d6de74efee0cc3f56da9bd1b" name="ac8601786d6de74efee0cc3f56da9bd1b"></a>
 <a class="el" href="dmn-discovery_8hpp.html#a9ae1f7389e31e60a71838613b3fb6b5b">Dmn_DiscoveryAddressFamily</a>&#160;</td><td class="memItemRight" valign="bottom"><b>family</b> {Dmn_DiscoveryAddressFamily::IPv4}</td></tr>
+<tr class="memdesc:ac8601786d6de74efee0cc3f56da9bd1b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Address family determining the interpretation of <span class="tt"><a class="el" href="#aaf5aec8fe57e25f3200054294f32f14e" title="Address bytes in network byte order.">bytes</a></span>. <br /></td></tr>
 <tr class="memitem:aaf5aec8fe57e25f3200054294f32f14e" id="r_aaf5aec8fe57e25f3200054294f32f14e"><td class="memItemLeft" align="right" valign="top"><a id="aaf5aec8fe57e25f3200054294f32f14e" name="aaf5aec8fe57e25f3200054294f32f14e"></a>
 std::vector&lt; std::uint8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>bytes</b></td></tr>
+<tr class="memdesc:aaf5aec8fe57e25f3200054294f32f14e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Address bytes in network byte order. <br /></td></tr>
 <tr class="memitem:a61e383559367cc1c7a065dfbafe65f67" id="r_a61e383559367cc1c7a065dfbafe65f67"><td class="memItemLeft" align="right" valign="top"><a id="a61e383559367cc1c7a065dfbafe65f67" name="a61e383559367cc1c7a065dfbafe65f67"></a>
 std::optional&lt; std::uint32_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>interface_index</b></td></tr>
+<tr class="memdesc:a61e383559367cc1c7a065dfbafe65f67"><td class="mdescLeft">&#160;</td><td class="mdescRight">Observed interface or IPv6 scope index, when known. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>One owned IP address and its optional IPv6 scope interface. </p>
-<p><span class="tt">bytes</span> contains exactly four bytes for IPv4 or sixteen for IPv6. <span class="tt">interface_index</span> is the scope for a scoped address when known; an IPv6 link-local address without a known scope is not a usable endpoint. </p>
+<p><span class="tt"><a class="el" href="#aaf5aec8fe57e25f3200054294f32f14e" title="Address bytes in network byte order.">bytes</a></span> contains exactly four bytes for IPv4 or sixteen for IPv6. <span class="tt"><a class="el" href="#a61e383559367cc1c7a065dfbafe65f67" title="Observed interface or IPv6 scope index, when known.">interface_index</a></span> is the scope for a scoped address when known; an IPv6 link-local address without a known scope is not a usable endpoint. </p>
 </div><hr/>The documentation for this struct was generated from the following file:<ul>
 <li>include/<a class="el" href="dmn-discovery_8hpp_source.html">dmn-discovery.hpp</a></li>
 </ul>

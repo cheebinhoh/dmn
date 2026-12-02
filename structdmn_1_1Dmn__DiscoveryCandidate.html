@@ -102,29 +102,40 @@ $(function(){initNavTree('structdmn_1_1Dmn__DiscoveryCandidate.html','','structd
 Public Attributes</h2></td></tr>
 <tr class="memitem:a24ab793a6b741be9023510dee41fb772" id="r_a24ab793a6b741be9023510dee41fb772"><td class="memItemLeft" align="right" valign="top"><a id="a24ab793a6b741be9023510dee41fb772" name="a24ab793a6b741be9023510dee41fb772"></a>
 <a class="el" href="structdmn_1_1Dmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a>&#160;</td><td class="memItemRight" valign="bottom"><b>key</b></td></tr>
+<tr class="memdesc:a24ab793a6b741be9023510dee41fb772"><td class="mdescLeft">&#160;</td><td class="mdescRight">Interface-scoped identity of this service instance. <br /></td></tr>
 <tr class="memitem:a6f1016352c1301d0e0abfbe37b3a11e8" id="r_a6f1016352c1301d0e0abfbe37b3a11e8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery_8hpp.html#a224b5174e6c669ef988004d4b1bdbe33">Dmn_DiscoveryResolutionState</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6f1016352c1301d0e0abfbe37b3a11e8">resolution</a></td></tr>
+<tr class="memdesc:a6f1016352c1301d0e0abfbe37b3a11e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current address-resolution state.  <br /></td></tr>
 <tr class="memitem:a9b69bf3bca1dacd82993dd2dd3af36ca" id="r_a9b69bf3bca1dacd82993dd2dd3af36ca"><td class="memItemLeft" align="right" valign="top"><a id="a9b69bf3bca1dacd82993dd2dd3af36ca" name="a9b69bf3bca1dacd82993dd2dd3af36ca"></a>
 <a class="el" href="dmn-discovery_8hpp.html#a8b10346e5e10dd3e1d832fa162d96e64">Dmn_DiscoveryRecordState</a>&#160;</td><td class="memItemRight" valign="bottom"><b>record_state</b> {Dmn_DiscoveryRecordState::Unresolved}</td></tr>
+<tr class="memdesc:a9b69bf3bca1dacd82993dd2dd3af36ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current SRV and TXT monitoring state. <br /></td></tr>
 <tr class="memitem:ad9e425c6d5f5b20b670036e4ce03acc9" id="r_ad9e425c6d5f5b20b670036e4ce03acc9"><td class="memItemLeft" align="right" valign="top"><a id="ad9e425c6d5f5b20b670036e4ce03acc9" name="ad9e425c6d5f5b20b670036e4ce03acc9"></a>
 std::optional&lt; <a class="el" href="structdmn_1_1Dmn__DiscoverySrvRecord.html">Dmn_DiscoverySrvRecord</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>srv</b></td></tr>
+<tr class="memdesc:ad9e425c6d5f5b20b670036e4ce03acc9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Observed singleton SRV record, when available. <br /></td></tr>
 <tr class="memitem:a52a867cc850378e906cd489508b47a1a" id="r_a52a867cc850378e906cd489508b47a1a"><td class="memItemLeft" align="right" valign="top"><a id="a52a867cc850378e906cd489508b47a1a" name="a52a867cc850378e906cd489508b47a1a"></a>
 std::string&#160;</td><td class="memItemRight" valign="bottom"><b>hostname</b></td></tr>
+<tr class="memdesc:a52a867cc850378e906cd489508b47a1a"><td class="mdescLeft">&#160;</td><td class="mdescRight">SRV target hostname, or empty when no SRV record is available. <br /></td></tr>
 <tr class="memitem:abc92ee1debeff1626e2185d5d8b971fb" id="r_abc92ee1debeff1626e2185d5d8b971fb"><td class="memItemLeft" align="right" valign="top"><a id="abc92ee1debeff1626e2185d5d8b971fb" name="abc92ee1debeff1626e2185d5d8b971fb"></a>
 std::vector&lt; <a class="el" href="structdmn_1_1Dmn__DiscoveryAddress.html">Dmn_DiscoveryAddress</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>addresses</b></td></tr>
+<tr class="memdesc:abc92ee1debeff1626e2185d5d8b971fb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Currently usable, observed address candidates. <br /></td></tr>
 <tr class="memitem:ae237dacab645d09c43ed19973ed3e103" id="r_ae237dacab645d09c43ed19973ed3e103"><td class="memItemLeft" align="right" valign="top"><a id="ae237dacab645d09c43ed19973ed3e103" name="ae237dacab645d09c43ed19973ed3e103"></a>
 <a class="el" href="dmn-discovery_8hpp.html#aeb4500ba8c6c249ea7b829b9c0e45199">Dmn_DiscoveryTxtState</a>&#160;</td><td class="memItemRight" valign="bottom"><b>txt_state</b> {Dmn_DiscoveryTxtState::Unknown}</td></tr>
+<tr class="memdesc:ae237dacab645d09c43ed19973ed3e103"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the TXT record is known and present. <br /></td></tr>
 <tr class="memitem:ac33ecaeb5e736b16dcb0e000bc3afbcd" id="r_ac33ecaeb5e736b16dcb0e000bc3afbcd"><td class="memItemLeft" align="right" valign="top"><a id="ac33ecaeb5e736b16dcb0e000bc3afbcd" name="ac33ecaeb5e736b16dcb0e000bc3afbcd"></a>
 std::vector&lt; <a class="el" href="dmn-discovery_8hpp.html#a62f610e5b6722b36d22ac103dee3abd5">Dmn_DiscoveryTxtEntry</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>txt</b></td></tr>
+<tr class="memdesc:ac33ecaeb5e736b16dcb0e000bc3afbcd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opaque entries from the observed TXT record, when present. <br /></td></tr>
 <tr class="memitem:a9a1d18be8a976c55c1f7b2171cbfb8e0" id="r_a9a1d18be8a976c55c1f7b2171cbfb8e0"><td class="memItemLeft" align="right" valign="top"><a id="a9a1d18be8a976c55c1f7b2171cbfb8e0" name="a9a1d18be8a976c55c1f7b2171cbfb8e0"></a>
 std::optional&lt; <a class="el" href="structdmn_1_1Dmn__DiscoveryRefreshStatus.html">Dmn_DiscoveryRefreshStatus</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>refresh</b></td></tr>
+<tr class="memdesc:a9a1d18be8a976c55c1f7b2171cbfb8e0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Most recent explicit refresh status, if one was requested. <br /></td></tr>
 <tr class="memitem:ae262a9fac4f0dfcfd105bed223abe211" id="r_ae262a9fac4f0dfcfd105bed223abe211"><td class="memItemLeft" align="right" valign="top"><a id="ae262a9fac4f0dfcfd105bed223abe211" name="ae262a9fac4f0dfcfd105bed223abe211"></a>
 std::vector&lt; <a class="el" href="structdmn_1_1Dmn__DiscoveryFailure.html">Dmn_DiscoveryFailure</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>failures</b></td></tr>
+<tr class="memdesc:ae262a9fac4f0dfcfd105bed223abe211"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current per-operation failures retained for this candidate. <br /></td></tr>
 <tr class="memitem:ad30a44900a86c33c766f236533dee2a1" id="r_ad30a44900a86c33c766f236533dee2a1"><td class="memItemLeft" align="right" valign="top"><a id="ad30a44900a86c33c766f236533dee2a1" name="ad30a44900a86c33c766f236533dee2a1"></a>
 <a class="el" href="structdmn_1_1Dmn__DiscoveryProvenance.html">Dmn_DiscoveryProvenance</a>&#160;</td><td class="memItemRight" valign="bottom"><b>provenance</b></td></tr>
+<tr class="memdesc:ad30a44900a86c33c766f236533dee2a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Backend-supplied metadata about the observation's origin. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Owned observation of one interface-scoped service instance. </p>
-<p>Candidate values are local observations. An absent address is not proof that a service or host is down. <span class="tt">addresses</span> contains only currently observed, valid results; no address is fabricated for an unresolved service. </p>
+<p>Candidate values are local observations. An absent address is not proof that a service or host is down. <span class="tt"><a class="el" href="#abc92ee1debeff1626e2185d5d8b971fb" title="Currently usable, observed address candidates.">addresses</a></span> contains only currently observed, valid results; no address is fabricated for an unresolved service. </p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a6f1016352c1301d0e0abfbe37b3a11e8" name="a6f1016352c1301d0e0abfbe37b3a11e8"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6f1016352c1301d0e0abfbe37b3a11e8">&#9670;&#160;</a></span>resolution</h2>
@@ -140,6 +151,8 @@ std::vector&lt; <a class="el" href="structdmn_1_1Dmn__DiscoveryFailure.html">Dmn
 <b>Initial value:</b><div class="fragment"><div class="line">{</div>
 <div class="line">      Dmn_DiscoveryResolutionState::Unresolved}</div>
 </div><!-- fragment -->
+<p>Current address-resolution state. </p>
+
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>

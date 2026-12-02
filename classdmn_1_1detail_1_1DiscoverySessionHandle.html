@@ -107,35 +107,35 @@ Public Member Functions</h2></td></tr>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>failResourceLimit</b> (bool backendUnavailable=false) const</td></tr>
 <tr class="memdesc:a7876131dc8870b3765d01933b202f381"><td class="mdescLeft">&#160;</td><td class="mdescRight">Mark a resource failure without allocating. <br /></td></tr>
 <tr class="memitem:a6985e5d6ecbf06666580242a317e8190" id="r_a6985e5d6ecbf06666580242a317e8190"><td class="memItemLeft" align="right" valign="top">std::expected&lt; std::uint64_t, <a class="el" href="structdmn_1_1detail_1_1DiscoveryError.html">DiscoveryError</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6985e5d6ecbf06666580242a317e8190">observe</a> (std::uint64_t epoch, <a class="el" href="structdmn_1_1detail_1_1DiscoveryServiceKey.html">DiscoveryServiceKey</a> key, <a class="el" href="dmn-discovery-core_8hpp.html#a75cf23eabe4456412500b693c3c8d505">DiscoveryContribution</a> contribution, <a class="el" href="structdmn_1_1detail_1_1DiscoveryProvenance.html">DiscoveryProvenance</a> provenance={}) const</td></tr>
-<tr class="memdesc:a6985e5d6ecbf06666580242a317e8190"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply one fake native browse contribution on the state worker.  <br /></td></tr>
+<tr class="memdesc:a6985e5d6ecbf06666580242a317e8190"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply one native browse contribution on the state worker.  <br /></td></tr>
 <tr class="memitem:acb331408466e32a1df126bff41b91367" id="r_acb331408466e32a1df126bff41b91367"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acb331408466e32a1df126bff41b91367">removeObservation</a> (std::uint64_t epoch, <a class="el" href="structdmn_1_1detail_1_1DiscoveryServiceKey.html">DiscoveryServiceKey</a> key, <a class="el" href="dmn-discovery-core_8hpp.html#a75cf23eabe4456412500b693c3c8d505">DiscoveryContribution</a> contribution, std::uint64_t generation) const</td></tr>
-<tr class="memdesc:acb331408466e32a1df126bff41b91367"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove one still-current fake native browse contribution.  <br /></td></tr>
+<tr class="memdesc:acb331408466e32a1df126bff41b91367"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove one still-current native browse contribution.  <br /></td></tr>
 <tr class="memitem:a3100740c08be96ab0f52a953cd9d374d" id="r_a3100740c08be96ab0f52a953cd9d374d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3100740c08be96ab0f52a953cd9d374d">updateRecords</a> (std::uint64_t epoch, <a class="el" href="structdmn_1_1detail_1_1DiscoveryServiceKey.html">DiscoveryServiceKey</a> key, <a class="el" href="dmn-discovery-core_8hpp.html#a75cf23eabe4456412500b693c3c8d505">DiscoveryContribution</a> contribution, std::uint64_t generation, std::function&lt; <a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>(<a class="el" href="classdmn_1_1detail_1_1DiscoveryRecords.html">DiscoveryRecords</a> &amp;, std::uint64_t)&gt; update) const</td></tr>
 <tr class="memdesc:a3100740c08be96ab0f52a953cd9d374d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply one current source's owned record update.  <br /></td></tr>
 <tr class="memitem:ac27e047a8984d22db51dd99585b6631c" id="r_ac27e047a8984d22db51dd99585b6631c"><td class="memItemLeft" align="right" valign="top">std::expected&lt; std::uint64_t, <a class="el" href="structdmn_1_1detail_1_1DiscoveryError.html">DiscoveryError</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac27e047a8984d22db51dd99585b6631c">refresh</a> (<a class="el" href="structdmn_1_1detail_1_1DiscoveryServiceKey.html">DiscoveryServiceKey</a> key) const</td></tr>
 <tr class="memdesc:ac27e047a8984d22db51dd99585b6631c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Submit an explicit local resolution refresh.  <br /></td></tr>
 <tr class="memitem:a7ead0660b506e0e50b2771508a7d3006" id="r_a7ead0660b506e0e50b2771508a7d3006"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7ead0660b506e0e50b2771508a7d3006">processTimers</a> (std::uint64_t epoch) const</td></tr>
-<tr class="memdesc:a7ead0660b506e0e50b2771508a7d3006"><td class="mdescLeft">&#160;</td><td class="mdescRight">Process fake-clock refresh deadlines on the state worker.  <br /></td></tr>
+<tr class="memdesc:a7ead0660b506e0e50b2771508a7d3006"><td class="mdescLeft">&#160;</td><td class="mdescRight">Process refresh deadlines on the state worker.  <br /></td></tr>
 <tr class="memitem:a2d22b8bd1e2baee73cc6296118d45857" id="r_a2d22b8bd1e2baee73cc6296118d45857"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2d22b8bd1e2baee73cc6296118d45857">failAttempt</a> (std::uint64_t epoch, <a class="el" href="structdmn_1_1detail_1_1DiscoveryServiceKey.html">DiscoveryServiceKey</a> key, <a class="el" href="dmn-discovery-core_8hpp.html#a75cf23eabe4456412500b693c3c8d505">DiscoveryContribution</a> contribution, std::uint64_t generation, <a class="el" href="dmn-discovery-core_8hpp.html#a826353c067622f3d1b3daf27784a2ebe">DiscoveryAttempt</a> attempt, std::uint64_t operationGeneration, std::uint64_t resolutionGeneration, bool recoverable, std::string message, std::optional&lt; <a class="el" href="structdmn_1_1detail_1_1DiscoveryError.html">DiscoveryError</a> &gt; native={}) const</td></tr>
 <tr class="memdesc:a2d22b8bd1e2baee73cc6296118d45857"><td class="mdescLeft">&#160;</td><td class="mdescRight">Record a current native attempt failure and schedule its retry.  <br /></td></tr>
 <tr class="memitem:a3c58ed07853365ef8bf076f841474c62" id="r_a3c58ed07853365ef8bf076f841474c62"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3c58ed07853365ef8bf076f841474c62">succeedAttempt</a> (std::uint64_t epoch, <a class="el" href="structdmn_1_1detail_1_1DiscoveryServiceKey.html">DiscoveryServiceKey</a> key, <a class="el" href="dmn-discovery-core_8hpp.html#a75cf23eabe4456412500b693c3c8d505">DiscoveryContribution</a> contribution, std::uint64_t generation, <a class="el" href="dmn-discovery-core_8hpp.html#a826353c067622f3d1b3daf27784a2ebe">DiscoveryAttempt</a> attempt, std::uint64_t operationGeneration, std::uint64_t resolutionGeneration) const</td></tr>
 <tr class="memdesc:a3c58ed07853365ef8bf076f841474c62"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clear a current attempt's failure after successful recovery.  <br /></td></tr>
 <tr class="memitem:a0f912fa4eab7b47a5350e1b66f0d4bd4" id="r_a0f912fa4eab7b47a5350e1b66f0d4bd4"><td class="memItemLeft" align="right" valign="top">std::expected&lt; std::vector&lt; <a class="el" href="structdmn_1_1detail_1_1DiscoveryAttemptId.html">DiscoveryAttemptId</a> &gt;, <a class="el" href="structdmn_1_1detail_1_1DiscoveryError.html">DiscoveryError</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f912fa4eab7b47a5350e1b66f0d4bd4">takeDueRetries</a> (std::uint64_t epoch) const</td></tr>
-<tr class="memdesc:a0f912fa4eab7b47a5350e1b66f0d4bd4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Collect retries due at the fake clock's current time.  <br /></td></tr>
+<tr class="memdesc:a0f912fa4eab7b47a5350e1b66f0d4bd4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Collect retries due at the current clock time.  <br /></td></tr>
 <tr class="memitem:a456d0bea4d8babd8557ac2d15486208c" id="r_a456d0bea4d8babd8557ac2d15486208c"><td class="memItemLeft" align="right" valign="top"><a id="a456d0bea4d8babd8557ac2d15486208c" name="a456d0bea4d8babd8557ac2d15486208c"></a>
 std::expected&lt; std::optional&lt; DiscoveryBrowser::TimePoint &gt;, <a class="el" href="structdmn_1_1detail_1_1DiscoveryError.html">DiscoveryError</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>nextDeadline</b> (std::uint64_t epoch) const</td></tr>
 <tr class="memdesc:a456d0bea4d8babd8557ac2d15486208c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read the next worker retry or refresh deadline. <br /></td></tr>
 <tr class="memitem:aa6283fe5398f78d0531bad1061ec0191" id="r_aa6283fe5398f78d0531bad1061ec0191"><td class="memItemLeft" align="right" valign="top"><a id="aa6283fe5398f78d0531bad1061ec0191" name="aa6283fe5398f78d0531bad1061ec0191"></a>
 <a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><b>backendFailed</b> (<a class="el" href="structdmn_1_1detail_1_1DiscoveryError.html">DiscoveryError</a> error) const</td></tr>
-<tr class="memdesc:aa6283fe5398f78d0531bad1061ec0191"><td class="mdescLeft">&#160;</td><td class="mdescRight">Invalidate a browser after a terminal native backend failure. <br /></td></tr>
+<tr class="memdesc:aa6283fe5398f78d0531bad1061ec0191"><td class="mdescLeft">&#160;</td><td class="mdescRight">Invalidate the browser view after a native backend failure. <br /></td></tr>
 <tr class="memitem:af9b181f2801166986710c32899321495" id="r_af9b181f2801166986710c32899321495"><td class="memItemLeft" align="right" valign="top">std::expected&lt; std::uint64_t, <a class="el" href="structdmn_1_1detail_1_1DiscoveryError.html">DiscoveryError</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af9b181f2801166986710c32899321495">beginNative</a> (std::uint64_t epoch) const</td></tr>
-<tr class="memdesc:af9b181f2801166986710c32899321495"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reserve a fake native operation in the current backend generation.  <br /></td></tr>
+<tr class="memdesc:af9b181f2801166986710c32899321495"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reserve a native-operation quota lease in the current generation.  <br /></td></tr>
 <tr class="memitem:ab2b01c0c406c0a6900922fc2057f0e85" id="r_ab2b01c0c406c0a6900922fc2057f0e85"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab2b01c0c406c0a6900922fc2057f0e85">finishNative</a> (std::uint64_t epoch, std::uint64_t operation) const</td></tr>
-<tr class="memdesc:ab2b01c0c406c0a6900922fc2057f0e85"><td class="mdescLeft">&#160;</td><td class="mdescRight">Free a previously admitted fake native operation.  <br /></td></tr>
+<tr class="memdesc:ab2b01c0c406c0a6900922fc2057f0e85"><td class="mdescLeft">&#160;</td><td class="mdescRight">Release a previously admitted native-operation quota lease.  <br /></td></tr>
 <tr class="memitem:a4ac1cbdfd3383701490b77d88b364c95" id="r_a4ac1cbdfd3383701490b77d88b364c95"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4ac1cbdfd3383701490b77d88b364c95">backendLost</a> (std::uint64_t epoch) const</td></tr>
-<tr class="memdesc:a4ac1cbdfd3383701490b77d88b364c95"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply a fake backend disconnect and discard the old view.  <br /></td></tr>
+<tr class="memdesc:a4ac1cbdfd3383701490b77d88b364c95"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply a backend disconnect and discard the old view.  <br /></td></tr>
 <tr class="memitem:a77005e33c3a0c1da06547e97cc37d1ce" id="r_a77005e33c3a0c1da06547e97cc37d1ce"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a77005e33c3a0c1da06547e97cc37d1ce">backendAvailable</a> (std::uint64_t epoch) const</td></tr>
-<tr class="memdesc:a77005e33c3a0c1da06547e97cc37d1ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply a fake reconnect and create a fresh backend generation.  <br /></td></tr>
+<tr class="memdesc:a77005e33c3a0c1da06547e97cc37d1ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">Mark a disconnected backend available again.  <br /></td></tr>
 <tr class="memitem:a5edc97d237ca3089197f578197b01335" id="r_a5edc97d237ca3089197f578197b01335"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5edc97d237ca3089197f578197b01335">clearCache</a> () const</td></tr>
 <tr class="memdesc:a5edc97d237ca3089197f578197b01335"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reset the local view and drain callbacks from its previous epoch.  <br /></td></tr>
 <tr class="memitem:abd0275ec161a881bb478c90b1789e4bb" id="r_abd0275ec161a881bb478c90b1789e4bb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="dmn-discovery-core_8hpp.html#a674ef67f7168b8d9eb0c9f2d21c7ab86">DiscoveryResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abd0275ec161a881bb478c90b1789e4bb">stop</a> () const</td></tr>
@@ -174,7 +174,7 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
 </table>
 </div><div class="memdoc">
 
-<p>Apply a fake reconnect and create a fresh backend generation. </p>
+<p>Mark a disconnected backend available again. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">epoch</td><td>Generation captured by the reconnect attempt. </td></tr>
@@ -208,7 +208,7 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
 </table>
 </div><div class="memdoc">
 
-<p>Apply a fake backend disconnect and discard the old view. </p>
+<p>Apply a backend disconnect and discard the old view. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">epoch</td><td>Generation captured by the disconnected backend. </td></tr>
@@ -242,10 +242,10 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
 </table>
 </div><div class="memdoc">
 
-<p>Reserve a fake native operation in the current backend generation. </p>
+<p>Reserve a native-operation quota lease in the current generation. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">epoch</td><td>Generation captured by the fake backend. </td></tr>
+    <tr><td class="paramname">epoch</td><td>Generation captured by the backend. </td></tr>
   </table>
   </dd>
 </dl>
@@ -354,12 +354,13 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
     <tr><td class="paramname">epoch</td><td>Backend generation captured by the attempt. </td></tr>
     <tr><td class="paramname">key</td><td>Service identity. </td></tr>
     <tr><td class="paramname">contribution</td><td>Native browse source. </td></tr>
-    <tr><td class="paramname">generation</td><td>Source generation returned by <a class="el" href="#a6985e5d6ecbf06666580242a317e8190" title="Apply one fake native browse contribution on the state worker.">observe()</a>. </td></tr>
+    <tr><td class="paramname">generation</td><td>Source generation returned by <a class="el" href="#a6985e5d6ecbf06666580242a317e8190" title="Apply one native browse contribution on the state worker.">observe()</a>. </td></tr>
     <tr><td class="paramname">attempt</td><td>Failed record or address operation. </td></tr>
     <tr><td class="paramname">operationGeneration</td><td>Failed operation lifetime token. </td></tr>
     <tr><td class="paramname">resolutionGeneration</td><td>Address resolution lifetime token. </td></tr>
     <tr><td class="paramname">recoverable</td><td>Whether a bounded retry should be scheduled. </td></tr>
     <tr><td class="paramname">message</td><td>Non-sensitive error detail. </td></tr>
+    <tr><td class="paramname">native</td><td>Optional typed native error. </td></tr>
   </table>
   </dd>
 </dl>
@@ -394,11 +395,11 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
 </table>
 </div><div class="memdoc">
 
-<p>Free a previously admitted fake native operation. </p>
+<p>Release a previously admitted native-operation quota lease. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">epoch</td><td>Generation captured when the operation was started. </td></tr>
-    <tr><td class="paramname">operation</td><td>ID returned by <a class="el" href="#af9b181f2801166986710c32899321495" title="Reserve a fake native operation in the current backend generation.">beginNative()</a>. </td></tr>
+    <tr><td class="paramname">operation</td><td>ID returned by <a class="el" href="#af9b181f2801166986710c32899321495" title="Reserve a native-operation quota lease in the current generation.">beginNative()</a>. </td></tr>
   </table>
   </dd>
 </dl>
@@ -443,7 +444,7 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
 </table>
 </div><div class="memdoc">
 
-<p>Apply one fake native browse contribution on the state worker. </p>
+<p>Apply one native browse contribution on the state worker. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">epoch</td><td>Backend epoch captured by the source. </td></tr>
@@ -479,7 +480,7 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
 </table>
 </div><div class="memdoc">
 
-<p>Process fake-clock refresh deadlines on the state worker. </p>
+<p>Process refresh deadlines on the state worker. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">epoch</td><td>Backend generation captured by the timer. </td></tr>
@@ -561,13 +562,13 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
 </table>
 </div><div class="memdoc">
 
-<p>Remove one still-current fake native browse contribution. </p>
+<p>Remove one still-current native browse contribution. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">epoch</td><td>Backend generation captured by the source. </td></tr>
     <tr><td class="paramname">key</td><td>Service identity. </td></tr>
     <tr><td class="paramname">contribution</td><td>Native browse source. </td></tr>
-    <tr><td class="paramname">generation</td><td>Source generation returned by <a class="el" href="#a6985e5d6ecbf06666580242a317e8190" title="Apply one fake native browse contribution on the state worker.">observe()</a>. </td></tr>
+    <tr><td class="paramname">generation</td><td>Source generation returned by <a class="el" href="#a6985e5d6ecbf06666580242a317e8190" title="Apply one native browse contribution on the state worker.">observe()</a>. </td></tr>
   </table>
   </dd>
 </dl>
@@ -689,7 +690,7 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
     <tr><td class="paramname">epoch</td><td>Backend generation captured by the attempt. </td></tr>
     <tr><td class="paramname">key</td><td>Service identity. </td></tr>
     <tr><td class="paramname">contribution</td><td>Native browse source. </td></tr>
-    <tr><td class="paramname">generation</td><td>Source generation returned by <a class="el" href="#a6985e5d6ecbf06666580242a317e8190" title="Apply one fake native browse contribution on the state worker.">observe()</a>. </td></tr>
+    <tr><td class="paramname">generation</td><td>Source generation returned by <a class="el" href="#a6985e5d6ecbf06666580242a317e8190" title="Apply one native browse contribution on the state worker.">observe()</a>. </td></tr>
     <tr><td class="paramname">attempt</td><td>Recovered record or address operation. </td></tr>
     <tr><td class="paramname">operationGeneration</td><td>Current operation lifetime token. </td></tr>
     <tr><td class="paramname">resolutionGeneration</td><td>Address resolution lifetime token. </td></tr>
@@ -723,7 +724,7 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
 </table>
 </div><div class="memdoc">
 
-<p>Collect retries due at the fake clock's current time. </p>
+<p>Collect retries due at the current clock time. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">epoch</td><td>Backend generation captured by the timer. </td></tr>
@@ -777,13 +778,13 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DiscoverySessionClie
 </div><div class="memdoc">
 
 <p>Apply one current source's owned record update. </p>
-<p>The update runs on the state worker and must not re-enter this session. Resource failures invalidate the session and cancel its fake native work.</p>
+<p>The update runs on the state worker and must not re-enter this session. Resource failures latch overflow and invalidate the session.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">epoch</td><td>Backend generation captured by the source. </td></tr>
     <tr><td class="paramname">key</td><td>Service identity. </td></tr>
     <tr><td class="paramname">contribution</td><td>Native browse source. </td></tr>
-    <tr><td class="paramname">generation</td><td>Source generation returned by <a class="el" href="#a6985e5d6ecbf06666580242a317e8190" title="Apply one fake native browse contribution on the state worker.">observe()</a>. </td></tr>
+    <tr><td class="paramname">generation</td><td>Source generation returned by <a class="el" href="#a6985e5d6ecbf06666580242a317e8190" title="Apply one native browse contribution on the state worker.">observe()</a>. </td></tr>
     <tr><td class="paramname">update</td><td>Synchronous record-model operation. </td></tr>
   </table>
   </dd>

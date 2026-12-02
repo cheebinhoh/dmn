@@ -1,12 +1,7 @@
 var searchData=
 [
-  ['paired_0',['paired',['../structdmn_1_1Dmn__BluezDevice.html#a6d4d460e3f89f5c62150cc0484440f12',1,'dmn::Dmn_BluezDevice']]],
-  ['pairing_5ftimeout_1',['pairing_timeout',['../structdmn_1_1Dmn__AncsMonitorConfig.html#a8fb2b5cc3257ed7df31d2dcd8870ff90',1,'dmn::Dmn_AncsMonitorConfig']]],
-  ['path_2',['path',['../structdmn_1_1Dmn__DbusSignalMatch.html#aa466dc7a12e802aa6dabb1d014086120',1,'dmn::Dmn_DbusSignalMatch']]],
-  ['path_5fnamespace_3',['path_namespace',['../structdmn_1_1Dmn__DbusSignalMatch.html#a37495cd0edb81b195b185cd741d83db3',1,'dmn::Dmn_DbusSignalMatch']]],
-  ['pending_5fcalls_4',['pending_calls',['../structdmn_1_1Dmn__DbusClientStatus.html#a0c8c6e61c4554e8b9af7c4b94e167694',1,'dmn::Dmn_DbusClientStatus']]],
-  ['polltimeoutms_5',['PollTimeoutMs',['../classdmn_1_1Dmn__Kafka.html#a5a88036fbad028cb0f15183c91860c47',1,'dmn::Dmn_Kafka']]],
-  ['powered_6',['powered',['../structdmn_1_1Dmn__BluezAdapter.html#a2298d80464fabba42ed544815d973cea',1,'dmn::Dmn_BluezAdapter']]],
-  ['primary_7',['primary',['../structdmn_1_1Dmn__GattService.html#ad28f92cea2dc5bc6e7790568b26ea93a',1,'dmn::Dmn_GattService']]],
-  ['progress_5fhandler_8',['progress_handler',['../structdmn_1_1Dmn__AncsMonitorConfig.html#a03b314feb4b7e04fe7f1286bf896132c',1,'dmn::Dmn_AncsMonitorConfig']]]
+  ['name_0',['name',['../structdmn_1_1Dmn__BluezAdapter.html#ab2412afd06b37583c8d21120f7e3a1d2',1,'dmn::Dmn_BluezAdapter::name'],['../structdmn_1_1Dmn__BluezDevice.html#a06fbfbc243b0af8acba3a6095c8e8167',1,'dmn::Dmn_BluezDevice::name']]],
+  ['node_5fidentity_1',['node_identity',['../structdmn_1_1Dmn__DMesgNetDiscovery_1_1Endpoint.html#ace9ce9dc0eb2d627e5cf7692ac781fce',1,'dmn::Dmn_DMesgNetDiscovery::Endpoint::node_identity'],['../structdmn_1_1Dmn__DMesgNetDiscovery_1_1Policy.html#aeb85515dc26e1676e02ce6e777f8a64b',1,'dmn::Dmn_DMesgNetDiscovery::Policy::node_identity']]],
+  ['notification_2',['notification',['../structdmn_1_1Dmn__AncsEvent.html#a84d3afc4a618662bffa1cade783b740e',1,'dmn::Dmn_AncsEvent']]],
+  ['notification_5fdate_5fcutoff_3',['notification_date_cutoff',['../structdmn_1_1Dmn__AncsConfig.html#a152b2b2a12e8802ef3744e9abf651eac',1,'dmn::Dmn_AncsConfig']]]
 ];

@@ -92,21 +92,31 @@ $(function(){initNavTree('classdmn_1_1Dmn__DMesgNetDiscovery.html','','classdmn_
   <div class="headertitle"><div class="title">dmn::Dmn_DMesgNetDiscovery Class Reference</div></div>
 </div><!--header-->
 <div class="contents">
+
+<p>Admit discovery candidates to explicitly configured DMesgNet sessions.  
+ <a href="#details">More...</a></p>
+
+<p><code>#include &lt;<a class="el" href="dmn-dmesgnet-discovery_8hpp_source.html">dmn-dmesgnet-discovery.hpp</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:Session" id="r_Session"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery_1_1Session.html">Session</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Owned transport session returned by an admission factory.  <a href="classdmn_1_1Dmn__DMesgNetDiscovery_1_1Session.html#details">More...</a><br /></td></tr>
 <tr class="memitem:Endpoint" id="r_Endpoint"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Endpoint.html">Endpoint</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Validated, copied endpoint and metadata passed to a factory.  <a href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Endpoint.html#details">More...</a><br /></td></tr>
 <tr class="memitem:Policy" id="r_Policy"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Policy.html">Policy</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Admission filters, resource bounds and retry configuration.  <a href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Policy.html#details">More...</a><br /></td></tr>
 <tr class="memitem:Status" id="r_Status"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Most recent coordinator outcome and associated peer state.  <a href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html#details">More...</a><br /></td></tr>
 <tr class="memitem:FactoryError" id="r_FactoryError"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1FactoryError.html">FactoryError</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sanitized factory failure and its retry classification.  <a href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1FactoryError.html#details">More...</a><br /></td></tr>
 <tr class="memitem:EnvironmentTrusted" id="r_EnvironmentTrusted"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery_1_1EnvironmentTrusted.html">EnvironmentTrusted</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Environment-trusted TCP adapter for isolated deployments.  <a href="classdmn_1_1Dmn__DMesgNetDiscovery_1_1EnvironmentTrusted.html#details">More...</a><br /></td></tr>
 <tr class="memitem:Impl" id="r_Impl"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Impl.html">Impl</a></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
 Public Types</h2></td></tr>
-<tr class="memitem:a74516b650241de88036002b8bcf32c83" id="r_a74516b650241de88036002b8bcf32c83"><td class="memItemLeft" align="right" valign="top"><a id="a74516b650241de88036002b8bcf32c83" name="a74516b650241de88036002b8bcf32c83"></a>enum class &#160;</td><td class="memItemRight" valign="bottom"><b>StatusKind</b> { <br />
+<tr class="memitem:a74516b650241de88036002b8bcf32c83" id="r_a74516b650241de88036002b8bcf32c83"><td class="memItemLeft" align="right" valign="top"><a id="a74516b650241de88036002b8bcf32c83" name="a74516b650241de88036002b8bcf32c83"></a>enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a74516b650241de88036002b8bcf32c83">StatusKind</a> { <br />
 &#160;&#160;<b>Started</b>
 , <b>Stopped</b>
 , <b>Admitted</b>
@@ -125,12 +135,11 @@ Public Types</h2></td></tr>
 &#160;&#160;<b>ConnectedUnverified</b>
 <br />
  }</td></tr>
+<tr class="memdesc:a74516b650241de88036002b8bcf32c83"><td class="mdescLeft">&#160;</td><td class="mdescRight">Coordinator lifecycle, admission or retry outcome. <br /></td></tr>
 <tr class="memitem:a2c48db282597edda7442de5289c507ee" id="r_a2c48db282597edda7442de5289c507ee"><td class="memItemLeft" align="right" valign="top"><a id="a2c48db282597edda7442de5289c507ee" name="a2c48db282597edda7442de5289c507ee"></a>
 using&#160;</td><td class="memItemRight" valign="bottom"><b>FactoryResult</b> = std::expected&lt;std::unique_ptr&lt;<a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery_1_1Session.html">Session</a>&gt;, <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1FactoryError.html">FactoryError</a>&gt;</td></tr>
 <tr class="memitem:a67491fe9537569ed56fef557f4d74a10" id="r_a67491fe9537569ed56fef557f4d74a10"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a67491fe9537569ed56fef557f4d74a10">TransportFactory</a> = std::function&lt;FactoryResult(const <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Endpoint.html">Endpoint</a> &amp;)&gt;</td></tr>
-<tr class="memitem:a7c6628354e10dcaa0056eb329b315e77" id="r_a7c6628354e10dcaa0056eb329b315e77"><td class="memItemLeft" align="right" valign="top"><a id="a7c6628354e10dcaa0056eb329b315e77" name="a7c6628354e10dcaa0056eb329b315e77"></a>
-using&#160;</td><td class="memItemRight" valign="bottom"><b>StatusHandler</b> = std::function&lt;void(const <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a> &amp;)&gt;</td></tr>
-<tr class="memdesc:a7c6628354e10dcaa0056eb329b315e77"><td class="mdescLeft">&#160;</td><td class="mdescRight">The handler must not throw and must not call barrier operations. <br /></td></tr>
+<tr class="memitem:a7c6628354e10dcaa0056eb329b315e77" id="r_a7c6628354e10dcaa0056eb329b315e77"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7c6628354e10dcaa0056eb329b315e77">StatusHandler</a> = std::function&lt;void(const <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a> &amp;)&gt;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -147,27 +156,42 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a34c881f388643b27f936fca68fa58239" id="r_a34c881f388643b27f936fca68fa58239"><td class="memItemLeft" align="right" valign="top"><a id="a34c881f388643b27f936fca68fa58239" name="a34c881f388643b27f936fca68fa58239"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>start</b> ()</td></tr>
 <tr class="memdesc:a34c881f388643b27f936fca68fa58239"><td class="mdescLeft">&#160;</td><td class="mdescRight">Begin accepting discovery events; repeated calls are harmless. <br /></td></tr>
-<tr class="memitem:a5fd0c2194b42a5346003a1bab3fb0e54" id="r_a5fd0c2194b42a5346003a1bab3fb0e54"><td class="memItemLeft" align="right" valign="top"><a id="a5fd0c2194b42a5346003a1bab3fb0e54" name="a5fd0c2194b42a5346003a1bab3fb0e54"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>shutdown</b> () noexcept</td></tr>
-<tr class="memdesc:a5fd0c2194b42a5346003a1bab3fb0e54"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stop admission, close owned sessions and clear retry state. <br /></td></tr>
-<tr class="memitem:ae0ccc4aecfb81bacbab7f45e278b7b1f" id="r_ae0ccc4aecfb81bacbab7f45e278b7b1f"><td class="memItemLeft" align="right" valign="top"><a id="ae0ccc4aecfb81bacbab7f45e278b7b1f" name="ae0ccc4aecfb81bacbab7f45e278b7b1f"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><b>running</b> () const noexcept</td></tr>
-<tr class="memdesc:ae0ccc4aecfb81bacbab7f45e278b7b1f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return whether the coordinator currently accepts events. <br /></td></tr>
-<tr class="memitem:aafd5cc1decef6cd4259221e70c2c1f0d" id="r_aafd5cc1decef6cd4259221e70c2c1f0d"><td class="memItemLeft" align="right" valign="top"><a id="aafd5cc1decef6cd4259221e70c2c1f0d" name="aafd5cc1decef6cd4259221e70c2c1f0d"></a>
-std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> () const noexcept</td></tr>
-<tr class="memdesc:aafd5cc1decef6cd4259221e70c2c1f0d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the number of currently admitted peers. <br /></td></tr>
-<tr class="memitem:a568a032800654b597828755efeabe1a8" id="r_a568a032800654b597828755efeabe1a8"><td class="memItemLeft" align="right" valign="top"><a id="a568a032800654b597828755efeabe1a8" name="a568a032800654b597828755efeabe1a8"></a>
-<a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a>&#160;</td><td class="memItemRight" valign="bottom"><b>status</b> () const</td></tr>
-<tr class="memdesc:a568a032800654b597828755efeabe1a8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the latest coordinator status. <br /></td></tr>
+<tr class="memitem:a5fd0c2194b42a5346003a1bab3fb0e54" id="r_a5fd0c2194b42a5346003a1bab3fb0e54"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5fd0c2194b42a5346003a1bab3fb0e54">shutdown</a> () noexcept</td></tr>
+<tr class="memdesc:a5fd0c2194b42a5346003a1bab3fb0e54"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stop admission, close owned sessions and clear retry state.  <br /></td></tr>
+<tr class="memitem:ae0ccc4aecfb81bacbab7f45e278b7b1f" id="r_ae0ccc4aecfb81bacbab7f45e278b7b1f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae0ccc4aecfb81bacbab7f45e278b7b1f">running</a> () const noexcept</td></tr>
+<tr class="memdesc:ae0ccc4aecfb81bacbab7f45e278b7b1f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return whether the coordinator currently accepts events.  <br /></td></tr>
+<tr class="memitem:aafd5cc1decef6cd4259221e70c2c1f0d" id="r_aafd5cc1decef6cd4259221e70c2c1f0d"><td class="memItemLeft" align="right" valign="top">std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aafd5cc1decef6cd4259221e70c2c1f0d">peerCount</a> () const noexcept</td></tr>
+<tr class="memdesc:aafd5cc1decef6cd4259221e70c2c1f0d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the number of currently admitted peers.  <br /></td></tr>
+<tr class="memitem:a568a032800654b597828755efeabe1a8" id="r_a568a032800654b597828755efeabe1a8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a568a032800654b597828755efeabe1a8">status</a> () const</td></tr>
+<tr class="memdesc:a568a032800654b597828755efeabe1a8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the latest coordinator status.  <br /></td></tr>
 <tr class="memitem:af82424146366d8f3a9e50c8e5c32f950" id="r_af82424146366d8f3a9e50c8e5c32f950"><td class="memItemLeft" align="right" valign="top">std::expected&lt; Dmn_DMesg::HandlerType, std::string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af82424146366d8f3a9e50c8e5c32f950">openHandler</a> (const <a class="el" href="structdmn_1_1Dmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &amp;key, std::string_view name, std::string_view topic)</td></tr>
 <tr class="memdesc:af82424146366d8f3a9e50c8e5c32f950"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open a handler on an admitted peer's DMesgNet session.  <br /></td></tr>
 <tr class="memitem:ae3c642ee8a6546e7168859eb5e1ff284" id="r_ae3c642ee8a6546e7168859eb5e1ff284"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae3c642ee8a6546e7168859eb5e1ff284">handle</a> (<a class="el" href="structdmn_1_1Dmn__DiscoveryEvent.html">Dmn_DiscoveryEvent</a> event, std::chrono::steady_clock::time_point now=std::chrono::steady_clock::now())</td></tr>
+<tr class="memdesc:ae3c642ee8a6546e7168859eb5e1ff284"><td class="mdescLeft">&#160;</td><td class="mdescRight">Process one owned browser event; events before start are ignored.  <br /></td></tr>
 <tr class="memitem:aec2c47cfdc314c6f6fd9cc9ac6de4cc6" id="r_aec2c47cfdc314c6f6fd9cc9ac6de4cc6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aec2c47cfdc314c6f6fd9cc9ac6de4cc6">sessionLost</a> (const <a class="el" href="structdmn_1_1Dmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &amp;key, std::uint64_t generation, bool transient, std::chrono::steady_clock::time_point now)</td></tr>
 <tr class="memdesc:aec2c47cfdc314c6f6fd9cc9ac6de4cc6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notify the coordinator that a session was lost.  <br /></td></tr>
 <tr class="memitem:a0f63051a7b15639236363d8119b345ca" id="r_a0f63051a7b15639236363d8119b345ca"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f63051a7b15639236363d8119b345ca">retry</a> (std::chrono::steady_clock::time_point now)</td></tr>
 <tr class="memdesc:a0f63051a7b15639236363d8119b345ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Execute retries whose caller-supplied time has arrived.  <br /></td></tr>
 </table>
-<a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>Admit discovery candidates to explicitly configured DMesgNet sessions. </p>
+<p>The caller owns discovery and forwards events to this coordinator. The selected factory establishes the transport and determines its trust model. <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html" title="Most recent coordinator outcome and associated peer state.">Status</a> callbacks can overlap, and <a class="el" href="#a5fd0c2194b42a5346003a1bab3fb0e54" title="Stop admission, close owned sessions and clear retry state.">shutdown()</a> does not wait for concurrent factory calls or callbacks. Callers must quiesce concurrent operations before destroying the coordinator. </p>
+</div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
+<a id="a7c6628354e10dcaa0056eb329b315e77" name="a7c6628354e10dcaa0056eb329b315e77"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7c6628354e10dcaa0056eb329b315e77">&#9670;&#160;</a></span>StatusHandler</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="#a7c6628354e10dcaa0056eb329b315e77">dmn::Dmn_DMesgNetDiscovery::StatusHandler</a> = std::function&lt;void(const <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a> &amp;)&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>The handler must not throw or call barrier operations. Concurrent callers may invoke it concurrently; it must synchronize its own state. </p>
+
+</div>
+</div>
 <a id="a67491fe9537569ed56fef557f4d74a10" name="a67491fe9537569ed56fef557f4d74a10"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a67491fe9537569ed56fef557f4d74a10">&#9670;&#160;</a></span>TransportFactory</h2>
 
@@ -179,7 +203,7 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> 
         </tr>
       </table>
 </div><div class="memdoc">
-<p>The factory owns transport construction and, when selected, authentication. </p>
+<p>The factory owns transport construction and, when selected, authentication. Success must contain a non-null session. </p>
 
 </div>
 </div>
@@ -213,7 +237,13 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> 
   <table class="params">
     <tr><td class="paramname">policy</td><td>Admission filters and resource/retry limits. </td></tr>
     <tr><td class="paramname">factory</td><td>Transport/session construction boundary. </td></tr>
-    <tr><td class="paramname">handler</td><td>Optional serialized status callback. </td></tr>
+    <tr><td class="paramname">handler</td><td>Optional status callback; concurrent calls may overlap. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::invalid_argument</td><td>if required policy values or the factory are missing. </td></tr>
   </table>
   </dd>
 </dl>
@@ -239,7 +269,15 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> 
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Process one owned browser event. Events before start are ignored. </p>
+
+<p>Process one owned browser event; events before start are ignored. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">event</td><td>Browser event to process. </td></tr>
+    <tr><td class="paramname">now</td><td>Caller-supplied time used to schedule retries. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -288,6 +326,34 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> 
 
 </div>
 </div>
+<a id="aafd5cc1decef6cd4259221e70c2c1f0d" name="aafd5cc1decef6cd4259221e70c2c1f0d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aafd5cc1decef6cd4259221e70c2c1f0d">&#9670;&#160;</a></span>peerCount()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t dmn::Dmn_DMesgNetDiscovery::peerCount </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Return the number of currently admitted peers. </p>
+<dl class="section return"><dt>Returns</dt><dd>The current peer count. </dd></dl>
+
+</div>
+</div>
 <a id="a0f63051a7b15639236363d8119b345ca" name="a0f63051a7b15639236363d8119b345ca"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a0f63051a7b15639236363d8119b345ca">&#9670;&#160;</a></span>retry()</h2>
 
@@ -304,7 +370,41 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> 
 </div><div class="memdoc">
 
 <p>Execute retries whose caller-supplied time has arrived. </p>
-<p>No background thread or wall-clock read is used. This makes retry deterministic for library clients and tests. </p>
+<p>No background thread or wall-clock read is used. This makes retry deterministic for library clients and tests.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">now</td><td>Caller-supplied time against which retry deadlines are checked. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="ae0ccc4aecfb81bacbab7f45e278b7b1f" name="ae0ccc4aecfb81bacbab7f45e278b7b1f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae0ccc4aecfb81bacbab7f45e278b7b1f">&#9670;&#160;</a></span>running()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool dmn::Dmn_DMesgNetDiscovery::running </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Return whether the coordinator currently accepts events. </p>
+<dl class="section return"><dt>Returns</dt><dd>True while the coordinator accepts discovery events. </dd></dl>
 
 </div>
 </div>
@@ -338,7 +438,72 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> 
 </div><div class="memdoc">
 
 <p>Notify the coordinator that a session was lost. </p>
-<p>A transient loss is retried only when <a class="el" href="#a0f63051a7b15639236363d8119b345ca" title="Execute retries whose caller-supplied time has arrived.">retry()</a> is called after its due time. The generation must match the currently admitted session. </p>
+<p>A transient loss is retried only when <a class="el" href="#a0f63051a7b15639236363d8119b345ca" title="Execute retries whose caller-supplied time has arrived.">retry()</a> is called after its due time. The generation must match the currently admitted session.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">key</td><td>Service whose session was lost. </td></tr>
+    <tr><td class="paramname">generation</td><td>Generation of the lost session. </td></tr>
+    <tr><td class="paramname">transient</td><td>Whether the loss is eligible for retry. </td></tr>
+    <tr><td class="paramname">now</td><td>Caller-supplied time used to schedule retries. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a5fd0c2194b42a5346003a1bab3fb0e54" name="a5fd0c2194b42a5346003a1bab3fb0e54"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5fd0c2194b42a5346003a1bab3fb0e54">&#9670;&#160;</a></span>shutdown()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void dmn::Dmn_DMesgNetDiscovery::shutdown </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Stop admission, close owned sessions and clear retry state. </p>
+<p>This does not drain concurrent factory calls or status callbacks. </p>
+
+</div>
+</div>
+<a id="a568a032800654b597828755efeabe1a8" name="a568a032800654b597828755efeabe1a8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a568a032800654b597828755efeabe1a8">&#9670;&#160;</a></span>status()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Dmn_DMesgNetDiscovery::Status</a> dmn::Dmn_DMesgNetDiscovery::status </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Copy the latest coordinator status. </p>
+<dl class="section return"><dt>Returns</dt><dd>The most recent status. </dd></dl>
 
 </div>
 </div>

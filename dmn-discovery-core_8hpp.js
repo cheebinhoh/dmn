@@ -25,6 +25,7 @@ var dmn_discovery_core_8hpp =
     [ "dmn::detail::DiscoveryContribution", "dmn-discovery-core_8hpp.html#a75cf23eabe4456412500b693c3c8d505", null ],
     [ "dmn::detail::DiscoveryErrorKind", "dmn-discovery-core_8hpp.html#a4e77bc8cff6137452463733b70d764c5", null ],
     [ "dmn::detail::DiscoveryEventKind", "dmn-discovery-core_8hpp.html#a772e59889076435862881a07af42577f", null ],
+    [ "dmn::detail::DiscoveryNativeErrorCategory", "dmn-discovery-core_8hpp.html#ad2ec9abf9cd18840ad2079ee8b3877af", null ],
     [ "dmn::detail::DiscoveryRecordKind", "dmn-discovery-core_8hpp.html#a0818af762fa364f813a02ce54768d54e", null ],
     [ "dmn::detail::DiscoveryRecordState", "dmn-discovery-core_8hpp.html#a34a353551cfa01cf6084877738861280", null ],
     [ "dmn::detail::DiscoveryRefreshState", "dmn-discovery-core_8hpp.html#aa9e411b3699c2488cc631d424e0465a7", null ],
