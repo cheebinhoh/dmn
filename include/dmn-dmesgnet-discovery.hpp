@@ -54,13 +54,27 @@
 
 namespace dmn {
 
+/**
+ * @brief Admit discovery candidates to explicitly configured DMesgNet sessions.
+ *
+ * The caller owns discovery and forwards events to this coordinator. The
+ * selected factory establishes the transport and determines its trust model.
+ * Status callbacks can overlap, and shutdown() does not wait for concurrent
+ * factory calls or callbacks. Callers must quiesce concurrent operations
+ * before destroying the coordinator.
+ */
 class Dmn_DMesgNetDiscovery {
 public:
+  /**
+   * @brief Owned transport session returned by an admission factory.
+   */
   class Session {
   public:
     virtual ~Session() = default;
 
-    /** @brief Stop the owned transport and DMesgNet session. */
+    /**
+     * @brief Stop the owned transport and DMesgNet session.
+     */
     virtual void shutdown() noexcept = 0;
 
     /**
@@ -68,11 +82,16 @@ public:
      *
      * The returned proxy is invalid when the session does not expose a
      * DMesgNet publisher. Implementations must not retain the arguments.
+     *
+     * @param name Handler name.
+     * @param topic Topic to receive and publish.
+     * @return A handler proxy, or an invalid proxy if unavailable.
      */
     [[nodiscard]] virtual Dmn_DMesg::HandlerType
     openHandler(std::string_view name, std::string_view topic) {
       static_cast<void>(name);
       static_cast<void>(topic);
+
       return {};
     }
 
@@ -82,44 +101,136 @@ public:
      * The default is ready for compatibility with simple injected sessions;
      * authenticated adapters should override this until their handshake
      * completes.
+     *
+     * @return True when transport setup has completed.
      */
     [[nodiscard]] virtual bool ready() const noexcept { return true; }
 
     /**
      * @brief Report whether the peer was authenticated by the factory.
      *
-     * The environment-trusted adapter intentionally returns false through
-     * its session implementation.
+     * The default is true for compatibility with simple injected sessions.
+     * An unauthenticated implementation must override this to return false,
+     * as the environment-trusted adapter does.
+     *
+     * @return True if the factory authenticated the peer.
      */
     [[nodiscard]] virtual bool authenticated() const noexcept { return true; }
   };
 
+  /**
+   * @brief Validated, copied endpoint and metadata passed to a factory.
+   */
   struct Endpoint {
+    /**
+     * @brief Identity of the discovered service.
+     */
     Dmn_DiscoveryServiceKey key;
+
+    /**
+     * @brief Node identity advertised in TXT metadata.
+     */
     std::string node_identity;
+
+    /**
+     * @brief Protocol version advertised in TXT metadata.
+     */
     std::string protocol_version;
+
+    /**
+     * @brief Transport identifier advertised in TXT metadata.
+     */
     std::string transport;
+
+    /**
+     * @brief Discovered SRV target hostname.
+     */
     std::string hostname;
+
+    /**
+     * @brief Discovered service port in host byte order.
+     */
     std::uint16_t port{};
+
+    /**
+     * @brief Selected address and optional scope for the transport.
+     */
     Dmn_DiscoveryAddress address;
+
+    /**
+     * @brief Untrusted `auth` TXT value passed to the factory for validation.
+     */
     std::vector<std::uint8_t> credential;
   };
 
+  /**
+   * @brief Admission filters, resource bounds and retry configuration.
+   */
   struct Policy {
+    /**
+     * @brief Required DNS-SD service type.
+     */
     std::string service_type;
+
+    /**
+     * @brief Required DNS domain.
+     */
     std::string domain{"local."};
+
+    /**
+     * @brief Required service interface, or empty to accept any interface.
+     */
     std::optional<std::uint32_t> interface_index;
+
+    /**
+     * @brief Required remote node identity from TXT metadata.
+     */
     std::string node_identity;
+
+    /**
+     * @brief Required protocol version from TXT metadata.
+     */
     std::string protocol_version{"1"};
+
+    /**
+     * @brief Required transport identifier from TXT metadata.
+     */
     std::string transport{"tls"};
+
+    /**
+     * @brief Maximum number of admitted peers.
+     */
     std::size_t max_peers{16};
+
+    /**
+     * @brief Maximum number of TXT entries accepted for a candidate.
+     */
     std::size_t max_txt_entries{32};
+
+    /**
+     * @brief Maximum total bytes in accepted TXT entries.
+     */
     std::size_t max_txt_bytes{4096};
+
+    /**
+     * @brief Maximum bytes in an individual TXT entry or value.
+     */
     std::size_t max_field_bytes{256};
+
+    /**
+     * @brief Maximum retries for a transient factory or session failure.
+     */
     std::size_t max_retries{3};
+
+    /**
+     * @brief Delay before each retry becomes eligible.
+     */
     std::chrono::milliseconds retry_delay{1000};
   };
 
+  /**
+   * @brief Coordinator lifecycle, admission or retry outcome.
+   */
   enum class StatusKind {
     Started,
     Stopped,
@@ -136,24 +247,52 @@ public:
     ConnectedUnverified,
   };
 
+  /**
+   * @brief Most recent coordinator outcome and associated peer state.
+   */
   struct Status {
+    /**
+     * @brief Outcome represented by this status.
+     */
     StatusKind kind{StatusKind::Stopped};
+
+    /**
+     * @brief Number of admitted peers at the transition.
+     */
     std::size_t peer_count{};
+
+    /**
+     * @brief Generation associated with the transition, if applicable.
+     */
     std::uint64_t generation{};
+
+    /**
+     * @brief Human-readable diagnostic, which may be empty.
+     */
     std::string detail;
   };
 
+  /**
+   * @brief Sanitized factory failure and its retry classification.
+   */
   struct FactoryError {
-    /// Sanitized diagnostic text; credentials and secrets are forbidden.
+    /**
+     * @brief Sanitized diagnostic text; credentials and secrets are forbidden.
+     */
     std::string detail;
+
+    /**
+     * @brief Whether the failed factory operation is eligible for retry.
+     */
     bool transient{};
   };
 
   using FactoryResult = std::expected<std::unique_ptr<Session>, FactoryError>;
   /// The factory owns transport construction and, when selected,
-  /// authentication.
+  /// authentication. Success must contain a non-null session.
   using TransportFactory = std::function<FactoryResult(const Endpoint &)>;
-  /// The handler must not throw and must not call barrier operations.
+  /// The handler must not throw or call barrier operations. Concurrent
+  /// callers may invoke it concurrently; it must synchronize its own state.
   using StatusHandler = std::function<void(const Status &)>;
 
   /**
@@ -166,9 +305,23 @@ public:
    */
   class EnvironmentTrusted {
   public:
+    /**
+     * @brief Bounds for the environment-trusted TCP transport.
+     */
     struct Options {
+      /**
+       * @brief Maximum payload bytes in a single framed message.
+       */
       std::size_t max_frame_bytes{1024 * 1024};
+
+      /**
+       * @brief Maximum queued outbound messages.
+       */
       std::size_t max_pending_messages{1024};
+
+      /**
+       * @brief Maximum total bytes in queued outbound messages.
+       */
       std::size_t max_pending_bytes{4 * 1024 * 1024};
     };
 
@@ -199,7 +352,9 @@ public:
    *
    * @param policy Admission filters and resource/retry limits.
    * @param factory Transport/session construction boundary.
-   * @param handler Optional serialized status callback.
+   * @param handler Optional status callback; concurrent calls may overlap.
+   * @throws std::invalid_argument if required policy values or the factory
+   *         are missing.
    */
   Dmn_DMesgNetDiscovery(Policy policy, TransportFactory factory,
                         StatusHandler handler = {});
@@ -209,19 +364,37 @@ public:
   Dmn_DMesgNetDiscovery(Dmn_DMesgNetDiscovery &&) = delete;
   Dmn_DMesgNetDiscovery &operator=(Dmn_DMesgNetDiscovery &&) = delete;
 
-  /** @brief Begin accepting discovery events; repeated calls are harmless. */
+  /**
+   * @brief Begin accepting discovery events; repeated calls are harmless.
+   */
   void start();
 
-  /** @brief Stop admission, close owned sessions and clear retry state. */
+  /**
+   * @brief Stop admission, close owned sessions and clear retry state.
+   *
+   * This does not drain concurrent factory calls or status callbacks.
+   */
   void shutdown() noexcept;
 
-  /** @brief Return whether the coordinator currently accepts events. */
+  /**
+   * @brief Return whether the coordinator currently accepts events.
+   *
+   * @return True while the coordinator accepts discovery events.
+   */
   [[nodiscard]] bool running() const noexcept;
 
-  /** @brief Return the number of currently admitted peers. */
+  /**
+   * @brief Return the number of currently admitted peers.
+   *
+   * @return The current peer count.
+   */
   [[nodiscard]] std::size_t peerCount() const noexcept;
 
-  /** @brief Copy the latest coordinator status. */
+  /**
+   * @brief Copy the latest coordinator status.
+   *
+   * @return The most recent status.
+   */
   [[nodiscard]] Status status() const;
 
   /**
@@ -237,7 +410,12 @@ public:
   openHandler(const Dmn_DiscoveryServiceKey &key, std::string_view name,
               std::string_view topic);
 
-  /** Process one owned browser event. Events before start are ignored. */
+  /**
+   * @brief Process one owned browser event; events before start are ignored.
+   *
+   * @param event Browser event to process.
+   * @param now Caller-supplied time used to schedule retries.
+   */
   void handle(Dmn_DiscoveryEvent event,
               std::chrono::steady_clock::time_point now =
                   std::chrono::steady_clock::now());
@@ -247,6 +425,11 @@ public:
    *
    * A transient loss is retried only when retry() is called after its due
    * time. The generation must match the currently admitted session.
+   *
+   * @param key Service whose session was lost.
+   * @param generation Generation of the lost session.
+   * @param transient Whether the loss is eligible for retry.
+   * @param now Caller-supplied time used to schedule retries.
    */
   void sessionLost(const Dmn_DiscoveryServiceKey &key, std::uint64_t generation,
                    bool transient, std::chrono::steady_clock::time_point now);
@@ -256,6 +439,8 @@ public:
    *
    * No background thread or wall-clock read is used. This makes retry
    * deterministic for library clients and tests.
+   *
+   * @param now Caller-supplied time against which retry deadlines are checked.
    */
   void retry(std::chrono::steady_clock::time_point now);
 

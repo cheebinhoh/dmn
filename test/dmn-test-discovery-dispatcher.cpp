@@ -56,6 +56,7 @@ TEST(DmnDiscoveryDispatcherTest, FailureOfOneSessionDoesNotStopAnother) {
   std::promise<void> otherDelivered{};
   auto failing{dispatcher.create(2, 2, [&](DiscoveryDelivery) {
     failingEntered.set_value();
+
     throw std::runtime_error{"bad callback"};
   })};
   auto other{dispatcher.create(
@@ -81,6 +82,7 @@ TEST(DmnDiscoveryDispatcherTest, HandleOutlivesShutdownAndCannotRestart) {
     handle = *created;
     ASSERT_TRUE(dispatcher.shutdown());
   }
+
   EXPECT_EQ(handle.snapshot().m_state, DiscoveryDeliveryState::kStopped);
   EXPECT_FALSE(handle.postData(handle.snapshot().m_epoch, added()));
   EXPECT_FALSE(handle.reset());
@@ -168,15 +170,18 @@ TEST(DmnDiscoveryDispatcherTest, ResetDrainsCallbacksAndRejectsOldEpoch) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   ASSERT_TRUE(handle.postData(epoch, added()));
   auto reset{std::async(std::launch::async, [&] { return handle.reset(); })};
   while (handle.snapshot().m_epoch == epoch) {
     std::this_thread::yield();
   }
+
   {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   ASSERT_TRUE(reset.get());
   EXPECT_FALSE(handle.postData(epoch, added()));
@@ -229,6 +234,7 @@ TEST(DmnDiscoveryDispatcherTest, OverflowNotificationUsesReservedSlot) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   ASSERT_TRUE(handle->postData(epoch, added()));
   EXPECT_FALSE(handle->postData(epoch, added()));
   EXPECT_EQ(handle->snapshot().m_state, DiscoveryDeliveryState::kOverflow);
@@ -236,6 +242,7 @@ TEST(DmnDiscoveryDispatcherTest, OverflowNotificationUsesReservedSlot) {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   EXPECT_EQ(notification.get_future().get().m_control,
             DiscoveryControl::kOverflow);
@@ -271,6 +278,7 @@ TEST(DmnDiscoveryDispatcherTest, LossDropsQueuedDataAndOrdersControlEvents) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   ASSERT_TRUE(handle->postData(epoch, added()));
   ASSERT_TRUE(handle->backendLost(epoch));
   EXPECT_FALSE(handle->postData(epoch, added()));
@@ -278,6 +286,7 @@ TEST(DmnDiscoveryDispatcherTest, LossDropsQueuedDataAndOrdersControlEvents) {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   resetDelivered.get_future().wait();
   ASSERT_TRUE(handle->stop());
@@ -303,6 +312,7 @@ TEST(DmnDiscoveryDispatcherTest, SplitResetDoesNotBlockStateWorkerForCallback) {
       changed.notify_all();
       changed.wait(lock, [&] { return proceed; });
     }
+
     const auto snapshotCommand{
         commands.submit([]() -> DiscoveryResult { return {}; })};
     EXPECT_TRUE(snapshotCommand);
@@ -317,12 +327,14 @@ TEST(DmnDiscoveryDispatcherTest, SplitResetDoesNotBlockStateWorkerForCallback) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   auto begin{commands.submitControl(1, DiscoveryCommandControl::kReset,
                                     [&]() -> DiscoveryResult {
                                       const auto epoch{handle->beginReset()};
                                       if (!epoch) {
                                         return std::unexpected{epoch.error()};
                                       }
+
                                       return {};
                                     })};
   ASSERT_TRUE(begin);
@@ -334,6 +346,7 @@ TEST(DmnDiscoveryDispatcherTest, SplitResetDoesNotBlockStateWorkerForCallback) {
     std::lock_guard lock{mutex};
     proceed = true;
   }
+
   changed.notify_all();
   EXPECT_TRUE(drain.get());
   ASSERT_TRUE(handle->stop());

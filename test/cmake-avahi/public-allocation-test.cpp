@@ -23,16 +23,22 @@ void *operator new(std::size_t size) {
   if (failAllocation || (failAllocationSize && size == failAllocationSize)) {
     throw std::bad_alloc{};
   }
+
   if (void *memory{std::malloc(size ? size : 1)}) {
     return memory;
   }
+
   throw std::bad_alloc{};
 }
 
 void *operator new[](std::size_t size) { return ::operator new(size); }
+
 void operator delete(void *memory) noexcept { std::free(memory); }
+
 void operator delete[](void *memory) noexcept { std::free(memory); }
+
 void operator delete(void *memory, std::size_t) noexcept { std::free(memory); }
+
 void operator delete[](void *memory, std::size_t) noexcept {
   std::free(memory);
 }
@@ -47,6 +53,7 @@ bool conversionErrorSurvivesAllocationFailure(bool registration) {
     DiscoveryError error{DiscoveryErrorKind::kResourceLimit,
                          std::string(messageSize, 'x')};
     failAllocationSize = messageSize + 1;
+
     throw DiscoveryDeliveryFailure{std::move(error)};
   };
   if (registration) {
@@ -60,6 +67,7 @@ bool conversionErrorSurvivesAllocationFailure(bool registration) {
     if (!handle || !handle->established(handle->generation())) {
       return false;
     }
+
     const auto deadline{std::chrono::steady_clock::now() +
                         std::chrono::seconds{3}};
     while (std::chrono::steady_clock::now() < deadline) {
@@ -69,8 +77,10 @@ bool conversionErrorSurvivesAllocationFailure(bool registration) {
                status.m_error->m_kind == DiscoveryErrorKind::kResourceLimit &&
                status.m_error->m_message.size() == messageSize;
       }
+
       std::this_thread::yield();
     }
+
     return false;
   }
 
@@ -80,6 +90,7 @@ bool conversionErrorSurvivesAllocationFailure(bool registration) {
                                   DiscoveryContribution::kIpv4)) {
     return false;
   }
+
   const auto deadline{std::chrono::steady_clock::now() +
                       std::chrono::seconds{3}};
   while (std::chrono::steady_clock::now() < deadline) {
@@ -90,8 +101,10 @@ bool conversionErrorSurvivesAllocationFailure(bool registration) {
                  DiscoveryErrorKind::kResourceLimit &&
              snapshot.m_cleanup_error->m_message.size() == messageSize;
     }
+
     std::this_thread::yield();
   }
+
   return false;
 }
 
@@ -99,12 +112,15 @@ bool commandAllocationFailurePreservesWorker() {
   DiscoveryCommandWorker worker{2, 2};
   auto failed{worker.execute([]() -> DiscoveryResult {
     failAllocation = true;
+
     throw std::bad_alloc{};
   })};
   auto next{worker.execute([]() -> DiscoveryResult {
     failAllocation = false;
+
     return {};
   })};
+
   return !failed &&
          failed.error().m_kind == DiscoveryErrorKind::kResourceLimit &&
          next.has_value() && worker.shutdown().has_value();
@@ -122,12 +138,15 @@ int main() {
   } catch (const std::bad_alloc &) {
     threw = true;
   }
+
   failAllocation = false;
   if (threw || !resourceLimit) {
     std::cerr << "public allocation failure did not produce a resource-limit "
                  "result\n";
+
     return 1;
   }
+
   const bool browser{conversionErrorSurvivesAllocationFailure(false)};
   const bool registration{conversionErrorSurvivesAllocationFailure(true)};
   const bool command{commandAllocationFailurePreservesWorker()};
@@ -135,7 +154,9 @@ int main() {
     std::cerr << "allocation failure handling failed: browser=" << browser
               << ", registration=" << registration << ", command=" << command
               << '\n';
+
     return 1;
   }
+
   return 0;
 }

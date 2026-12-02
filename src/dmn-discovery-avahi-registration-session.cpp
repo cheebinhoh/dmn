@@ -953,6 +953,13 @@ void DiscoveryAvahiRegistrationSessions::clientEvent(
     m_native_client = event.m_client;
     for (auto &[id, entry] : m_entries) {
       static_cast<void>(id);
+      const auto state{entry->m_handle.status().m_state};
+      if (state != DiscoveryRegistrationState::kRegistering &&
+          state != DiscoveryRegistrationState::kEstablished &&
+          state != DiscoveryRegistrationState::kUnavailable) {
+        continue;
+      }
+
       auto available{entry->m_handle.backendAvailable()};
       if (available) {
         start(*entry);
@@ -1140,8 +1147,9 @@ void DiscoveryAvahiRegistrationSessions::failBackend(
     for (auto &[id, entry] : m_entries) {
       static_cast<void>(id);
       auto state{entry->m_handle.status().m_state};
-      if (state == DiscoveryRegistrationState::kStopped ||
-          state == DiscoveryRegistrationState::kOverflow) {
+      if (state != DiscoveryRegistrationState::kRegistering &&
+          state != DiscoveryRegistrationState::kEstablished &&
+          state != DiscoveryRegistrationState::kUnavailable) {
         continue;
       }
 

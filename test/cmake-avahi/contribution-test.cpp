@@ -19,10 +19,10 @@
 
 struct AvahiClient {};
 struct AvahiRecordBrowser {
-  unsigned index;
+  unsigned m_index;
 };
 struct AvahiServiceResolver {
-  unsigned index;
+  unsigned m_index;
 };
 
 namespace {
@@ -35,84 +35,103 @@ void check(bool value, const char *message) {
 class Records final : public DiscoveryAvahiRecordApi {
 public:
   struct Item {
-    AvahiRecordBrowser native;
-    AvahiRecordBrowserCallback callback;
-    void *context;
-    std::string name;
-    std::uint16_t type;
-    bool live{true};
+    AvahiRecordBrowser m_native;
+    AvahiRecordBrowserCallback m_callback;
+    void *m_context;
+    std::string m_name;
+    std::uint16_t m_type;
+    bool m_live{true};
   };
+
   AvahiRecordBrowser *create(AvahiClient *, AvahiIfIndex, AvahiProtocol,
                              const char *name, std::uint16_t,
                              std::uint16_t type, AvahiLookupFlags,
                              AvahiRecordBrowserCallback callback,
                              void *context) override {
-    if (throwAllocation)
+    if (m_throw_allocation)
       throw std::bad_alloc{};
-    items.push_back(std::make_unique<Item>(Item{
-        {static_cast<unsigned>(items.size())}, callback, context, name, type}));
-    auto &item{*items.back()};
+    m_items.push_back(
+        std::make_unique<Item>(Item{{static_cast<unsigned>(m_items.size())},
+                                    callback,
+                                    context,
+                                    name,
+                                    type}));
+    auto &item{*m_items.back()};
     if (type == AVAHI_DNS_TYPE_SRV)
-      emit(item, AVAHI_BROWSER_NEW, srv);
-    return &item.native;
+      emit(item, AVAHI_BROWSER_NEW, m_srv);
+
+    return &item.m_native;
   }
+
   void free(AvahiRecordBrowser *browser) noexcept override {
     checkNotCallback();
-    items[browser->index]->live = false;
+    m_items[browser->m_index]->m_live = false;
   }
+
   int clientError(AvahiClient *) override { return -1; }
+
   const char *errorString(int) override { return "test failure"; }
+
   void emit(Item &item, AvahiBrowserEvent event,
             const std::vector<std::uint8_t> &data) {
-    inCallback = true;
-    item.callback(&item.native, 7, AVAHI_PROTO_INET, event, item.name.c_str(),
-                  AVAHI_DNS_CLASS_IN, item.type, data.data(), data.size(),
-                  AVAHI_LOOKUP_RESULT_MULTICAST, item.context);
-    inCallback = false;
+    m_in_callback = true;
+    item.m_callback(&item.m_native, 7, AVAHI_PROTO_INET, event,
+                    item.m_name.c_str(), AVAHI_DNS_CLASS_IN, item.m_type,
+                    data.data(), data.size(), AVAHI_LOOKUP_RESULT_MULTICAST,
+                    item.m_context);
+    m_in_callback = false;
   }
+
   void checkNotCallback() noexcept {
-    if (inCallback)
+    if (m_in_callback)
       std::terminate();
   }
-  bool inCallback{false};
-  bool throwAllocation{false};
-  std::vector<std::unique_ptr<Item>> items;
-  std::vector<std::uint8_t> srv{0,   0,   0, 0,   0x1f, 0x90, 4,   'H', 'o',
-                                's', 't', 5, 'l', 'o',  'c',  'a', 'l', 0};
+
+  bool m_in_callback{false};
+  bool m_throw_allocation{false};
+  std::vector<std::unique_ptr<Item>> m_items;
+  std::vector<std::uint8_t> m_srv{0,   0,   0, 0,   0x1f, 0x90, 4,   'H', 'o',
+                                  's', 't', 5, 'l', 'o',  'c',  'a', 'l', 0};
 };
 
 class Resolvers final : public DiscoveryAvahiResolverApi {
 public:
   struct Item {
-    AvahiServiceResolver native;
-    AvahiServiceResolverCallback callback;
-    void *context;
-    AvahiProtocol family;
-    bool live{true};
+    AvahiServiceResolver m_native;
+    AvahiServiceResolverCallback m_callback;
+    void *m_context;
+    AvahiProtocol m_family;
+    bool m_live{true};
   };
+
   AvahiServiceResolver *create(AvahiClient *, AvahiIfIndex, AvahiProtocol,
                                const char *, const char *, const char *,
                                AvahiProtocol address, AvahiLookupFlags flags,
                                AvahiServiceResolverCallback callback,
                                void *context) override {
     check((flags & AVAHI_LOOKUP_NO_TXT) != 0, "resolver queried TXT");
-    items.push_back(std::make_unique<Item>(Item{
-        {static_cast<unsigned>(items.size())}, callback, context, address}));
-    emit(*items.back(), AVAHI_RESOLVER_FOUND, "host.local.", 8080, 1);
-    return &items.back()->native;
+    m_items.push_back(std::make_unique<Item>(Item{
+        {static_cast<unsigned>(m_items.size())}, callback, context, address}));
+    emit(*m_items.back(), AVAHI_RESOLVER_FOUND, "host.local.", 8080, 1);
+
+    return &m_items.back()->m_native;
   }
+
   void free(AvahiServiceResolver *resolver) noexcept override {
-    if (inCallback)
+    if (m_in_callback)
       std::terminate();
-    items[resolver->index]->live = false;
+    m_items[resolver->m_index]->m_live = false;
   }
+
   int clientError(AvahiClient *) override { return -1; }
+
   const char *errorString(int) override { return "test failure"; }
+
   void emit(Item &item, AvahiResolverEvent event, const char *host,
             std::uint16_t port, unsigned char last) {
     AvahiAddress address{};
-    address.proto = item.family;
-    if (item.family == AVAHI_PROTO_INET) {
+    address.proto = item.m_family;
+    if (item.m_family == AVAHI_PROTO_INET) {
       std::array<unsigned char, 4> bytes{10, 0, 0, last};
       std::memcpy(&address.data.ipv4.address, bytes.data(), bytes.size());
     } else {
@@ -120,14 +139,16 @@ public:
       address.data.ipv6.address[1] = 1;
       address.data.ipv6.address[15] = last;
     }
-    inCallback = true;
-    item.callback(&item.native, 7, AVAHI_PROTO_INET, event, "Printer",
-                  "_ipp._tcp", "local.", host, &address, port, nullptr,
-                  AVAHI_LOOKUP_RESULT_MULTICAST, item.context);
-    inCallback = false;
+
+    m_in_callback = true;
+    item.m_callback(&item.m_native, 7, AVAHI_PROTO_INET, event, "Printer",
+                    "_ipp._tcp", "local.", host, &address, port, nullptr,
+                    AVAHI_LOOKUP_RESULT_MULTICAST, item.m_context);
+    m_in_callback = false;
   }
-  bool inCallback{false};
-  std::vector<std::unique_ptr<Item>> items;
+
+  bool m_in_callback{false};
+  std::vector<std::unique_ptr<Item>> m_items;
 };
 
 void run() {
@@ -152,6 +173,7 @@ void run() {
     owner = std::make_unique<DiscoveryAvahiContribution>(
         *session, epoch, key, DiscoveryContribution::kIpv4, *source, options,
         &native, records, resolvers);
+
     return owner->start();
   });
   if (session->snapshot().m_native_operations != 5) {
@@ -163,6 +185,7 @@ void run() {
                                             .m_browser.m_candidates.at(0)
                                             .m_records.m_state))};
   }
+
   auto candidate = [&] {
     return session->snapshot().m_browser.m_candidates.at(0);
   };
@@ -170,40 +193,44 @@ void run() {
         "immediate results lost");
 
   execute([&]() -> DiscoveryResult {
-    resolvers->emit(*resolvers->items[0], AVAHI_RESOLVER_FOUND, "host.local.",
+    resolvers->emit(*resolvers->m_items[0], AVAHI_RESOLVER_FOUND, "host.local.",
                     8080, 9);
+
     return owner->drive();
   });
   check(candidate().m_records.m_addresses.size() == 2,
         "address was not replaced");
 
   execute([&]() -> DiscoveryResult {
-    records->emit(*records->items[0], AVAHI_BROWSER_REMOVE, records->srv);
+    records->emit(*records->m_items[0], AVAHI_BROWSER_REMOVE, records->m_srv);
     // An old callback after SRV removal must not recreate an endpoint.
-    resolvers->emit(*resolvers->items[0], AVAHI_RESOLVER_FOUND, "host.local.",
+    resolvers->emit(*resolvers->m_items[0], AVAHI_RESOLVER_FOUND, "host.local.",
                     8080, 4);
-    resolvers->emit(*resolvers->items[1], AVAHI_RESOLVER_FAILURE, "", 0, 0);
+    resolvers->emit(*resolvers->m_items[1], AVAHI_RESOLVER_FAILURE, "", 0, 0);
+
     return owner->drive();
   });
   check(candidate().m_records.m_addresses.empty() &&
-            !resolvers->items[0]->live && !resolvers->items[1]->live &&
+            !resolvers->m_items[0]->m_live && !resolvers->m_items[1]->m_live &&
             candidate().m_failures.empty(),
         "removed SRV retained resolvers");
   execute([&]() -> DiscoveryResult {
-    records->emit(*records->items[0], AVAHI_BROWSER_NEW, records->srv);
+    records->emit(*records->m_items[0], AVAHI_BROWSER_NEW, records->m_srv);
+
     return owner->drive();
   });
-  check(resolvers->items.size() == 4 &&
+  check(resolvers->m_items.size() == 4 &&
             candidate().m_records.m_addresses.size() == 2,
         "resolver restart failed");
 
   execute([&]() -> DiscoveryResult {
-    resolvers->emit(*resolvers->items[2], AVAHI_RESOLVER_FAILURE, "", 0, 0);
-    check(resolvers->items[2]->live, "freed inside callback");
+    resolvers->emit(*resolvers->m_items[2], AVAHI_RESOLVER_FAILURE, "", 0, 0);
+    check(resolvers->m_items[2]->m_live, "freed inside callback");
     check(!owner->drive(), "failure was hidden");
+
     return {};
   });
-  check(!resolvers->items[2]->live && candidate().m_failures.size() == 1,
+  check(!resolvers->m_items[2]->m_live && candidate().m_failures.size() == 1,
         "failure not recorded");
   check(candidate().m_failures.front().m_error.m_backend_domain == "avahi" &&
             candidate().m_failures.front().m_error.m_backend_code == -1,
@@ -212,32 +239,36 @@ void run() {
   execute([&]() -> DiscoveryResult {
     auto due{session->takeDueRetries(epoch)};
     check(due && due->size() == 1, "retry not scheduled");
+
     return owner->retry(due->front());
   });
-  check(candidate().m_failures.empty() && resolvers->items.size() == 5,
+  check(candidate().m_failures.empty() && resolvers->m_items.size() == 5,
         "retry did not recover");
   execute([&]() -> DiscoveryResult {
-    records->emit(*records->items[1], AVAHI_BROWSER_FAILURE, {});
-    check(records->items[1]->live, "freed record inside callback");
+    records->emit(*records->m_items[1], AVAHI_BROWSER_FAILURE, {});
+    check(records->m_items[1]->m_live, "freed record inside callback");
     check(!owner->drive(), "record failure was hidden");
+
     return {};
   });
-  check(!records->items[1]->live && candidate().m_failures.size() == 1,
+  check(!records->m_items[1]->m_live && candidate().m_failures.size() == 1,
         "record failure not retained");
   now += std::chrono::seconds{1};
   execute([&]() -> DiscoveryResult {
     auto due{session->takeDueRetries(epoch)};
     check(due && due->size() == 1, "record retry missing");
+
     return owner->retry(due->front());
   });
   check(candidate().m_failures.empty(), "record recovery not cleared");
   execute([&]() -> DiscoveryResult {
-    auto &resolver{*resolvers->items[resolvers->items.size() - 2]};
+    auto &resolver{*resolvers->m_items[resolvers->m_items.size() - 2]};
     resolvers->emit(resolver, AVAHI_RESOLVER_FOUND, "other.local.", 8080, 3);
     check(!owner->drive(), "mismatched SRV result was hidden");
     check(!candidate().m_failures.empty(), "mismatch did not fail attempt");
     auto refreshed{session->refresh(key)};
     check(refreshed.has_value(), "refresh failed");
+
     return owner->drive();
   });
   check(candidate().m_failures.empty() &&
@@ -246,6 +277,7 @@ void run() {
   execute([&]() -> DiscoveryResult {
     auto result{owner->cleanup()};
     owner.reset();
+
     return result;
   });
   check(session->snapshot().m_native_operations == 1, "slots leaked");
@@ -275,11 +307,12 @@ void limits() {
               started.error().m_kind == DiscoveryErrorKind::kResourceLimit,
           "native quota exhaustion hidden");
     static_cast<void>(owner.cleanup());
+
     return {};
   })};
   check(result.has_value(), "limited dispatch failed");
-  check(records->items.size() == 1 && !records->items[0]->live &&
-            resolvers->items.empty(),
+  check(records->m_items.size() == 1 && !records->m_items[0]->m_live &&
+            resolvers->m_items.empty(),
         "quota created excess operations");
   static_cast<void>(client.shutdown());
 }
@@ -296,12 +329,13 @@ void allocationCleanup() {
   AvahiClient native;
   auto records{std::make_shared<Records>()};
   auto resolvers{std::make_shared<Resolvers>()};
-  records->throwAllocation = true;
+  records->m_throw_allocation = true;
   std::unique_ptr<DiscoveryAvahiContribution> owner;
   auto result{client.dispatchNative([&]() -> DiscoveryResult {
     owner = std::make_unique<DiscoveryAvahiContribution>(
         *session, epoch, key, DiscoveryContribution::kIpv4, *source, options,
         &native, records, resolvers);
+
     return owner->start();
   })};
   check(!result && result.error().m_kind == DiscoveryErrorKind::kResourceLimit,
@@ -309,6 +343,7 @@ void allocationCleanup() {
   result = client.dispatchNative([&]() -> DiscoveryResult {
     auto cleaned{owner->cleanup()};
     owner.reset();
+
     return cleaned;
   });
   check(result.has_value(), "allocation cleanup failed");
@@ -338,9 +373,11 @@ void requestedAddressFamily() {
     if (!started) {
       return started;
     }
-    check(resolvers->items.size() == 1 &&
-              resolvers->items.front()->family == AVAHI_PROTO_INET,
+
+    check(resolvers->m_items.size() == 1 &&
+              resolvers->m_items.front()->m_family == AVAHI_PROTO_INET,
           "unrequested address family was resolved");
+
     return owner.cleanup();
   })};
   check(result.has_value(), "single-family contribution failed");
@@ -370,6 +407,7 @@ void cleanupAllocationFailure() {
     if (!started) {
       return started;
     }
+
     check(fiu_enable("dmn/discovery/avahi/contribution-cleanup-allocation", 1,
                      nullptr, FIU_ONETIME) == 0,
           "fault injection setup failed");
@@ -381,10 +419,11 @@ void cleanupAllocationFailure() {
     check(!repeated &&
               repeated.error().m_kind == DiscoveryErrorKind::kResourceLimit,
           "cleanup allocation failure was not retained");
-    for (const auto &item : records->items)
-      check(!item->live, "record watch survived cleanup failure");
-    for (const auto &item : resolvers->items)
-      check(!item->live, "resolver survived cleanup failure");
+    for (const auto &item : records->m_items)
+      check(!item->m_live, "record watch survived cleanup failure");
+    for (const auto &item : resolvers->m_items)
+      check(!item->m_live, "resolver survived cleanup failure");
+
     return session->backendFailed(cleaned.error());
   })};
   check(!result && result.error().m_kind == DiscoveryErrorKind::kResourceLimit,

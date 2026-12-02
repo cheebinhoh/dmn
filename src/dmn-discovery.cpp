@@ -6,6 +6,7 @@
  */
 
 #include "dmn-discovery.hpp"
+
 #ifdef DMN_DISCOVERY_USE_BONJOUR
 #include "dmn-discovery-bonjour-sessions.hpp"
 #else
@@ -242,6 +243,7 @@ Dmn_DiscoveryClient::advertise(Dmn_DiscoveryAdvertisement advertisement,
         }()};
         handler(std::move(converted));
       })};
+
   if (!handle) {
     return std::unexpected{detail::discoveryPublicError(
         handle.error(), Dmn_DiscoveryErrorKind::BackendUnavailable)};

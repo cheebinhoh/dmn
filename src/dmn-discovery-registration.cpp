@@ -136,6 +136,11 @@ DiscoveryResult DiscoveryRegistration::backendLost() {
     return {};
   }
 
+  if (m_status.m_state == DiscoveryRegistrationState::kCollision ||
+      m_status.m_state == DiscoveryRegistrationState::kFailed) {
+    return {};
+  }
+
   if (m_generation == std::numeric_limits<std::uint64_t>::max()) {
     return std::unexpected{DiscoveryError{DiscoveryErrorKind::kResourceLimit,
                                           "registration generation exhausted"}};
@@ -165,6 +170,11 @@ DiscoveryResult DiscoveryRegistration::backendFailed(DiscoveryError error) {
       m_status.m_state == DiscoveryRegistrationState::kOverflow) {
     return std::unexpected{
         DiscoveryError{DiscoveryErrorKind::kBackend, "registration stopped"}};
+  }
+
+  if (m_status.m_state == DiscoveryRegistrationState::kCollision ||
+      m_status.m_state == DiscoveryRegistrationState::kFailed) {
+    return {};
   }
 
   return transition(DiscoveryRegistrationState::kFailed, std::move(error));

@@ -101,13 +101,30 @@ enum class Dmn_DiscoveryErrorKind {
  * @brief Owned discovery failure with an optional native error identity.
  */
 struct Dmn_DiscoveryError {
+  /**
+   * @brief Portable category for programmatic error handling.
+   */
   Dmn_DiscoveryErrorKind kind{Dmn_DiscoveryErrorKind::Internal};
+
+  /**
+   * @brief Human-readable diagnostic; it may be empty.
+   */
   std::string detail;
+
+  /**
+   * @brief Native error domain, when provided by the backend.
+   */
   std::optional<std::string> backend_domain;
+
+  /**
+   * @brief Native error code in the backend domain, when available.
+   */
   std::optional<std::int64_t> backend_code;
 };
 
-/** @brief Result of an operation that has no success value. */
+/**
+ * @brief Result of an operation that has no success value.
+ */
 using Dmn_DiscoveryResult = std::expected<void, Dmn_DiscoveryError>;
 
 /**
@@ -118,7 +135,9 @@ using Dmn_DiscoveryResult = std::expected<void, Dmn_DiscoveryError>;
 template <typename T>
 using Dmn_DiscoveryValueResult = std::expected<T, Dmn_DiscoveryError>;
 
-/** @brief Address family requested or observed by a discovery operation. */
+/**
+ * @brief Address family requested or observed by a discovery operation.
+ */
 enum class Dmn_DiscoveryAddressFamily { IPv4, IPv6 };
 
 /**
@@ -129,8 +148,19 @@ enum class Dmn_DiscoveryAddressFamily { IPv4, IPv6 };
  * IPv6 link-local address without a known scope is not a usable endpoint.
  */
 struct Dmn_DiscoveryAddress {
+  /**
+   * @brief Address family determining the interpretation of `bytes`.
+   */
   Dmn_DiscoveryAddressFamily family{Dmn_DiscoveryAddressFamily::IPv4};
+
+  /**
+   * @brief Address bytes in network byte order.
+   */
   std::vector<std::uint8_t> bytes;
+
+  /**
+   * @brief Observed interface or IPv6 scope index, when known.
+   */
   std::optional<std::uint32_t> interface_index;
 };
 
@@ -143,9 +173,37 @@ struct Dmn_DiscoveryAddress {
  * ASCII case-insensitive; ordinary Unicode normalization is not implied.
  */
 struct Dmn_DiscoveryServiceKey {
+  /**
+   * @brief Instance label, such as `Office Printer`.
+   *
+   * Use nonempty UTF-8 of at most 63 bytes without ASCII control characters.
+   * A literal dot is part of the label, not a separator.
+   */
   std::string instance;
+
+  /**
+   * @brief DNS-SD service type, such as `_ipp._tcp` or `_http._udp`.
+   *
+   * The name after the first underscore has 1-15 ASCII letters, digits or
+   * hyphens, includes a letter, and has no leading, trailing or adjacent
+   * hyphens.
+   */
   std::string service_type;
+
+  /**
+   * @brief DNS domain containing the service, such as `local.`.
+   *
+   * Current native registration supports only the `local.` domain.
+   */
   std::string domain;
+
+  /**
+   * @brief Operating-system interface index, when one is known or selected.
+   *
+   * An observed key without an index has an unknown interface. For an
+   * advertisement, an empty value requests all available interfaces. A
+   * supplied index must be nonzero and supported by the native backend.
+   */
   std::optional<std::uint32_t> interface_index;
 };
 
@@ -156,13 +214,30 @@ struct Dmn_DiscoveryServiceKey {
  * name; a target of "." or port zero does not describe a usable endpoint.
  */
 struct Dmn_DiscoverySrvRecord {
+  /**
+   * @brief SRV priority advertised by the service.
+   */
   std::uint16_t priority{};
+
+  /**
+   * @brief SRV weight advertised by the service.
+   */
   std::uint16_t weight{};
+
+  /**
+   * @brief Service port in host byte order.
+   */
   std::uint16_t port{};
+
+  /**
+   * @brief DNS name of the service host.
+   */
   std::string target;
 };
 
-/** @brief Presence information for independently monitored TXT data. */
+/**
+ * @brief Presence information for independently monitored TXT data.
+ */
 enum class Dmn_DiscoveryTxtState { Unknown, Absent, Present };
 
 /**
@@ -185,16 +260,29 @@ enum class Dmn_DiscoveryRecordState {
   Unavailable
 };
 
-/** @brief State of the most recently requested address-resolution attempt. */
+/**
+ * @brief State of the most recently requested address-resolution attempt.
+ */
 enum class Dmn_DiscoveryRefreshState { Pending, Succeeded, Failed };
 
-/** @brief Browser-local refresh identifier and its current status. */
+/**
+ * @brief Browser-local refresh identifier and its current status.
+ */
 struct Dmn_DiscoveryRefreshStatus {
+  /**
+   * @brief Identifier returned when the browser accepted the refresh.
+   */
   std::uint64_t id{};
+
+  /**
+   * @brief Current outcome of that refresh attempt.
+   */
   Dmn_DiscoveryRefreshState state{Dmn_DiscoveryRefreshState::Pending};
 };
 
-/** @brief Independently monitored operation that reported a failure. */
+/**
+ * @brief Independently monitored operation that reported a failure.
+ */
 enum class Dmn_DiscoveryOperation {
   IPv4Address,
   IPv6Address,
@@ -202,10 +290,23 @@ enum class Dmn_DiscoveryOperation {
   TextRecord
 };
 
-/** @brief Failure retained for one record watch or address lookup. */
+/**
+ * @brief Failure retained for one record watch or address lookup.
+ */
 struct Dmn_DiscoveryFailure {
+  /**
+   * @brief Record watch or address family that failed.
+   */
   Dmn_DiscoveryOperation operation{Dmn_DiscoveryOperation::ServiceRecord};
+
+  /**
+   * @brief Typed failure and optional native diagnostic.
+   */
   Dmn_DiscoveryError error;
+
+  /**
+   * @brief Whether the failed operation is eligible for background retry.
+   */
   bool recoverable{};
 };
 
@@ -217,13 +318,34 @@ struct Dmn_DiscoveryFailure {
  * unknown otherwise. Provenance is observation metadata, not authentication.
  */
 struct Dmn_DiscoveryProvenance {
+  /**
+   * @brief Whether the backend reports a cached observation.
+   */
   std::optional<bool> cached;
+
+  /**
+   * @brief Whether the backend reports the service as local.
+   */
   std::optional<bool> local;
+
+  /**
+   * @brief Whether the observation came from wide-area DNS-SD.
+   */
   std::optional<bool> wide_area;
+
+  /**
+   * @brief Whether the observation came from multicast discovery.
+   */
   std::optional<bool> multicast;
 };
 
-/** @brief Resolution state of an observed DNS-SD instance. */
+/**
+ * @brief Resolution state of an observed DNS-SD instance.
+ *
+ * Partial means a usable SRV record is monitored but no address is currently
+ * usable and at least one address lookup has failed. Resolved means at least
+ * one usable address is available, even if another lookup has failed.
+ */
 enum class Dmn_DiscoveryResolutionState {
   Unresolved,
   Resolving,
@@ -241,21 +363,66 @@ enum class Dmn_DiscoveryResolutionState {
  * service.
  */
 struct Dmn_DiscoveryCandidate {
+  /**
+   * @brief Interface-scoped identity of this service instance.
+   */
   Dmn_DiscoveryServiceKey key;
+
+  /**
+   * @brief Current address-resolution state.
+   */
   Dmn_DiscoveryResolutionState resolution{
       Dmn_DiscoveryResolutionState::Unresolved};
+
+  /**
+   * @brief Current SRV and TXT monitoring state.
+   */
   Dmn_DiscoveryRecordState record_state{Dmn_DiscoveryRecordState::Unresolved};
+
+  /**
+   * @brief Observed singleton SRV record, when available.
+   */
   std::optional<Dmn_DiscoverySrvRecord> srv;
+
+  /**
+   * @brief SRV target hostname, or empty when no SRV record is available.
+   */
   std::string hostname;
+
+  /**
+   * @brief Currently usable, observed address candidates.
+   */
   std::vector<Dmn_DiscoveryAddress> addresses;
+
+  /**
+   * @brief Whether the TXT record is known and present.
+   */
   Dmn_DiscoveryTxtState txt_state{Dmn_DiscoveryTxtState::Unknown};
+
+  /**
+   * @brief Opaque entries from the observed TXT record, when present.
+   */
   std::vector<Dmn_DiscoveryTxtEntry> txt;
+
+  /**
+   * @brief Most recent explicit refresh status, if one was requested.
+   */
   std::optional<Dmn_DiscoveryRefreshStatus> refresh;
+
+  /**
+   * @brief Current per-operation failures retained for this candidate.
+   */
   std::vector<Dmn_DiscoveryFailure> failures;
+
+  /**
+   * @brief Backend-supplied metadata about the observation's origin.
+   */
   Dmn_DiscoveryProvenance provenance;
 };
 
-/** @brief Persistent state of a browser's local view and delivery path. */
+/**
+ * @brief Persistent state of a browser's local view and delivery path.
+ */
 enum class Dmn_DiscoveryBrowserState {
   Running,
   BackendUnavailable,
@@ -273,14 +440,35 @@ enum class Dmn_DiscoveryBrowserState {
  * network-wide inventory.
  */
 struct Dmn_DiscoverySnapshot {
+  /**
+   * @brief Browser lifecycle and delivery state at snapshot time.
+   */
   Dmn_DiscoveryBrowserState state{Dmn_DiscoveryBrowserState::Running};
+
+  /**
+   * @brief Generation of the browser's current local view.
+   */
   std::uint64_t epoch{};
+
+  /**
+   * @brief Last event sequence assigned when the snapshot was taken.
+   */
   std::uint64_t sequence{};
+
+  /**
+   * @brief Candidates in the browser's current local view.
+   */
   std::vector<Dmn_DiscoveryCandidate> candidates;
+
+  /**
+   * @brief Retained browser failure, if any.
+   */
   std::optional<Dmn_DiscoveryError> error;
 };
 
-/** @brief Data or lifecycle transition delivered to a browser handler. */
+/**
+ * @brief Data or lifecycle transition delivered to a browser handler.
+ */
 enum class Dmn_DiscoveryEventKind {
   Added,
   Changed,
@@ -300,16 +488,45 @@ enum class Dmn_DiscoveryEventKind {
  * lifetime; consumers should resnapshot after Reset or a detected gap.
  */
 struct Dmn_DiscoveryEvent {
+  /**
+   * @brief Type of data or lifecycle transition.
+   */
   Dmn_DiscoveryEventKind kind{Dmn_DiscoveryEventKind::Error};
+
+  /**
+   * @brief Browser view generation associated with this event.
+   */
   std::uint64_t epoch{};
+
+  /**
+   * @brief Browser-local event sequence number.
+   */
   std::uint64_t sequence{};
+
+  /**
+   * @brief Service identity for a data event, when applicable.
+   */
   std::optional<Dmn_DiscoveryServiceKey> key;
+
+  /**
+   * @brief Owned candidate associated with a service delta.
+   */
   std::optional<Dmn_DiscoveryCandidate> candidate;
+
+  /**
+   * @brief Error associated with the event, when present.
+   */
   std::optional<Dmn_DiscoveryError> error;
+
+  /**
+   * @brief Event-associated browser state; use snapshot() for current state.
+   */
   Dmn_DiscoveryBrowserState browser_state{Dmn_DiscoveryBrowserState::Running};
 };
 
-/** @brief Callback receiving an owned browser event by value. */
+/**
+ * @brief Callback receiving an owned browser event by value.
+ */
 using Dmn_DiscoveryEventHandler = std::function<void(Dmn_DiscoveryEvent)>;
 
 /**
@@ -320,9 +537,26 @@ using Dmn_DiscoveryEventHandler = std::function<void(Dmn_DiscoveryEvent)>;
  * an explicit caller choice. Browsing is never started implicitly.
  */
 struct Dmn_DiscoveryQuery {
+  /**
+   * @brief DNS-SD type to browse, in the same format as a service key.
+   */
   std::string service_type;
+
+  /**
+   * @brief DNS domain to browse; defaults to `local.`.
+   */
   std::string domain{"local."};
+
+  /**
+   * @brief Selected interface index, or empty to browse all interfaces.
+   */
   std::optional<std::uint32_t> interface_index;
+
+  /**
+   * @brief Address families to resolve; at least one is required.
+   *
+   * Each family may appear at most once.
+   */
   std::vector<Dmn_DiscoveryAddressFamily> address_families{
       Dmn_DiscoveryAddressFamily::IPv4, Dmn_DiscoveryAddressFamily::IPv6};
 };
@@ -335,12 +569,28 @@ struct Dmn_DiscoveryQuery {
  * completed or that another host has discovered the service.
  */
 struct Dmn_DiscoveryAdvertisement {
+  /**
+   * @brief Requested instance, service type, domain and interface selection.
+   */
   Dmn_DiscoveryServiceKey key;
+
+  /**
+   * @brief Nonzero service port in host byte order.
+   */
   std::uint16_t port{};
+
+  /**
+   * @brief Ordered, opaque TXT entries to publish.
+   *
+   * Avahi rejects multiple entries if any entry is empty; an empty list or a
+   * single empty entry represents an empty TXT record.
+   */
   std::vector<Dmn_DiscoveryTxtEntry> txt;
 };
 
-/** @brief Current locally observed state of one requested registration. */
+/**
+ * @brief Current locally observed state of one requested registration.
+ */
 enum class Dmn_DiscoveryRegistrationState {
   Registering,
   Established,
@@ -356,12 +606,21 @@ enum class Dmn_DiscoveryRegistrationState {
  * @brief Owned registration state, including its last reported failure.
  */
 struct Dmn_DiscoveryRegistrationStatus {
+  /**
+   * @brief Current local registration lifecycle state.
+   */
   Dmn_DiscoveryRegistrationState state{
       Dmn_DiscoveryRegistrationState::Registering};
+
+  /**
+   * @brief Last retained registration error, if any.
+   */
   std::optional<Dmn_DiscoveryError> error;
 };
 
-/** @brief Callback receiving an owned registration transition by value. */
+/**
+ * @brief Callback receiving an owned registration transition by value.
+ */
 using Dmn_DiscoveryRegistrationHandler =
     std::function<void(Dmn_DiscoveryRegistrationStatus)>;
 
@@ -374,18 +633,71 @@ using Dmn_DiscoveryRegistrationHandler =
  * these limits.
  */
 struct Dmn_DiscoveryOptions {
+  /**
+   * @brief Maximum active browser sessions per client.
+   */
   std::size_t max_browsers{16};
+
+  /**
+   * @brief Maximum active registration sessions per client.
+   */
   std::size_t max_registrations{16};
+
+  /**
+   * @brief Maximum distinct service instances in each browser.
+   */
   std::size_t max_instances_per_browser{64};
+
+  /**
+   * @brief Maximum native-operation slots available to each browser.
+   *
+   * The Bonjour backend also applies this as a client-wide reference limit.
+   */
   std::size_t max_native_operations_per_browser{640};
+
+  /**
+   * @brief Maximum distinct observed addresses for each instance.
+   */
   std::size_t max_addresses_per_instance{32};
+
+  /**
+   * @brief Maximum aggregate TXT entries for each instance.
+   */
   std::size_t max_txt_entries_per_instance{64};
+
+  /**
+   * @brief Maximum aggregate TXT wire bytes for each instance.
+   */
   std::size_t max_txt_bytes_per_instance{4096};
+
+  /**
+   * @brief Maximum distinct SRV or TXT records per kind for each instance.
+   */
   std::size_t max_records_per_kind_per_instance{8};
+
+  /**
+   * @brief Maximum queued data events for each browser.
+   */
   std::size_t max_data_events_per_browser{1024};
+
+  /**
+   * @brief Maximum queued registration events for each registration.
+   */
   std::size_t max_registration_events{32};
+
+  /**
+   * @brief Maximum queued lifecycle control events for each session.
+   */
   std::size_t max_control_events_per_browser{8};
+
+  /**
+   * @brief Maximum ordinary commands queued on the client state worker.
+   */
   std::size_t max_queued_commands{256};
+
+  /**
+   * @brief Deadline for an explicit address refresh attempt.
+   */
   std::chrono::milliseconds refresh_timeout{std::chrono::seconds{5}};
 };
 
@@ -401,7 +713,9 @@ class Dmn_DiscoveryClient;
  */
 class Dmn_DiscoveryBrowser {
 public:
-  /** @brief Attempt to stop an initialized browser and release its handle. */
+  /**
+   * @brief Attempt to stop an initialized browser and release its handle.
+   */
   ~Dmn_DiscoveryBrowser();
   Dmn_DiscoveryBrowser(const Dmn_DiscoveryBrowser &) = delete;
   Dmn_DiscoveryBrowser &operator=(const Dmn_DiscoveryBrowser &) = delete;
@@ -467,7 +781,8 @@ private:
  */
 class Dmn_DiscoveryRegistration {
 public:
-  /** @brief Attempt to stop an initialized registration and release its handle.
+  /**
+   * @brief Attempt to stop an initialized registration and release its handle.
    */
   ~Dmn_DiscoveryRegistration();
 
@@ -522,7 +837,9 @@ public:
       std::unique_ptr<Dmn_DiscoveryClient>>
   create(Dmn_DiscoveryOptions options = {});
 
-  /** @brief Attempt to shut down the client and release its workers. */
+  /**
+   * @brief Attempt to shut down the client and release its workers.
+   */
   ~Dmn_DiscoveryClient();
 
   Dmn_DiscoveryClient(const Dmn_DiscoveryClient &) = delete;

@@ -352,6 +352,7 @@ TEST(DmnDiscoveryRecordsTest, FailedLookupInvalidatesOnlyItsOwnAddressToken) {
         source, *records.monitorGeneration(source, DiscoveryRecordKind::kSrv),
         {0, 0, 42, "host.local."}));
   }
+
   const auto generation{records.snapshot().m_generation};
   const auto oldLookup{
       records.addressGeneration(1, DiscoveryAddressFamily::kIpv4)};

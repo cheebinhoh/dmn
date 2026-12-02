@@ -111,6 +111,7 @@ DNSServiceErrorType DNSServiceBrowse(DNSServiceRef *ref, DNSServiceFlags,
   if (g_second_browse_call && count == 2) {
     g_second_browse_call->set_value();
   }
+
   if (const auto error{g_browse_error.load()}; error != 0) {
     return error;
   }
@@ -127,6 +128,7 @@ DNSServiceErrorType DNSServiceBrowse(DNSServiceRef *ref, DNSServiceFlags,
 
   return 0;
 }
+
 DNSServiceErrorType DNSServiceQueryRecord(DNSServiceRef *ref, DNSServiceFlags,
                                           uint32_t interfaceIndex,
                                           const char *fullname, uint16_t rrtype,
@@ -152,6 +154,7 @@ DNSServiceErrorType DNSServiceQueryRecord(DNSServiceRef *ref, DNSServiceFlags,
 
   return 0;
 }
+
 DNSServiceErrorType DNSServiceConstructFullName(char *fullName,
                                                 const char *service,
                                                 const char *regtype,
@@ -170,6 +173,7 @@ DNSServiceErrorType DNSServiceConstructFullName(char *fullName,
 
   return count < 0 || count >= kDNSServiceMaxDomainName ? -1 : 0;
 }
+
 DNSServiceErrorType DNSServiceGetAddrInfo(DNSServiceRef *ref, DNSServiceFlags,
                                           uint32_t interfaceIndex,
                                           DNSServiceProtocol protocol,
@@ -188,6 +192,7 @@ DNSServiceErrorType DNSServiceGetAddrInfo(DNSServiceRef *ref, DNSServiceFlags,
 
   return 0;
 }
+
 DNSServiceErrorType
 DNSServiceRegister(DNSServiceRef *ref, DNSServiceFlags flags,
                    uint32_t interfaceIndex, const char *name, const char *type,
@@ -228,7 +233,9 @@ DNSServiceRegister(DNSServiceRef *ref, DNSServiceFlags flags,
 
   return 0;
 }
+
 int DNSServiceRefSockFD(DNSServiceRef ref) { return ref->m_fd; }
+
 DNSServiceErrorType DNSServiceProcessResult(DNSServiceRef ref) {
   ++ref->m_processed;
   if (ref->m_callback) {
@@ -263,6 +270,7 @@ DNSServiceErrorType DNSServiceProcessResult(DNSServiceRef ref) {
 
   return ref->m_result;
 }
+
 void DNSServiceRefDeallocate(DNSServiceRef ref) {
   ++ref->m_deallocated;
   if (ref == g_deallocation_ref && g_deallocation_event) {
@@ -2550,6 +2558,7 @@ TEST(DmnDiscoveryBonjourTest,
 class FakeBonjour final : public DiscoveryBonjourApi {
 public:
   int socketFd(DiscoveryBonjourRef *ref) override { return ref->m_read; }
+
   int processResult(DiscoveryBonjourRef *ref) override {
     char byte{};
     EXPECT_EQ(read(ref->m_read, &byte, 1), 1);
@@ -2560,6 +2569,7 @@ public:
 
     return m_error;
   }
+
   void deallocate(DiscoveryBonjourRef *ref) noexcept override {
     ++m_deallocated;
     close(ref->m_read);

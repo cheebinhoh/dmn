@@ -38,6 +38,7 @@ void waitUntil(Predicate predicate, const char *message) {
   while (!predicate() && std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(10ms);
   }
+
   check(predicate(), message);
 }
 
@@ -85,6 +86,7 @@ void run() {
   waitUntil(
       [&] {
         const auto status{registration->status()};
+
         return status &&
                status->state == Dmn_DiscoveryRegistrationState::Established;
       },
@@ -95,6 +97,7 @@ void run() {
         if (!snapshot) {
           return false;
         }
+
         return std::any_of(
             snapshot->candidates.begin(), snapshot->candidates.end(),
             [&](const auto &candidate) {
@@ -116,6 +119,7 @@ void run() {
   waitUntil(
       [&] {
         const auto snapshot{failingBrowser->snapshot()};
+
         return snapshot &&
                snapshot->state == Dmn_DiscoveryBrowserState::CallbackFailure &&
                snapshot->error &&
@@ -129,6 +133,7 @@ void run() {
   waitUntil(
       [&] {
         const auto snapshot{browser->snapshot()};
+
         return snapshot &&
                std::any_of(
                    snapshot->candidates.begin(), snapshot->candidates.end(),
@@ -139,6 +144,7 @@ void run() {
   waitUntil(
       [&] {
         const auto snapshot{browser->snapshot()};
+
         return snapshot && std::none_of(snapshot->candidates.begin(),
                                         snapshot->candidates.end(),
                                         [&](const auto &candidate) {
@@ -183,8 +189,10 @@ void concurrentClients() {
     }
   } catch (...) {
     start.set_value();
+
     throw;
   }
+
   start.set_value();
   for (auto &client : clients) {
     client.get();
@@ -215,6 +223,7 @@ public:
       int status;
       while (waitpid(m_pid, &status, 0) == -1 && errno == EINTR) {
       }
+
       m_pid = -1;
     }
   }
@@ -242,6 +251,7 @@ void recovery() {
   auto unavailable = [&] {
     auto snapshot{browser->snapshot()};
     auto status{registration->status()};
+
     return snapshot &&
            snapshot->state == Dmn_DiscoveryBrowserState::BackendUnavailable &&
            status &&
@@ -250,6 +260,7 @@ void recovery() {
   auto established = [&] {
     auto snapshot{browser->snapshot()};
     auto status{registration->status()};
+
     return snapshot && status &&
            status->state == Dmn_DiscoveryRegistrationState::Established &&
            std::any_of(snapshot->candidates.begin(), snapshot->candidates.end(),
@@ -285,6 +296,7 @@ int main(int argc, char **argv) {
     }
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';
+
     return 1;
   }
 }

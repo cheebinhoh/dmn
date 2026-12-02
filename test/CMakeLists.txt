@@ -29,8 +29,8 @@ target_compile_options(dmn-discovery-core-test PRIVATE -Wall -Wextra -Wpedantic)
 
 ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-bonjour)
 target_sources(dmn-test-discovery-bonjour
-                 PRIVATE ${PROJECT_SOURCE_DIR}/src/dmn-discovery.cpp
-                         ${PROJECT_SOURCE_DIR}/src/dmn-discovery-public-conversion.cpp
+                 PRIVATE
+                         # Implementation files.
                          ${PROJECT_SOURCE_DIR}/src/dmn-discovery-bonjour-address.cpp
                          ${PROJECT_SOURCE_DIR}/src/dmn-discovery-bonjour-browser.cpp
                          ${PROJECT_SOURCE_DIR}/src/dmn-discovery-bonjour-contribution.cpp
@@ -41,14 +41,17 @@ target_sources(dmn-test-discovery-bonjour
                          ${PROJECT_SOURCE_DIR}/src/dmn-discovery-bonjour-record.cpp
                          ${PROJECT_SOURCE_DIR}/src/dmn-discovery-bonjour-registration.cpp
                          ${PROJECT_SOURCE_DIR}/src/dmn-discovery-bonjour-sessions.cpp
+                         ${PROJECT_SOURCE_DIR}/src/dmn-discovery-public-conversion.cpp
+                         ${PROJECT_SOURCE_DIR}/src/dmn-discovery.cpp
+                         # Private headers.
                          ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bonjour-address.hpp
                          ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bonjour-browser.hpp
                          ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bonjour-contribution.hpp
                          ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bonjour-mapping.hpp
                          ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bonjour-operation.hpp
+                         ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bonjour-poll.hpp
                          ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bonjour-record.hpp
                          ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bonjour-registration.hpp
-                         ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bonjour-poll.hpp
                          ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bonjour-sessions.hpp)
 target_include_directories(dmn-test-discovery-bonjour
                              PRIVATE ${PROJECT_SOURCE_DIR}/test/cmake-bonjour)
@@ -638,6 +641,18 @@ if (BUILD_KAFKA_TEST AND ENABLE_DMN_DMESGNET)
                         dmn-test-kafka
                         dmn-test-kafka-protobuf
   )
+  if (ENABLE_DMN_DISCOVERY AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(dmn-test-kafka-discovery dmn-test-kafka-discovery.cpp)
+    target_link_libraries(dmn-test-kafka-discovery PRIVATE
+      dmn ${DMN_GTEST_MAIN_TARGET} ${DMN_GTEST_TARGET})
+    target_compile_options(dmn-test-kafka-discovery PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME dmn-test-kafka-discovery
+      COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/run-kafka-discovery-docker-test.sh"
+        "${CMAKE_CURRENT_SOURCE_DIR}/kafka-discovery-avahi.conf"
+        "$<TARGET_FILE:dmn-test-kafka-discovery>")
+    set_tests_properties(dmn-test-kafka-discovery PROPERTIES
+      LABELS "kafka" TIMEOUT 90 SKIP_RETURN_CODE 77)
+  endif()
 endif()
 
 # [TEST TYPE: STANDALONE-HEADER]

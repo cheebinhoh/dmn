@@ -17,7 +17,9 @@
 
 namespace dmn::detail {
 
-/** @brief Injectable native entry group operations. */
+/**
+ * @brief Injectable native entry group operations.
+ */
 class DiscoveryAvahiRegistrationApi {
 public:
   virtual ~DiscoveryAvahiRegistrationApi() = default;
@@ -35,7 +37,9 @@ public:
 [[nodiscard]] std::shared_ptr<DiscoveryAvahiRegistrationApi>
 makeDiscoveryAvahiRegistrationApi();
 
-/** @brief Check Avahi-specific capabilities without invoking native calls. */
+/**
+ * @brief Check Avahi-specific capabilities without invoking native calls.
+ */
 [[nodiscard]] DiscoveryResult validateDiscoveryAvahiAdvertisement(
     const DiscoveryOptions &options,
     const DiscoveryAdvertisement &advertisement);

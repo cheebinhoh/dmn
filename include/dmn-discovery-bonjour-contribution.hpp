@@ -43,6 +43,7 @@ public:
   [[nodiscard]] DiscoveryResult drive();
   [[nodiscard]] DiscoveryResult retry(DiscoveryAttemptId id);
   void invalidate() noexcept { m_invalidated = true; }
+
   void releaseNative() noexcept;
   [[nodiscard]] DiscoveryResult cleanup();
   [[nodiscard]] bool cleaned() const { return m_cleaned; }

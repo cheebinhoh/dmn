@@ -15,7 +15,9 @@
 
 namespace dmn::detail {
 
-/** @brief Injectable service browser operations. */
+/**
+ * @brief Injectable service browser operations.
+ */
 class DiscoveryAvahiBrowserApi {
 public:
   virtual ~DiscoveryAvahiBrowserApi() = default;
@@ -31,7 +33,9 @@ public:
 [[nodiscard]] std::shared_ptr<DiscoveryAvahiBrowserApi>
 makeDiscoveryAvahiBrowserApi();
 
-/** @brief Explicit service query; a missing interface means all interfaces. */
+/**
+ * @brief Explicit service query; a missing interface means all interfaces.
+ */
 struct DiscoveryAvahiQuery {
   std::string m_type;
   std::string m_domain;
@@ -55,6 +59,7 @@ public:
                                AvahiClient *client, DiscoveryAvahiQuery query,
                                Handler handler,
                                FailureHandler failureHandler = {});
+
   ~DiscoveryAvahiServiceBrowser();
   DiscoveryAvahiServiceBrowser(const DiscoveryAvahiServiceBrowser &) = delete;
   DiscoveryAvahiServiceBrowser &
@@ -73,10 +78,13 @@ private:
 
     std::shared_ptr<DiscoveryAvahiBrowserApi> m_api;
   };
+
   static void onBrowse(AvahiServiceBrowser *, AvahiIfIndex, AvahiProtocol,
                        AvahiBrowserEvent, const char *, const char *,
                        const char *, AvahiLookupResultFlags, void *) noexcept;
+
   void report(DiscoveryError error);
+
   [[nodiscard]] DiscoveryError nativeError(const char *prefix) const;
 
   std::shared_ptr<DiscoveryAvahiBrowserApi> m_api;

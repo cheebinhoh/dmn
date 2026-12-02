@@ -36,6 +36,7 @@ TEST(DmnDiscoveryDeliveryTest, MergesDataAndControlInSequenceOrder) {
     EXPECT_EQ(event->m_sequence, sequence);
     EXPECT_EQ(event->m_epoch, 1);
   }
+
   EXPECT_FALSE(queue.pop());
 }
 

@@ -30,7 +30,9 @@
 
 namespace dmn::detail {
 
-/** @brief Injectable native calls for deterministic constructor testing. */
+/**
+ * @brief Injectable native calls for deterministic constructor testing.
+ */
 class DiscoveryAvahiApi {
 public:
   virtual ~DiscoveryAvahiApi() = default;
@@ -46,7 +48,9 @@ public:
   virtual const char *errorString(int) = 0;
 };
 
-/** @brief Production bindings to the Avahi C API. */
+/**
+ * @brief Production bindings to the Avahi C API.
+ */
 using DiscoveryAvahiWakeWrite =
     std::function<std::ptrdiff_t(int, const void *, std::size_t)>;
 [[nodiscard]] std::shared_ptr<DiscoveryAvahiApi>

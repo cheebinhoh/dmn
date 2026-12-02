@@ -103,7 +103,9 @@ DiscoveryError invalidSession() {
   return {DiscoveryErrorKind::kInvalidArgument, "invalid discovery session"};
 }
 
-/** @brief Withdraw fake registration work without waiting for callbacks. */
+/**
+ * @brief Stop the registration state without waiting for callbacks.
+ */
 DiscoveryResult stopRegistration(DiscoveryRegistrationSessionState &session) {
   session.m_stop_requested.store(true, std::memory_order_release);
   if (auto result{session.m_delivery.beginStop()}; !result) {
@@ -181,13 +183,17 @@ installNativeCancellation(DiscoveryRegistrationSessionState &session,
   return {};
 }
 
-/** @brief Free fake native objects and their quota leases synchronously. */
+/**
+ * @brief Release the session's native-operation quota leases.
+ */
 void cancelNative(DiscoverySessionState &session) {
   session.m_native_operations.clear();
   session.m_browse_slot.reset();
 }
 
-/** @brief Invalidate the whole fake browser after a resource overflow. */
+/**
+ * @brief Invalidate the browser session after a resource overflow.
+ */
 void latchOverflow(DiscoverySessionState &session) {
   session.m_overflow = true;
   cancelNative(session);
@@ -195,7 +201,9 @@ void latchOverflow(DiscoverySessionState &session) {
   session.m_delivery.latchOverflow();
 }
 
-/** @brief Finalize a model mutation after all synchronous emissions finish. */
+/**
+ * @brief Finalize a model mutation after all synchronous emissions finish.
+ */
 DiscoveryResult finishMutation(DiscoverySessionState &session,
                                DiscoveryResult result) {
   if (!result && result.error().m_kind == DiscoveryErrorKind::kResourceLimit) {
@@ -227,7 +235,9 @@ DiscoveryResult mutateSession(DiscoverySessionState &session,
   }
 }
 
-/** @brief Reserve the fake native browse reference before starting it. */
+/**
+ * @brief Reserve a native-operation quota lease for browsing.
+ */
 DiscoveryResult startBrowse(DiscoverySessionState &session) {
   auto lease{session.m_slots.reserve()};
   if (!lease) {
@@ -241,7 +251,9 @@ DiscoveryResult startBrowse(DiscoverySessionState &session) {
   return {};
 }
 
-/** @brief Stop fake native work without waiting for a running callback. */
+/**
+ * @brief Stop the browser state without waiting for a running callback.
+ */
 DiscoveryResult stopSession(DiscoverySessionState &session) {
   session.m_stop_requested.store(true, std::memory_order_release);
   if (auto result{session.m_delivery.beginStop()}; !result) {
@@ -322,7 +334,7 @@ makeBrowser(const std::shared_ptr<DiscoverySessionState> &session) {
 }
 
 /**
- * @brief Reject work for stopped, overflowed or stale fake native sources.
+ * @brief Reject work for stopped, overflowed or stale native sources.
  */
 DiscoveryResult validateSession(const DiscoverySessionState &session,
                                 std::optional<std::uint64_t> epoch = {},
@@ -688,7 +700,6 @@ DiscoverySessionHandle::observe(std::uint64_t epoch, DiscoveryServiceKey key,
 
           return **output
                      ? DiscoveryResult{}
-
                      : DiscoveryResult{std::unexpected{(*output)->error()}};
         });
       })};
@@ -774,7 +785,6 @@ DiscoverySessionHandle::refresh(DiscoveryServiceKey key) const {
 
           return **output
                      ? DiscoveryResult{}
-
                      : DiscoveryResult{std::unexpected{(*output)->error()}};
         });
       })};
@@ -1645,6 +1655,7 @@ DiscoverySessionClient::browse(Handler handler, BrowserLifecycle lifecycle) {
         std::make_unique<std::function<DiscoveryResult()>>(
             std::move(lifecycle.m_cancel));
   }
+
   if (lifecycle.m_reset) {
     session->m_native_reset =
         std::make_shared<std::function<DiscoveryResult()>>(
@@ -1810,6 +1821,7 @@ DiscoverySessionClient::advertise(
     session->m_native_cancellation =
         std::make_unique<std::function<void()>>(std::move(nativeCancellation));
   }
+
   std::weak_ptr<DiscoveryRegistrationSessionState> weak{session};
   session->m_registration = std::move(*registration);
   session->m_registration->setHandler(

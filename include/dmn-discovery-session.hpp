@@ -26,7 +26,9 @@
 
 namespace dmn::detail {
 
-/** @brief Internal value-conversion failure, distinct from a user callback. */
+/**
+ * @brief Internal value-conversion failure, distinct from a user callback.
+ */
 class DiscoveryDeliveryFailure final : public std::exception {
 public:
   explicit DiscoveryDeliveryFailure(DiscoveryError error)
@@ -48,7 +50,9 @@ private:
 struct DiscoverySessionState;
 struct DiscoveryRegistrationSessionState;
 
-/** @brief Fault points in the private fake registration integration. */
+/**
+ * @brief Fault points in the private registration integration.
+ */
 enum class DiscoveryRegistrationFaultPoint {
   kAdmission,
   kInitialDelivery,
@@ -67,7 +71,7 @@ public:
   DiscoveryRegistrationHandle() = default;
 
   /**
-   * @brief Apply a fake backend establishment callback.
+   * @brief Apply a backend establishment callback.
    *
    * @param generation Native-operation generation.
    * @return Success or a stale, stopped, or overflow error.
@@ -75,7 +79,7 @@ public:
   [[nodiscard]] DiscoveryResult established(std::uint64_t generation) const;
 
   /**
-   * @brief Apply a fake backend collision callback without renaming.
+   * @brief Apply a backend collision callback without renaming.
    *
    * @param generation Native-operation generation.
    * @param message Non-sensitive error detail.
@@ -85,7 +89,7 @@ public:
                                           std::string message) const;
 
   /**
-   * @brief Apply a fake backend failure callback.
+   * @brief Apply a backend failure callback.
    *
    * @param generation Native-operation generation.
    * @param message Non-sensitive error detail.
@@ -94,29 +98,45 @@ public:
   [[nodiscard]] DiscoveryResult failed(std::uint64_t generation,
                                        std::string message) const;
 
-  /** @brief Apply a typed backend failure for a current generation. */
+  /**
+   * @brief Apply a typed backend failure for a current generation.
+   */
   [[nodiscard]] DiscoveryResult failed(std::uint64_t generation,
                                        DiscoveryError error) const;
 
-  /** @brief Invalidate fake native work after backend loss. */
+  /**
+   * @brief Invalidate registration work after backend loss.
+   */
   [[nodiscard]] DiscoveryResult backendLost() const;
 
-  /** @brief Re-register after fake backend recovery. */
+  /**
+   * @brief Re-register after backend recovery.
+   */
   [[nodiscard]] DiscoveryResult backendAvailable() const;
 
-  /** @brief Report a fatal backend failure, including while unavailable. */
+  /**
+   * @brief Report a fatal backend failure, including while unavailable.
+   */
   [[nodiscard]] DiscoveryResult backendFailed(DiscoveryError error) const;
 
-  /** @brief Withdraw and drain callbacks; repeated calls are safe. */
+  /**
+   * @brief Withdraw and drain callbacks; repeated calls are safe.
+   */
   [[nodiscard]] DiscoveryResult stop() const;
 
-  /** @brief Copy the retained registration status. */
+  /**
+   * @brief Copy the retained registration status.
+   */
   [[nodiscard]] DiscoveryRegistrationStatus status() const;
 
-  /** @brief Read the current fake native callback generation. */
+  /**
+   * @brief Read the current native callback generation.
+   */
   [[nodiscard]] std::uint64_t generation() const;
 
-  /** @brief Whether fake native registration work is currently owned. */
+  /**
+   * @brief Whether native registration work is currently active.
+   */
   [[nodiscard]] bool nativeActive() const;
 
   /**
@@ -128,10 +148,14 @@ public:
   [[nodiscard]] DiscoveryResult
   setNativeCancellation(std::function<void()> cancellation) const;
 
-  /** @brief Disarm the hook after native cleanup on the state worker. */
+  /**
+   * @brief Disarm the hook after native cleanup on the state worker.
+   */
   [[nodiscard]] DiscoveryResult nativeCleanupComplete() const;
 
-  /** @brief Mark a resource failure without allocating. */
+  /**
+   * @brief Mark a resource failure without allocating.
+   */
   void failResourceLimit() const;
 
 private:
@@ -141,7 +165,9 @@ private:
   std::shared_ptr<DiscoveryRegistrationSessionState> m_state;
 };
 
-/** @brief Owned browser view and authoritative delivery lifecycle status. */
+/**
+ * @brief Owned browser view and authoritative delivery lifecycle status.
+ */
 struct DiscoverySessionSnapshot {
   DiscoveryDeliverySnapshot m_delivery;
   DiscoverySnapshot m_browser;
@@ -153,19 +179,25 @@ struct DiscoverySessionSnapshot {
   bool m_explicit_stop{false};
 };
 
-/** @brief Copyable private browser handle with synchronous barriers. */
+/**
+ * @brief Copyable private browser handle with synchronous barriers.
+ */
 class DiscoverySessionHandle {
 public:
   DiscoverySessionHandle() = default;
 
-  /** @brief Disarm the hooks after native cleanup on the state worker. */
+  /**
+   * @brief Disarm the hooks after native cleanup on the state worker.
+   */
   [[nodiscard]] DiscoveryResult nativeCleanupComplete() const;
 
-  /** @brief Mark a resource failure without allocating. */
+  /**
+   * @brief Mark a resource failure without allocating.
+   */
   void failResourceLimit(bool backendUnavailable = false) const;
 
   /**
-   * @brief Apply one fake native browse contribution on the state worker.
+   * @brief Apply one native browse contribution on the state worker.
    *
    * @param epoch Backend epoch captured by the source.
    * @param key Owned service identity.
@@ -178,7 +210,7 @@ public:
           DiscoveryProvenance provenance = {}) const;
 
   /**
-   * @brief Remove one still-current fake native browse contribution.
+   * @brief Remove one still-current native browse contribution.
    *
    * @param epoch Backend generation captured by the source.
    * @param key Service identity.
@@ -195,7 +227,7 @@ public:
    * @brief Apply one current source's owned record update.
    *
    * The update runs on the state worker and must not re-enter this session.
-   * Resource failures invalidate the session and cancel its fake native work.
+   * Resource failures latch overflow and invalidate the session.
    *
    * @param epoch Backend generation captured by the source.
    * @param key Service identity.
@@ -220,7 +252,7 @@ public:
   refresh(DiscoveryServiceKey key) const;
 
   /**
-   * @brief Process fake-clock refresh deadlines on the state worker.
+   * @brief Process refresh deadlines on the state worker.
    *
    * @param epoch Backend generation captured by the timer.
    * @return Success or a typed stale, stopped or overflow error.
@@ -239,6 +271,7 @@ public:
    * @param resolutionGeneration Address resolution lifetime token.
    * @param recoverable Whether a bounded retry should be scheduled.
    * @param message Non-sensitive error detail.
+   * @param native Optional typed native error.
    * @return Success or a typed stale, backend or overflow error.
    */
   [[nodiscard]] DiscoveryResult
@@ -268,7 +301,7 @@ public:
                  std::uint64_t resolutionGeneration) const;
 
   /**
-   * @brief Collect retries due at the fake clock's current time.
+   * @brief Collect retries due at the current clock time.
    *
    * @param epoch Backend generation captured by the timer.
    * @return Due operation IDs or a typed stale/stopped/overflow error.
@@ -276,25 +309,29 @@ public:
   [[nodiscard]] std::expected<std::vector<DiscoveryAttemptId>, DiscoveryError>
   takeDueRetries(std::uint64_t epoch) const;
 
-  /** @brief Read the next worker retry or refresh deadline. */
+  /**
+   * @brief Read the next worker retry or refresh deadline.
+   */
   [[nodiscard]] std::expected<std::optional<DiscoveryBrowser::TimePoint>,
                               DiscoveryError>
   nextDeadline(std::uint64_t epoch) const;
 
-  /** @brief Invalidate a browser after a terminal native backend failure. */
+  /**
+   * @brief Invalidate the browser view after a native backend failure.
+   */
   [[nodiscard]] DiscoveryResult backendFailed(DiscoveryError error) const;
 
   /**
-   * @brief Reserve a fake native operation in the current backend generation.
+   * @brief Reserve a native-operation quota lease in the current generation.
    *
-   * @param epoch Generation captured by the fake backend.
+   * @param epoch Generation captured by the backend.
    * @return Operation ID or a typed stale/overflow error.
    */
   [[nodiscard]] std::expected<std::uint64_t, DiscoveryError>
   beginNative(std::uint64_t epoch) const;
 
   /**
-   * @brief Free a previously admitted fake native operation.
+   * @brief Release a previously admitted native-operation quota lease.
    *
    * @param epoch Generation captured when the operation was started.
    * @param operation ID returned by beginNative().
@@ -304,7 +341,7 @@ public:
                                              std::uint64_t operation) const;
 
   /**
-   * @brief Apply a fake backend disconnect and discard the old view.
+   * @brief Apply a backend disconnect and discard the old view.
    *
    * @param epoch Generation captured by the disconnected backend.
    * @return Success or a typed stale/overflow error.
@@ -312,7 +349,7 @@ public:
   [[nodiscard]] DiscoveryResult backendLost(std::uint64_t epoch) const;
 
   /**
-   * @brief Apply a fake reconnect and create a fresh backend generation.
+   * @brief Mark a disconnected backend available again.
    *
    * @param epoch Generation captured by the reconnect attempt.
    * @return Success or a typed stale/overflow error.
@@ -365,14 +402,14 @@ public:
   };
 
   /**
-   * @brief Configure a client with a simulated initial backend state.
+   * @brief Configure a client with an initial backend state.
    *
-   * Workers start only after options and the clock are validated by browse().
+   * Workers start only after options and the clock are validated.
    *
    * @param options Finite resource limits.
-   * @param backendAvailable Whether the fake backend is initially available.
-   * @param clock Monotonic clock used for deterministic deadline tests.
-   * @param registrationFault Optional deterministic fake fault injection.
+   * @param backendAvailable Whether the backend is initially available.
+   * @param clock Monotonic clock used for deadlines.
+   * @param registrationFault Optional deterministic fault injection.
    */
   explicit DiscoverySessionClient(
       const DiscoveryOptions &options, bool backendAvailable = true,
@@ -385,7 +422,7 @@ public:
   DiscoverySessionClient &operator=(DiscoverySessionClient &&) = delete;
 
   /**
-   * @brief Create an empty, explicitly requested fake browser.
+   * @brief Create an empty browser session.
    *
    * @param handler User callback for owned events.
    * @return A browser handle or a typed validation/resource error.
@@ -394,7 +431,7 @@ public:
   browse(Handler handler, BrowserLifecycle lifecycle = {});
 
   /**
-   * @brief Accept an explicitly requested fake advertisement.
+   * @brief Accept an advertisement into a registration session.
    *
    * @param advertisement Owned service description.
    * @param handler User callback for registration changes.
@@ -416,9 +453,9 @@ public:
   attachPoller(std::shared_ptr<DiscoveryCommandPoller> poller);
 
   /**
-   * @brief Drive one fake native callback on the serialized state worker.
+   * @brief Run a native adapter command on the serialized state worker.
    *
-   * @param callback Nonblocking fake backend callback.
+   * @param callback Nonblocking native adapter command.
    * @return Callback result or a typed admission/exception error.
    */
   [[nodiscard]] DiscoveryResult

@@ -32,6 +32,7 @@ TEST(DmnDiscoveryRetryTest, RetriesWithBoundedBackoffAndNoNewBrowse) {
     EXPECT_TRUE(retries.takeDue(now).empty());
     ASSERT_TRUE(retries.error(id));
   }
+
   ASSERT_TRUE(retries.succeed(id));
   EXPECT_FALSE(retries.error(id));
 }

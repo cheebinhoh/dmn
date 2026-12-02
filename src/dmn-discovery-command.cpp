@@ -56,7 +56,9 @@ DiscoveryResult cancelled() {
                                         "discovery command cancelled"}};
 }
 
-/** @brief Convert a command exception into an observable worker error. */
+/**
+ * @brief Convert a command exception into an observable worker error.
+ */
 DiscoveryResult invokeCommand(const DiscoveryCommandWorker::Command &command) {
   try {
     return command();

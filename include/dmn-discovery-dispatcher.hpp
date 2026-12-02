@@ -5,8 +5,8 @@
  * @brief Private multi-session callback dispatcher and drain barriers.
  *
  * One callback thread serves all sessions. Handles retain their stopped
- * snapshot after client shutdown, but cannot create new work. This component
- * does not yet own the state worker or native polling handles.
+ * snapshot after client shutdown, but cannot create new work. The state
+ * worker and native polling handles are owned separately.
  */
 
 #ifndef DMN_DISCOVERY_DISPATCHER_HPP_
@@ -59,7 +59,9 @@ public:
   postRegistration(std::uint64_t epoch,
                    DiscoveryRegistrationStatus status) const;
 
-  /** @brief Queue an epoch-changing registration backend transition. */
+  /**
+   * @brief Queue an epoch-changing registration backend transition.
+   */
   [[nodiscard]] DiscoveryResult
   registrationBackendChange(DiscoveryRegistrationStatus status) const;
 
@@ -96,10 +98,14 @@ public:
    */
   [[nodiscard]] DiscoveryResult failOverflow() const;
 
-  /** @brief Latch overflow and wake delivery without allocating an error. */
+  /**
+   * @brief Latch overflow and wake delivery without allocating an error.
+   */
   void latchOverflow() const;
 
-  /** @brief Whether this thread is executing this client's callback. */
+  /**
+   * @brief Whether this thread is executing this client's callback.
+   */
   [[nodiscard]] bool inCallbackContext() const;
 
   /**
@@ -128,10 +134,13 @@ public:
    */
   [[nodiscard]] DiscoveryResult beginStop() const;
 
-  /** @brief Invalidate delivery from its callback without waiting for drain. */
+  /**
+   * @brief Invalidate delivery from its callback without waiting for drain.
+   */
   [[nodiscard]] DiscoveryResult cancelFromCallback() const;
 
-  /** @brief Discard an unpublished session whose initial event was not queued.
+  /**
+   * @brief Discard an unpublished session whose initial event was not queued.
    */
   [[nodiscard]] DiscoveryResult abandonUnpublished() const;
 
@@ -196,7 +205,9 @@ public:
   DiscoveryDispatcher(DiscoveryDispatcher &&) = delete;
   DiscoveryDispatcher &operator=(DiscoveryDispatcher &&) = delete;
 
-  /** @brief Whether this thread is executing this dispatcher's callback. */
+  /**
+   * @brief Whether this thread is executing this dispatcher's callback.
+   */
   [[nodiscard]] bool inCallbackContext() const;
 
   /**

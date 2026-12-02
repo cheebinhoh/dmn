@@ -73,7 +73,9 @@ public:
   advertise(DiscoveryAdvertisement advertisement,
             DiscoverySessionClient::RegistrationHandler handler);
 
-  /** @brief Stop browser sessions and drain the worker and dispatcher. */
+  /**
+   * @brief Stop browser sessions and drain the worker and dispatcher.
+   */
   [[nodiscard]] DiscoveryResult shutdown();
 
 private:

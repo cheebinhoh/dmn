@@ -25,6 +25,7 @@ TEST(DmnDiscoveryCommandTest, PendingCancellationDoesNotInterruptCleanup) {
   DiscoveryCommandWorker worker{4, 1};
   EXPECT_TRUE(worker.execute([]() -> DiscoveryResult {
     EXPECT_EQ(pthread_cancel(pthread_self()), 0);
+
     return {};
   }));
   EXPECT_TRUE(worker.execute([]() -> DiscoveryResult { return {}; }));
@@ -37,6 +38,7 @@ public:
     if (m_on_start) {
       return m_on_start();
     }
+
     return {};
   }
 
@@ -47,11 +49,13 @@ public:
     } else {
       ++m_nonblocking_polls;
     }
+
     m_woken = false;
     if (m_fail) {
       return std::unexpected{
           DiscoveryError{DiscoveryErrorKind::kBackend, "poll failed"}};
     }
+
     return {};
   }
 
@@ -65,11 +69,13 @@ public:
     if (m_on_stop) {
       m_on_stop();
     }
+
     m_stopped.set_value();
     if (m_fail_stop) {
       return std::unexpected{
           DiscoveryError{DiscoveryErrorKind::kBackend, "cleanup failed"}};
     }
+
     return {};
   }
 
@@ -99,8 +105,10 @@ TEST(DmnDiscoveryCommandTest, NativePollRunsAndStopsOnStateWorker) {
   bool stoppedOnWorker{false};
   poller->m_on_start = [&]() -> DiscoveryResult {
     EXPECT_TRUE(worker.inWorkerContext());
+
     return worker.execute([&]() -> DiscoveryResult {
       immediateCallback = true;
+
       return {};
     });
   };
@@ -122,6 +130,7 @@ TEST(DmnDiscoveryCommandTest, ClientAttachesPollerBeforeCreatingSessions) {
   poller->m_on_start = [&]() -> DiscoveryResult {
     return client.dispatchNative([&]() -> DiscoveryResult {
       immediateCallback = true;
+
       return {};
     });
   };
@@ -216,6 +225,7 @@ TEST(DmnDiscoveryCommandTest, FailedWorkerJoinReportsCleanupSeparately) {
       ASSERT_TRUE(joined);
       EXPECT_TRUE(*joined);
     }
+
     const auto shutdown{worker.shutdown()};
     ASSERT_FALSE(shutdown);
     EXPECT_NE(shutdown.error().m_message.find("poll failed"),
@@ -233,6 +243,7 @@ TEST(DmnDiscoveryCommandTest, BusyCommandsDoNotStarveNativePoll) {
   auto running{worker.submit([&]() -> DiscoveryResult {
     entered.set_value();
     released.wait();
+
     return {};
   })};
   ASSERT_TRUE(running);
@@ -243,11 +254,13 @@ TEST(DmnDiscoveryCommandTest, BusyCommandsDoNotStarveNativePoll) {
     ASSERT_TRUE(submitted);
     queued.push_back(*submitted);
   }
+
   release.set_value();
   ASSERT_TRUE(running->get());
   for (auto &completion : queued) {
     ASSERT_TRUE(completion.get());
   }
+
   EXPECT_GT(poller->m_nonblocking_polls.load(), 0U);
   EXPECT_TRUE(worker.shutdown());
 }
@@ -262,6 +275,7 @@ TEST(DmnDiscoveryCommandTest, FullOrdinaryQueueDoesNotStarveControl) {
   const auto running{worker.submit([&]() -> DiscoveryResult {
     started.set_value();
     released.wait();
+
     return {};
   })};
   ASSERT_TRUE(running);
@@ -269,6 +283,7 @@ TEST(DmnDiscoveryCommandTest, FullOrdinaryQueueDoesNotStarveControl) {
   const auto ordinary{worker.submit([&]() -> DiscoveryResult {
     std::lock_guard lock{mutex};
     order.push_back(2);
+
     return {};
   })};
   ASSERT_TRUE(ordinary);
@@ -277,6 +292,7 @@ TEST(DmnDiscoveryCommandTest, FullOrdinaryQueueDoesNotStarveControl) {
                                           [&]() -> DiscoveryResult {
                                             std::lock_guard lock{mutex};
                                             order.push_back(1);
+
                                             return {};
                                           })};
   ASSERT_TRUE(control);
@@ -299,6 +315,7 @@ TEST(DmnDiscoveryCommandTest, DuplicateControlsShareOneBoundedOperation) {
                                           started.set_value();
                                           released.wait();
                                           ++executions;
+
                                           return {};
                                         })};
   ASSERT_TRUE(first);
@@ -355,6 +372,7 @@ TEST(DmnDiscoveryCommandTest, StopCancelsQueuedResetWithoutDroppingCompletion) {
   const auto running{worker.submit([&]() -> DiscoveryResult {
     started.set_value();
     released.wait();
+
     return {};
   })};
   ASSERT_TRUE(running);
@@ -381,6 +399,7 @@ TEST(DmnDiscoveryCommandTest, ShutdownCancelsQueuedWorkAndDrainsActiveWork) {
   const auto running{worker.submit([&]() -> DiscoveryResult {
     started.set_value();
     released.wait();
+
     return {};
   })};
   ASSERT_TRUE(running);
@@ -405,8 +424,10 @@ TEST(DmnDiscoveryCommandTest, NativeCallbackExecutesDirectlyOnStateWorker) {
   auto running{worker.submit([&]() -> DiscoveryResult {
     entered.set_value();
     released.wait();
+
     return worker.execute([&]() -> DiscoveryResult {
       ++calls;
+
       return {};
     });
   })};

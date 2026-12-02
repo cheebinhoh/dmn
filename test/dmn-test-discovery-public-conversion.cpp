@@ -6,6 +6,7 @@
  */
 
 #include "dmn-discovery-public-conversion.hpp"
+#include "dmn-discovery-records.hpp"
 
 #include <gtest/gtest.h>
 
@@ -62,6 +63,94 @@ TEST(DmnDiscoveryPublicConversionTest, DistinguishesUnknownTxtAndOverflow) {
   ASSERT_TRUE(publicSnapshot->error);
   EXPECT_EQ(publicSnapshot->state, Dmn_DiscoveryBrowserState::Overflow);
   EXPECT_EQ(publicSnapshot->error->kind, Dmn_DiscoveryErrorKind::ResourceLimit);
+}
+
+TEST(DmnDiscoveryPublicConversionTest, ReportsPartialAddressResolution) {
+  DiscoveryCandidate candidate;
+  candidate.m_records.m_state = DiscoveryRecordState::kResolving;
+  candidate.m_records.m_srv = DiscoverySrv{0, 0, 8080, "host.local."};
+  candidate.m_failures.push_back(
+      {{1, DiscoveryAttempt::kIpv4}, {true, "resolver failed"}});
+
+  auto converted{discoveryPublicCandidate(candidate, {})};
+  ASSERT_TRUE(converted);
+  EXPECT_EQ(converted->resolution, Dmn_DiscoveryResolutionState::Partial);
+  EXPECT_TRUE(converted->addresses.empty());
+  ASSERT_EQ(converted->failures.size(), 1);
+  EXPECT_EQ(converted->failures.front().operation,
+            Dmn_DiscoveryOperation::IPv4Address);
+
+  candidate.m_failures.clear();
+  converted = discoveryPublicCandidate(candidate, {});
+  ASSERT_TRUE(converted);
+  EXPECT_EQ(converted->resolution, Dmn_DiscoveryResolutionState::Resolving);
+
+  candidate.m_records.m_state = DiscoveryRecordState::kReady;
+  candidate.m_records.m_addresses = {
+      {DiscoveryAddressFamily::kIpv6,
+       {0x20, 1, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+       {}}};
+  candidate.m_failures.push_back(
+      {{1, DiscoveryAttempt::kIpv4}, {true, "resolver failed"}});
+  converted = discoveryPublicCandidate(candidate, {});
+  ASSERT_TRUE(converted);
+  EXPECT_EQ(converted->resolution, Dmn_DiscoveryResolutionState::Resolved);
+  ASSERT_EQ(converted->addresses.size(), 1);
+  ASSERT_EQ(converted->failures.size(), 1);
+}
+
+TEST(DmnDiscoveryPublicConversionTest, ReportsAndRecoversFailedLookup) {
+  DiscoveryBrowser browser{{}, {}};
+  const DiscoveryServiceKey key{"Printer", "_ipp._tcp", "local.", 7};
+  const auto source{browser.addObservation(key, DiscoveryContribution::kIpv4)};
+  ASSERT_TRUE(source);
+  ASSERT_TRUE(browser.updateRecords(
+      key, DiscoveryContribution::kIpv4, *source,
+      [](DiscoveryRecords &records, std::uint64_t token) -> DiscoveryResult {
+        if (!records.setMonitoring(token, DiscoveryRecordKind::kSrv, true) ||
+            !records.setMonitoring(token, DiscoveryRecordKind::kTxt, true)) {
+          return std::unexpected{
+              DiscoveryError{DiscoveryErrorKind::kBackend, "missing source"}};
+        }
+
+        return records.addSrv(
+            token, *records.monitorGeneration(token, DiscoveryRecordKind::kSrv),
+            {0, 0, 8080, "host.local."});
+      }));
+  const auto generation{
+      browser.snapshot().m_candidates.front().m_records.m_generation};
+  const auto lookup{browser.attemptGeneration(
+      key, DiscoveryContribution::kIpv4, *source, DiscoveryAttempt::kIpv4)};
+  ASSERT_TRUE(lookup);
+  ASSERT_TRUE(browser.failAttempt(key, DiscoveryContribution::kIpv4, *source,
+                                  DiscoveryAttempt::kIpv4, *lookup, generation,
+                                  true, "resolver failed"));
+
+  auto converted{
+      discoveryPublicCandidate(browser.snapshot().m_candidates.front(), {})};
+  ASSERT_TRUE(converted);
+  EXPECT_EQ(converted->resolution, Dmn_DiscoveryResolutionState::Partial);
+  ASSERT_EQ(converted->failures.size(), 1);
+
+  const auto retry{browser.attemptGeneration(key, DiscoveryContribution::kIpv4,
+                                             *source, DiscoveryAttempt::kIpv4)};
+  ASSERT_TRUE(retry);
+  ASSERT_TRUE(browser.updateRecords(
+      key, DiscoveryContribution::kIpv4, *source,
+      [&](DiscoveryRecords &records, std::uint64_t token) {
+        return records.addAddress(
+            token, generation, *retry, "host.local.", 8080,
+            {DiscoveryAddressFamily::kIpv4, {10, 0, 0, 1}, 7});
+      }));
+  ASSERT_TRUE(browser.succeedAttempt(key, DiscoveryContribution::kIpv4, *source,
+                                     DiscoveryAttempt::kIpv4, *retry,
+                                     generation));
+  converted =
+      discoveryPublicCandidate(browser.snapshot().m_candidates.front(), {});
+  ASSERT_TRUE(converted);
+  EXPECT_EQ(converted->resolution, Dmn_DiscoveryResolutionState::Resolved);
+  EXPECT_TRUE(converted->failures.empty());
+  ASSERT_EQ(converted->addresses.size(), 1);
 }
 
 TEST(DmnDiscoveryPublicConversionTest, ControlEventsCarryEpochAndFailure) {

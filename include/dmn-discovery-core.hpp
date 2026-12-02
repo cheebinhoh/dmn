@@ -40,6 +40,9 @@ enum class DiscoveryErrorKind {
   kCallbackFailure
 };
 
+/**
+ * @brief Portable categories for backend-specific failures.
+ */
 enum class DiscoveryNativeErrorCategory {
   kUnavailable,
   kPermission,
@@ -104,10 +107,14 @@ struct DiscoverySrv {
   std::string m_target;
 };
 
-/** @brief Address family of an observed endpoint. */
+/**
+ * @brief Address family of an observed endpoint.
+ */
 enum class DiscoveryAddressFamily { kIpv4, kIpv6 };
 
-/** @brief Owned IP address and optional scope interface. */
+/**
+ * @brief Owned IP address and optional scope interface.
+ */
 struct DiscoveryAddress {
   auto operator<=>(const DiscoveryAddress &) const = default;
 
@@ -116,10 +123,14 @@ struct DiscoveryAddress {
   std::optional<std::uint32_t> m_interface;
 };
 
-/** @brief Kind of independently monitored DNS-SD record. */
+/**
+ * @brief Kind of independently monitored DNS-SD record.
+ */
 enum class DiscoveryRecordKind { kSrv, kTxt };
 
-/** @brief Availability based on currently observed records. */
+/**
+ * @brief Availability based on currently observed records.
+ */
 enum class DiscoveryRecordState {
   kUnresolved,
   kResolving,
@@ -130,7 +141,9 @@ enum class DiscoveryRecordState {
   kGenerationExhausted
 };
 
-/** @brief Owned record view and address-resolution generation. */
+/**
+ * @brief Owned record view and address-resolution generation.
+ */
 struct DiscoveryRecordSnapshot {
   DiscoveryRecordState m_state{DiscoveryRecordState::kUnresolved};
   std::uint64_t m_generation{1};
@@ -139,10 +152,14 @@ struct DiscoveryRecordSnapshot {
   std::vector<DiscoveryAddress> m_addresses;
 };
 
-/** @brief Result of the latest explicitly requested resolution attempt. */
+/**
+ * @brief Result of the latest explicitly requested resolution attempt.
+ */
 enum class DiscoveryRefreshState { kPending, kSucceeded, kFailed };
 
-/** @brief Browser-local refresh identifier and its current status. */
+/**
+ * @brief Browser-local refresh identifier and its current status.
+ */
 struct DiscoveryRefreshStatus {
   bool operator==(const DiscoveryRefreshStatus &) const = default;
 
@@ -150,10 +167,14 @@ struct DiscoveryRefreshStatus {
   DiscoveryRefreshState m_state;
 };
 
-/** @brief Independent native operation subject to retry. */
+/**
+ * @brief Independent native operation subject to retry.
+ */
 enum class DiscoveryAttempt { kSrv, kTxt, kIpv4, kIpv6 };
 
-/** @brief Live contribution and operation identity. */
+/**
+ * @brief Live contribution and operation identity.
+ */
 struct DiscoveryAttemptId {
   auto operator<=>(const DiscoveryAttemptId &) const = default;
 
@@ -161,7 +182,9 @@ struct DiscoveryAttemptId {
   DiscoveryAttempt m_attempt;
 };
 
-/** @brief Last failure of a retryable or permanent operation. */
+/**
+ * @brief Last failure of a retryable or permanent operation.
+ */
 struct DiscoveryAttemptError {
   bool operator==(const DiscoveryAttemptError &) const = default;
 
@@ -172,7 +195,9 @@ struct DiscoveryAttemptError {
   std::optional<DiscoveryNativeErrorCategory> m_native_category{};
 };
 
-/** @brief An operation's currently visible failure. */
+/**
+ * @brief An operation's currently visible failure.
+ */
 struct DiscoveryFailure {
   bool operator==(const DiscoveryFailure &) const = default;
 
@@ -180,7 +205,9 @@ struct DiscoveryFailure {
   DiscoveryAttemptError m_error;
 };
 
-/** @brief Known provenance of a browse observation; unset means unknown. */
+/**
+ * @brief Known provenance of a browse observation; unset means unknown.
+ */
 struct DiscoveryProvenance {
   bool operator==(const DiscoveryProvenance &) const = default;
 
@@ -452,6 +479,7 @@ public:
    * @param resolutionGeneration Address resolution generation.
    * @param recoverable Whether automatic retry is allowed.
    * @param message Non-sensitive error detail.
+   * @param native Optional backend error identity and category.
    * @return Success or a typed stale-source/resource error.
    */
   [[nodiscard]] DiscoveryResult
@@ -487,7 +515,9 @@ public:
   [[nodiscard]] std::expected<std::vector<DiscoveryAttemptId>, DiscoveryError>
   takeDueRetries();
 
-  /** @brief Earliest retry or refresh deadline for the owning poll loop. */
+  /**
+   * @brief Earliest retry or refresh deadline for the owning poll loop.
+   */
   [[nodiscard]] std::optional<TimePoint> nextDeadline() const;
 
   /**
@@ -553,9 +583,9 @@ private:
 /**
  * @brief Private backend seam for deterministic construction tests.
  *
- * A real backend must eventually provide an owned polling context and native
- * operations. This initial interface is not a public abstraction or a
- * success-shaped substitute for an unimplemented native backend.
+ * This construction-test seam is not the native backend interface or a
+ * public abstraction. Native session owners provide their own polling
+ * contexts and operations.
  */
 class DiscoveryBackend {
 public:

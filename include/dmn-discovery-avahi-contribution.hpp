@@ -41,7 +41,9 @@ public:
       std::shared_ptr<DiscoveryAvahiRecordApi> records,
       std::shared_ptr<DiscoveryAvahiResolverApi> resolvers,
       std::array<bool, 2> addressFamilies = {true, true});
+
   ~DiscoveryAvahiContribution();
+
   DiscoveryAvahiContribution(const DiscoveryAvahiContribution &) = delete;
   DiscoveryAvahiContribution &
   operator=(const DiscoveryAvahiContribution &) = delete;
@@ -51,12 +53,18 @@ public:
   [[nodiscard]] DiscoveryResult start();
   [[nodiscard]] DiscoveryResult drive();
   [[nodiscard]] DiscoveryResult retry(DiscoveryAttemptId id);
-  /** @brief Ignore further native callbacks until deferred cleanup. */
+
+  /**
+   * @brief Ignore further native callbacks until deferred cleanup.
+   */
   void invalidate() noexcept { m_invalidated = true; }
 
   void releaseNative() noexcept;
   [[nodiscard]] DiscoveryResult cleanup();
-  /** @brief Whether an unrecoverable exception or cleanup ended this owner. */
+
+  /**
+   * @brief Whether an unrecoverable exception or cleanup ended this owner.
+   */
   [[nodiscard]] bool cleaned() const { return m_cleaned; }
 
 private:
@@ -70,6 +78,7 @@ private:
     bool m_success{false};
     bool m_blocked{false};
   };
+
   [[nodiscard]] DiscoveryResult startWatch(std::size_t index);
   [[nodiscard]] DiscoveryResult startResolver(std::size_t index,
                                               std::uint64_t resolution,

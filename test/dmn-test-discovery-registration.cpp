@@ -99,6 +99,29 @@ TEST(DmnDiscoveryRegistrationTest, LossRecoveryRejectsLateNativeCallbacks) {
   ASSERT_TRUE((*registration)->established((*registration)->generation()));
 }
 
+TEST(DmnDiscoveryRegistrationTest, TerminalStatusSurvivesBackendLoss) {
+  for (const bool collision : {true, false}) {
+    auto registration{
+        DiscoveryRegistration::create({}, advertisement(), true, {})};
+    ASSERT_TRUE(registration);
+    const auto generation{(*registration)->generation()};
+    ASSERT_TRUE(collision ? (*registration)->collision(generation, "collision")
+                          : (*registration)->failed(generation, "failure"));
+    const auto before{(*registration)->status()};
+    ASSERT_TRUE((*registration)->backendLost());
+    ASSERT_TRUE((*registration)->backendAvailable());
+    ASSERT_TRUE(
+        (*registration)
+            ->backendFailed({DiscoveryErrorKind::kBackend, "backend failure"}));
+    const auto after{(*registration)->status()};
+    EXPECT_EQ(after.m_state, before.m_state);
+    ASSERT_TRUE(after.m_error);
+    ASSERT_TRUE(before.m_error);
+    EXPECT_EQ(after.m_error->m_message, before.m_error->m_message);
+    EXPECT_EQ((*registration)->generation(), generation);
+  }
+}
+
 TEST(DmnDiscoveryRegistrationTest, NativeCancellationRunsOnlyOnce) {
   DiscoverySessionClient client{{}};
   std::atomic<unsigned> cancellations{0};
@@ -182,6 +205,7 @@ TEST(DmnDiscoveryRegistrationTest, DeliveryAllocationFailureWithdraws) {
       ASSERT_FALSE(result);
       EXPECT_EQ(result.error().m_kind, DiscoveryErrorKind::kResourceLimit);
     }
+
     const auto reported{overflow.get_future().get()};
     EXPECT_EQ(reported.m_state, DiscoveryRegistrationState::kOverflow);
     ASSERT_TRUE(reported.m_error);
@@ -226,6 +250,7 @@ TEST(DmnDiscoveryRegistrationTest, SessionRetainsStatusAfterClientShutdown) {
               DiscoveryRegistrationState::kEstablished);
     ASSERT_TRUE(client.shutdown());
   }
+
   EXPECT_EQ(handle.status().m_state, DiscoveryRegistrationState::kStopped);
   EXPECT_FALSE(handle.nativeActive());
   EXPECT_FALSE(handle.established(handle.generation()));
@@ -239,6 +264,7 @@ TEST(DmnDiscoveryRegistrationTest, SessionCallbackFailureDoesNotStopBrowser) {
       advertisement(), [&](DiscoveryRegistrationStatus status) {
         if (status.m_state == DiscoveryRegistrationState::kEstablished) {
           called.set_value();
+
           throw std::runtime_error{"callback failed"};
         }
       })};
@@ -264,6 +290,7 @@ TEST(DmnDiscoveryRegistrationTest, ConversionFailureRetainsItsError) {
       advertisement(), [&](DiscoveryRegistrationStatus status) {
         if (status.m_state == DiscoveryRegistrationState::kEstablished) {
           failingEntered.set_value();
+
           throw DiscoveryDeliveryFailure{
               {DiscoveryErrorKind::kResourceLimit, "conversion failed"}};
         }
@@ -296,6 +323,7 @@ TEST(DmnDiscoveryRegistrationTest, CallbackCleanupAllocationFailureWithdraws) {
       [&](DiscoveryRegistrationFaultPoint point) {
         if (point == DiscoveryRegistrationFaultPoint::kCallbackCleanup) {
           cleanupEntered.set_value();
+
           throw std::bad_alloc{};
         }
       }};
@@ -375,6 +403,7 @@ TEST(DmnDiscoveryRegistrationTest, StopDrainsCallbackWithoutStoppedEvent) {
         if (status.m_state != DiscoveryRegistrationState::kEstablished) {
           return;
         }
+
         std::unique_lock lock{mutex};
         states.push_back(status.m_state);
         entered = true;
@@ -387,17 +416,20 @@ TEST(DmnDiscoveryRegistrationTest, StopDrainsCallbackWithoutStoppedEvent) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   auto stopped{
       std::async(std::launch::async, [&] { return registration->stop(); })};
   while (registration->status().m_state !=
          DiscoveryRegistrationState::kStopped) {
     std::this_thread::yield();
   }
+
   EXPECT_FALSE(registration->backendAvailable());
   {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   EXPECT_TRUE(stopped.get());
   ASSERT_EQ(states.size(), 1);
@@ -455,6 +487,7 @@ TEST(DmnDiscoveryRegistrationTest,
         if (status.m_state == DiscoveryRegistrationState::kRegistering) {
           initial.set_value();
         }
+
         if (status.m_state == DiscoveryRegistrationState::kOverflow) {
           overflow.set_value(std::move(status));
         }
@@ -468,6 +501,7 @@ TEST(DmnDiscoveryRegistrationTest,
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   const auto generation{registration->generation()};
   EXPECT_TRUE(registration->established(generation));
   EXPECT_FALSE(registration->collision(generation, "collision"));
@@ -478,6 +512,7 @@ TEST(DmnDiscoveryRegistrationTest,
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   EXPECT_EQ(overflow.get_future().get().m_state,
             DiscoveryRegistrationState::kOverflow);
@@ -512,6 +547,7 @@ TEST(DmnDiscoveryRegistrationTest, SaturatedRegistrationControlQueueOverflows) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   EXPECT_TRUE(registration->backendLost());
   EXPECT_FALSE(registration->backendAvailable());
   EXPECT_EQ(registration->status().m_state,
@@ -521,6 +557,7 @@ TEST(DmnDiscoveryRegistrationTest, SaturatedRegistrationControlQueueOverflows) {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   EXPECT_TRUE(registration->stop());
 }

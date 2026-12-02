@@ -15,7 +15,9 @@
 
 namespace dmn::detail {
 
-/** @brief Injectable native resolver operations. */
+/**
+ * @brief Injectable native resolver operations.
+ */
 class DiscoveryAvahiResolverApi {
 public:
   virtual ~DiscoveryAvahiResolverApi() = default;
@@ -31,7 +33,9 @@ public:
 [[nodiscard]] std::shared_ptr<DiscoveryAvahiResolverApi>
 makeDiscoveryAvahiResolverApi();
 
-/** @brief An owned resolver result; the owner checks it against current SRV. */
+/**
+ * @brief An owned resolver result; the owner checks it against current SRV.
+ */
 struct DiscoveryAvahiResolverEvent {
   std::string m_host;
   std::uint16_t m_port;

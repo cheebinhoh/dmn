@@ -121,6 +121,7 @@ DiscoveryResult DiscoveryBonjourPoller::adopt(DiscoveryBonjourRef *ref,
   } catch (...) {
     // Ownership is transferred only after successful admission.
     entry->m_ref = nullptr;
+
     throw;
   }
 

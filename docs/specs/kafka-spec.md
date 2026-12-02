@@ -91,3 +91,22 @@ shutdown. Native runs bind to loopback by default; set
 `DMN_KAFKA_LISTENERS` and `DMN_KAFKA_ADVERTISED_LISTENERS` to override the
 Kafka listener configuration. The Docker test image uses the same script but
 binds to all container interfaces and advertises its container hostname.
+
+The direct Kafka test uses `localhost:9092` by default; set
+`DMN_TEST_KAFKA_BOOTSTRAP` to select another broker.
+
+When discovery and Kafka tests are enabled on Linux, the `kafka` test group
+includes `dmn-test-kafka-discovery`. It runs only in Docker, using the
+container's Kafka broker and a test-owned D-Bus and Avahi daemon. A local
+discovery agent advertises a bootstrap address in TXT metadata, and the client
+performs the same Kafka exchange using that value rather than the agent's SRV
+endpoint. It is included in the repository's Docker test image:
+
+```sh
+docker build -t dmn .
+docker run --rm -e CTEST_LABEL=kafka dmn
+```
+
+The test uses a fixed local plaintext endpoint. Production clients must
+validate discovery metadata and configure Kafka authentication and TLS
+separately. This test does not qualify cross-host or cloud connectivity.

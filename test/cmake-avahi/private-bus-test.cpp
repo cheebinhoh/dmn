@@ -27,8 +27,10 @@ int main() {
   const auto started{worker.attachPoller(poller)};
   if (!started) {
     std::cerr << started.error().m_message << '\n';
+
     return 1;
   }
+
   const bool absent{connected.wait_for(std::chrono::seconds{3}) ==
                     std::future_status::ready};
   const bool woke{
@@ -36,7 +38,9 @@ int main() {
   const bool stopped{worker.shutdown().has_value()};
   if (!absent || !woke || !stopped) {
     std::cerr << "Avahi absent-daemon or shutdown check failed\n";
+
     return 1;
   }
+
   return 0;
 }

@@ -15,9 +15,8 @@ independent of Dmn's DMesgNet, D-Bus and BlueZ features, protobuf, Kafka and
 any GUI. The Linux backend itself uses the system D-Bus through Avahi. Its first
 backend uses the system **Avahi client library and daemon on Linux**. A native
 **Bonjour/mDNSResponder backend on macOS** implements the same portable
-contract; it is a separate milestone and is required before claiming Phase 3
-is cross-platform complete. Do not silently substitute one backend for the
-other. Linux-first releases must explicitly report the missing macOS backend.
+contract. Do not silently substitute one backend for the other; real-network
+qualification on each platform remains subject to the gates in section 11.
 
 The interface supports explicit service browsing, resolution, live changes,
 service registration, local snapshots and clearing a Dmn-owned view. It is
@@ -25,11 +24,11 @@ deliberately not a one-for-one wrapper for every Avahi or Bonjour API. Extend
 the public domain model only when a concrete use case and tests require it.
 
 ```text
-Applications / future DMesgNet integration (separate decision)
+Applications / optional DMesgNet coordinator (separate integration)
              |
     Dmn discovery API: owned values, browse, advertise, snapshot
              |
-    private backend interface and deterministic fake
+    shared session, record model, workers and delivery
           /                       \
 Linux: avahi-client            macOS: DNSService* API
           |                       |
@@ -374,6 +373,11 @@ startup nor an initial progress event proves that no conflict exists.
   possibly older resolver callback. This prevents combining addresses with
   an incompatible service target.
 
+When a usable SRV record is monitored but no usable address is available,
+report `Partial` if an address lookup has failed, otherwise `Resolving`.
+Once at least one usable address is available, report `Resolved`; any failure
+of another address lookup remains visible in the candidate's failures.
+
 On a recoverable resolver or record-subscription failure, remove that source's
 usable data, expose the per-key/family error, release failed native handles,
 and retry while its browse contribution is present. Use exponential backoff
@@ -489,7 +493,8 @@ On daemon loss, registrations become unavailable; after reconnect, re-register
 only still-owned, explicitly requested registrations and report the new
 result. No automatic retry may change the instance name. Updates to a live
 advertisement are deferred to a separate API/design; stop and create a new
-registration when needed.
+registration when needed. A registration already in collision or failed
+state retains that status across backend loss and is not restarted.
 
 ## 6. Threading, ownership and lifecycle
 
@@ -538,11 +543,12 @@ prompt shutdown on both systems before claiming platform acceptance.
 
 ### 6.1 Reuse of existing Dmn execution primitives
 
-The private fake uses a `DiscoveryCommandWorker` and a `DiscoveryDispatcher`.
-Both own a `Dmn_Proc`, as do the D-Bus input/output workers. Use composition
-and keep discovery's separate state
-and callback workers. `Dmn_Proc` is not a process-wide runtime and does not
-itself provide a command queue, a poll wakeup or a callback-drain barrier.
+The shared session integration uses a `DiscoveryCommandWorker` and a
+`DiscoveryDispatcher`, including when attached to a native backend. Both own
+a `Dmn_Proc`, as do the D-Bus input/output workers. Use composition and keep
+discovery's separate state and callback workers. `Dmn_Proc` is not a
+process-wide runtime and does not itself provide a command queue, a poll
+wakeup or a callback-drain barrier.
 
 The worker must stop cooperatively: close admission, wake its wait or native
 poll, finish or explicitly cancel admitted work as required, then call
@@ -1160,6 +1166,26 @@ connection, authenticated identity or guaranteed delivery. Publish a
 cross-platform-complete claim only when phases 0–7 and all three real-network
 pairings pass; otherwise identify precisely which gate was skipped or failed.
 Keep manual DMesgNet configuration unchanged.
+
+For a separate same-host application-data check, enable discovery, Avahi adapter
+tests and `DMN_AVAHI_REAL_DAEMON_TEST`, then build
+`dmn-avahi-discovery-udp-echo-test` and run the CTest names beginning with
+`dmn-avahi-discovery-udp-echo-`. The isolated Avahi fixture exercises two
+`Dmn_Proc` workers: one advertises an IPv4 UDP echo endpoint and the other
+discovers it and checks several `Dmn_Socket` datagrams. A second test drops a
+reply to verify timeout and reader cleanup. The single-host test uses a known
+loopback reply port because `Dmn_Socket` does not expose datagram sender
+addresses; it is not a general-purpose UDP echo server or cross-host
+qualification.
+
+```sh
+cmake -S . -B build-avahi-echo -DENABLE_DMN_DISCOVERY=ON \
+  -DENABLE_DMN_DMESGNET=OFF -DDMN_BUILD_AVAHI_ADAPTER_TESTS=ON \
+  -DDMN_AVAHI_REAL_DAEMON_TEST=ON
+cmake --build build-avahi-echo --target dmn-avahi-discovery-udp-echo-test
+ctest --test-dir build-avahi-echo -R '^dmn-avahi-discovery-udp-echo' \
+  --output-on-failure
+```
 
 The opt-in `dmn-discovery-qualification` consumer in `test/cmake-package/`
 can be built against an installed Dmn package on each host:

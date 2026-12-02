@@ -25,10 +25,10 @@ struct AvahiClient {};
 struct AvahiEntryGroup {};
 struct AvahiServiceBrowser {};
 struct AvahiRecordBrowser {
-  unsigned index;
+  unsigned m_index;
 };
 struct AvahiServiceResolver {
-  unsigned index;
+  unsigned m_index;
 };
 
 namespace {
@@ -38,6 +38,7 @@ void check(bool value, const char *message) {
   if (!value)
     throw std::runtime_error{message};
 }
+
 template <typename F> void waitFor(F f) {
   auto deadline{std::chrono::steady_clock::now() + 4s};
   while (!f() && std::chrono::steady_clock::now() < deadline)
@@ -47,206 +48,250 @@ template <typename F> void waitFor(F f) {
 
 class Poll final : public DiscoveryAvahiApi {
 public:
-  AvahiSimplePoll *newPoll() override { return &poll; }
-  void freePoll(AvahiSimplePoll *) noexcept override { ++pollFreed; }
-  const AvahiPoll *pollApi(AvahiSimplePoll *) override { return &api; }
+  AvahiSimplePoll *newPoll() override { return &m_poll; }
+
+  void freePoll(AvahiSimplePoll *) noexcept override { ++m_poll_freed; }
+
+  const AvahiPoll *pollApi(AvahiSimplePoll *) override { return &m_api; }
+
   int iterate(AvahiSimplePoll *, int timeout) override {
-    std::unique_lock lock{mutex};
+    std::unique_lock lock{m_mutex};
     if (timeout < 0)
-      changed.wait(lock, [&] { return woken || event; });
+      m_changed.wait(lock, [&] { return m_woken || m_event; });
     else if (timeout > 0)
-      changed.wait_for(lock, std::chrono::milliseconds{timeout},
-                       [&] { return woken || event; });
-    woken = false;
-    auto action{std::move(event)};
-    event = {};
+      m_changed.wait_for(lock, std::chrono::milliseconds{timeout},
+                         [&] { return m_woken || m_event; });
+    m_woken = false;
+    auto action{std::move(m_event)};
+    m_event = {};
     lock.unlock();
     if (action)
       action();
-    return failIteration ? -1 : 0;
+
+    return m_fail_iteration ? -1 : 0;
   }
+
   void wake(AvahiSimplePoll *) noexcept override {
-    std::lock_guard lock{mutex};
-    woken = true;
-    changed.notify_one();
+    std::lock_guard lock{m_mutex};
+    m_woken = true;
+    m_changed.notify_one();
   }
+
   AvahiClient *newClient(const AvahiPoll *, AvahiClientCallback cb, void *ctx,
                          int *) override {
-    callback = cb;
-    context = ctx;
-    ++clients;
-    cb(&client, AVAHI_CLIENT_S_RUNNING, ctx);
-    return &client;
+    m_callback = cb;
+    m_context = ctx;
+    ++m_clients;
+    cb(&m_client, AVAHI_CLIENT_S_RUNNING, ctx);
+
+    return &m_client;
   }
+
   void freeClient(AvahiClient *) noexcept override {
-    if (onClientFree)
-      onClientFree();
-    ++clientFreed;
+    if (m_on_client_free)
+      m_on_client_free();
+    ++m_client_freed;
   }
+
   int clientError(AvahiClient *) override { return AVAHI_ERR_DISCONNECTED; }
+
   const char *errorString(int) override { return "disconnect"; }
+
   void post(std::function<void()> f) {
-    std::lock_guard lock{mutex};
-    check(!event, "pending test event");
-    event = std::move(f);
-    changed.notify_one();
+    std::lock_guard lock{m_mutex};
+    check(!m_event, "pending test event");
+    m_event = std::move(f);
+    m_changed.notify_one();
   }
+
   void disconnect() {
-    post([this] { callback(&client, AVAHI_CLIENT_FAILURE, context); });
+    post([this] { m_callback(&m_client, AVAHI_CLIENT_FAILURE, m_context); });
   }
-  void disconnectNow() { callback(&client, AVAHI_CLIENT_FAILURE, context); }
+
+  void disconnectNow() {
+    m_callback(&m_client, AVAHI_CLIENT_FAILURE, m_context);
+  }
+
   void fail() {
-    post([this] { failIteration = true; });
+    post([this] { m_fail_iteration = true; });
   }
-  std::atomic<int> clients{0}, clientFreed{0}, pollFreed{0};
-  std::function<void()> onClientFree;
+
+  std::atomic<int> m_clients{0}, m_client_freed{0}, m_poll_freed{0};
+  std::function<void()> m_on_client_free;
 
 private:
-  AvahiSimplePoll poll{};
-  AvahiClient client{};
-  AvahiPoll api{};
-  std::mutex mutex;
-  std::condition_variable changed;
-  bool woken{false};
-  bool failIteration{false};
-  std::function<void()> event;
-  AvahiClientCallback callback{};
-  void *context{};
+  AvahiSimplePoll m_poll{};
+  AvahiClient m_client{};
+  AvahiPoll m_api{};
+  std::mutex m_mutex;
+  std::condition_variable m_changed;
+  bool m_woken{false};
+  bool m_fail_iteration{false};
+  std::function<void()> m_event;
+  AvahiClientCallback m_callback{};
+  void *m_context{};
 };
+
 class Groups final : public DiscoveryAvahiRegistrationApi {
 public:
   AvahiEntryGroup *create(AvahiClient *, AvahiEntryGroupCallback cb,
                           void *ctx) override {
-    callback = cb;
-    context = ctx;
-    ++created;
-    if (duringCreate)
-      duringCreate();
-    return &group;
+    m_callback = cb;
+    m_context = ctx;
+    ++m_created;
+    if (m_during_create)
+      m_during_create();
+
+    return &m_group;
   }
-  void free(AvahiEntryGroup *) noexcept override { ++freed; }
+
+  void free(AvahiEntryGroup *) noexcept override { ++m_freed; }
+
   int add(AvahiEntryGroup *, AvahiIfIndex, AvahiProtocol, AvahiPublishFlags,
           const char *, const char *, const char *, std::uint16_t,
           AvahiStringList *) override {
     return 0;
   }
+
   int commit(AvahiEntryGroup *) override {
-    callback(&group, AVAHI_ENTRY_GROUP_ESTABLISHED, context);
+    m_callback(&m_group, AVAHI_ENTRY_GROUP_ESTABLISHED, m_context);
+
     return 0;
   }
+
   int clientError(AvahiClient *) override { return -1; }
+
   const char *errorString(int) override { return "error"; }
-  std::atomic<int> created{0}, freed{0};
-  std::function<void()> duringCreate;
+
+  std::atomic<int> m_created{0}, m_freed{0};
+  std::function<void()> m_during_create;
 
 private:
-  AvahiEntryGroup group{};
-  AvahiEntryGroupCallback callback{};
-  void *context{};
+  AvahiEntryGroup m_group{};
+  AvahiEntryGroupCallback m_callback{};
+  void *m_context{};
 };
+
 class Browsers final : public DiscoveryAvahiBrowserApi {
 public:
   AvahiServiceBrowser *create(AvahiClient *, AvahiIfIndex, AvahiProtocol,
                               const char *, const char *, AvahiLookupFlags,
                               AvahiServiceBrowserCallback cb,
                               void *ctx) override {
-    callback = cb;
-    context = ctx;
-    ++created;
-    if (failCreate)
+    m_callback = cb;
+    m_context = ctx;
+    ++m_created;
+    if (m_fail_create)
       return nullptr;
-    inCreate = true;
-    if (duringCreate)
-      duringCreate();
+    m_in_create = true;
+    if (m_during_create)
+      m_during_create();
     emit(AVAHI_BROWSER_NEW, AVAHI_PROTO_INET);
     emit(AVAHI_BROWSER_NEW, AVAHI_PROTO_INET6);
-    inCreate = false;
-    return &browser;
+    m_in_create = false;
+
+    return &m_browser;
   }
+
   void free(AvahiServiceBrowser *) noexcept override {
-    if (inCallback || inCreate)
-      wrongFree = true;
-    ++freed;
+    if (m_in_callback || m_in_create)
+      m_wrong_free = true;
+    ++m_freed;
   }
+
   int clientError(AvahiClient *) override { return -1; }
+
   const char *errorString(int) override { return "error"; }
+
   void emit(AvahiBrowserEvent event, AvahiProtocol proto,
             const char *domain = "local.",
             AvahiLookupResultFlags flags = AVAHI_LOOKUP_RESULT_MULTICAST) {
-    inCallback = true;
-    callback(&browser, 7, proto, event, "Printer", "_ipp._tcp", domain, flags,
-             context);
-    inCallback = false;
+    m_in_callback = true;
+    m_callback(&m_browser, 7, proto, event, "Printer", "_ipp._tcp", domain,
+               flags, m_context);
+    m_in_callback = false;
   }
-  std::atomic<int> created{0}, freed{0};
-  std::atomic<bool> wrongFree{false};
-  std::atomic<bool> failCreate{false};
-  std::function<void()> duringCreate;
+
+  std::atomic<int> m_created{0}, m_freed{0};
+  std::atomic<bool> m_wrong_free{false};
+  std::atomic<bool> m_fail_create{false};
+  std::function<void()> m_during_create;
 
 private:
-  AvahiServiceBrowser browser{};
-  AvahiServiceBrowserCallback callback{};
-  void *context{};
-  bool inCallback{false}, inCreate{false};
+  AvahiServiceBrowser m_browser{};
+  AvahiServiceBrowserCallback m_callback{};
+  void *m_context{};
+  bool m_in_callback{false}, m_in_create{false};
 };
+
 class Records final : public DiscoveryAvahiRecordApi {
 public:
   struct Item {
-    AvahiRecordBrowser native;
-    AvahiRecordBrowserCallback callback;
-    void *context;
-    std::string name;
-    std::uint16_t type;
-    AvahiProtocol protocol;
-    bool live{true};
+    AvahiRecordBrowser m_native;
+    AvahiRecordBrowserCallback m_callback;
+    void *m_context;
+    std::string m_name;
+    std::uint16_t m_type;
+    AvahiProtocol m_protocol;
+    bool m_live{true};
   };
+
   AvahiRecordBrowser *create(AvahiClient *, AvahiIfIndex, AvahiProtocol proto,
                              const char *name, std::uint16_t,
                              std::uint16_t type, AvahiLookupFlags,
                              AvahiRecordBrowserCallback cb,
                              void *ctx) override {
-    items.push_back(std::make_unique<Item>(Item{
-        {static_cast<unsigned>(items.size())}, cb, ctx, name, type, proto}));
-    auto &item{*items.back()};
-    ++created;
+    m_items.push_back(std::make_unique<Item>(Item{
+        {static_cast<unsigned>(m_items.size())}, cb, ctx, name, type, proto}));
+    auto &item{*m_items.back()};
+    ++m_created;
     if (type == AVAHI_DNS_TYPE_SRV)
       emit(item, AVAHI_BROWSER_NEW);
-    return &item.native;
+
+    return &item.m_native;
   }
+
   void free(AvahiRecordBrowser *b) noexcept override {
-    if (inCallback)
-      wrongFree = true;
-    items[b->index]->live = false;
-    ++freed;
+    if (m_in_callback)
+      m_wrong_free = true;
+    m_items[b->m_index]->m_live = false;
+    ++m_freed;
   }
+
   int clientError(AvahiClient *) override { return -1; }
+
   const char *errorString(int) override { return "record failure"; }
+
   void emit(Item &item, AvahiBrowserEvent event) {
     static const std::vector<std::uint8_t> srv{0,   0,   0,   0,   0x1f, 0x90,
                                                4,   'H', 'o', 's', 't',  5,
                                                'l', 'o', 'c', 'a', 'l',  0};
-    inCallback = true;
-    item.callback(&item.native, 7, item.protocol, event, item.name.c_str(),
-                  AVAHI_DNS_CLASS_IN, item.type, srv.data(), srv.size(),
-                  AVAHI_LOOKUP_RESULT_MULTICAST, item.context);
-    inCallback = false;
+    m_in_callback = true;
+    item.m_callback(&item.m_native, 7, item.m_protocol, event,
+                    item.m_name.c_str(), AVAHI_DNS_CLASS_IN, item.m_type,
+                    srv.data(), srv.size(), AVAHI_LOOKUP_RESULT_MULTICAST,
+                    item.m_context);
+    m_in_callback = false;
   }
-  std::vector<std::unique_ptr<Item>> items;
-  std::atomic<int> created{0}, freed{0};
-  std::atomic<bool> wrongFree{false};
+
+  std::vector<std::unique_ptr<Item>> m_items;
+  std::atomic<int> m_created{0}, m_freed{0};
+  std::atomic<bool> m_wrong_free{false};
 
 private:
-  bool inCallback{false};
+  bool m_in_callback{false};
 };
+
 class Resolvers final : public DiscoveryAvahiResolverApi {
 public:
   struct Item {
-    AvahiServiceResolver native;
-    AvahiServiceResolverCallback callback;
-    void *context;
-    AvahiProtocol transport, family;
-    bool live{true};
+    AvahiServiceResolver m_native;
+    AvahiServiceResolverCallback m_callback;
+    void *m_context;
+    AvahiProtocol m_transport, m_family;
+    bool m_live{true};
   };
+
   AvahiServiceResolver *create(AvahiClient *, AvahiIfIndex,
                                AvahiProtocol transport, const char *,
                                const char *, const char *, AvahiProtocol family,
@@ -254,45 +299,52 @@ public:
                                AvahiServiceResolverCallback cb,
                                void *ctx) override {
     check((flags & AVAHI_LOOKUP_NO_TXT) != 0, "missing NO_TXT");
-    items.push_back(std::make_unique<Item>(Item{
-        {static_cast<unsigned>(items.size())}, cb, ctx, transport, family}));
-    auto &item{*items.back()};
-    ++created;
-    if (emitFound)
+    m_items.push_back(std::make_unique<Item>(Item{
+        {static_cast<unsigned>(m_items.size())}, cb, ctx, transport, family}));
+    auto &item{*m_items.back()};
+    ++m_created;
+    if (m_emit_found)
       emit(item, AVAHI_RESOLVER_FOUND);
-    return &item.native;
+
+    return &item.m_native;
   }
+
   void free(AvahiServiceResolver *r) noexcept override {
-    if (inCallback)
-      wrongFree = true;
-    items[r->index]->live = false;
-    ++freed;
+    if (m_in_callback)
+      m_wrong_free = true;
+    m_items[r->m_index]->m_live = false;
+    ++m_freed;
   }
+
   int clientError(AvahiClient *) override { return -1; }
+
   const char *errorString(int) override { return "resolver failure"; }
+
   void emit(Item &item, AvahiResolverEvent event, unsigned char last = 1) {
     AvahiAddress address{};
-    address.proto = item.family;
-    if (item.family == AVAHI_PROTO_INET) {
+    address.proto = item.m_family;
+    if (item.m_family == AVAHI_PROTO_INET) {
       const unsigned char bytes[]{10, 0, 0, last};
       std::memcpy(&address.data.ipv4.address, bytes, sizeof(bytes));
     } else {
       address.data.ipv6.address[0] = 0x20;
       address.data.ipv6.address[15] = last;
     }
-    inCallback = true;
-    item.callback(&item.native, 7, item.transport, event, "Printer",
-                  "_ipp._tcp", "local.", "host.local.", &address, 8080, nullptr,
-                  AVAHI_LOOKUP_RESULT_MULTICAST, item.context);
-    inCallback = false;
+
+    m_in_callback = true;
+    item.m_callback(&item.m_native, 7, item.m_transport, event, "Printer",
+                    "_ipp._tcp", "local.", "host.local.", &address, 8080,
+                    nullptr, AVAHI_LOOKUP_RESULT_MULTICAST, item.m_context);
+    m_in_callback = false;
   }
-  std::vector<std::unique_ptr<Item>> items;
-  std::atomic<int> created{0}, freed{0};
-  std::atomic<bool> wrongFree{false};
-  std::atomic<bool> emitFound{true};
+
+  std::vector<std::unique_ptr<Item>> m_items;
+  std::atomic<int> m_created{0}, m_freed{0};
+  std::atomic<bool> m_wrong_free{false};
+  std::atomic<bool> m_emit_found{true};
 
 private:
-  bool inCallback{false};
+  bool m_in_callback{false};
 };
 
 void unified() {
@@ -315,9 +367,10 @@ void unified() {
   check(registration && session, "admission");
   waitFor([&] {
     return session->snapshot().m_browser.m_candidates.size() == 1 &&
-           resolvers->created == 2;
+           resolvers->m_created == 2;
   });
-  check(poll->clients == 1 && groups->created == 1 && records->created == 4,
+  check(poll->m_clients == 1 && groups->m_created == 1 &&
+            records->m_created == 4,
         "unified ownership or sources incorrect");
   check(
       session->snapshot().m_browser.m_candidates[0].m_provenance.m_multicast ==
@@ -338,7 +391,7 @@ void unified() {
   poll->post([browsers] {
     browsers->emit(AVAHI_BROWSER_REMOVE, AVAHI_PROTO_INET, "\\108ocal.");
   });
-  waitFor([&] { return records->freed >= 2 && resolvers->freed >= 1; });
+  waitFor([&] { return records->m_freed >= 2 && resolvers->m_freed >= 1; });
   check(session->snapshot().m_browser.m_candidates.size() == 1,
         "removing one transport removed service");
   check(!session->snapshot().m_browser.m_candidates[0].m_provenance.m_local,
@@ -346,7 +399,7 @@ void unified() {
   std::atomic<int> beforeCreated{-1}, beforeFreed{-1};
   poll->post(
       [browsers, resolvers, session = *session, &beforeCreated, &beforeFreed] {
-        auto &old{*resolvers->items.back()};
+        auto &old{*resolvers->m_items.back()};
         browsers->emit(AVAHI_BROWSER_REMOVE, AVAHI_PROTO_INET6);
         browsers->emit(AVAHI_BROWSER_NEW, AVAHI_PROTO_INET6, "local.",
                        AVAHI_LOOKUP_RESULT_CACHED);
@@ -354,19 +407,19 @@ void unified() {
         const auto candidate{session.snapshot().m_browser.m_candidates.at(0)};
         check(candidate.m_records.m_addresses.at(0).m_bytes.back() == 1,
               "removed source applied a stale callback");
-        beforeCreated = resolvers->created.load();
-        beforeFreed = resolvers->freed.load();
+        beforeCreated = resolvers->m_created.load();
+        beforeFreed = resolvers->m_freed.load();
       });
   waitFor([&] {
-    return beforeCreated >= 0 && resolvers->created > beforeCreated &&
-           resolvers->freed > beforeFreed;
+    return beforeCreated >= 0 && resolvers->m_created > beforeCreated &&
+           resolvers->m_freed > beforeFreed;
   });
   check(session->snapshot().m_browser.m_candidates[0].m_provenance.m_cached ==
             true,
         "re-added source lost provenance");
-  const int beforeRetry{resolvers->created};
+  const int beforeRetry{resolvers->m_created};
   poll->post([resolvers] {
-    resolvers->emit(*resolvers->items.back(), AVAHI_RESOLVER_FAILURE);
+    resolvers->emit(*resolvers->m_items.back(), AVAHI_RESOLVER_FAILURE);
   });
   waitFor([&] {
     return !session->snapshot().m_browser.m_candidates[0].m_failures.empty();
@@ -374,46 +427,49 @@ void unified() {
   seconds = 1;
   poll->post([] {});
   waitFor([&] {
-    return resolvers->created > beforeRetry &&
+    return resolvers->m_created > beforeRetry &&
            session->snapshot().m_browser.m_candidates[0].m_failures.empty();
   });
-  const int beforeRefresh{resolvers->created};
+  const int beforeRefresh{resolvers->m_created};
   auto refresh{session->refresh({"Printer", "_ipp._tcp", "local.", 7})};
   check(refresh.has_value(), "refresh failed");
-  waitFor([&] { return resolvers->created > beforeRefresh; });
-  resolvers->emitFound = false;
-  const int beforeTimeout{resolvers->created};
+  waitFor([&] { return resolvers->m_created > beforeRefresh; });
+  resolvers->m_emit_found = false;
+  const int beforeTimeout{resolvers->m_created};
   auto timeoutRefresh{session->refresh({"Printer", "_ipp._tcp", "local.", 7})};
   check(timeoutRefresh.has_value(), "timeout refresh failed");
-  waitFor([&] { return resolvers->created > beforeTimeout; });
+  waitFor([&] { return resolvers->m_created > beforeTimeout; });
   seconds = 6;
   poll->post([] {});
   waitFor([&] {
     const auto candidate{session->snapshot().m_browser.m_candidates[0]};
+
     return candidate.m_refresh &&
            candidate.m_refresh->m_state == DiscoveryRefreshState::kFailed;
   });
-  resolvers->emitFound = true;
-  const int beforeReset{resolvers->created};
+  resolvers->m_emit_found = true;
+  const int beforeReset{resolvers->m_created};
   check(session->clearCache().has_value(), "reset failed");
   waitFor([&] {
-    return browsers->created == 2 && resolvers->created >= beforeReset + 2;
+    return browsers->m_created == 2 && resolvers->m_created >= beforeReset + 2;
   });
   poll->disconnect();
   waitFor([&] {
-    return !session->snapshot().m_backend_available && groups->freed == 1;
+    return !session->snapshot().m_backend_available && groups->m_freed == 1;
   });
   seconds = 7;
   poll->post([] {});
   waitFor([&] {
-    return poll->clients == 2 && browsers->created == 3 && groups->created == 2;
+    return poll->m_clients == 2 && browsers->m_created == 3 &&
+           groups->m_created == 2;
   });
   check(session->stop().has_value(), "browser stop failed");
   check(registration->nativeActive(), "browser stop withdrew registration");
   check((*client)->shutdown().has_value(), "shutdown failed");
-  check(!browsers->wrongFree && !records->wrongFree && !resolvers->wrongFree,
+  check(!browsers->m_wrong_free && !records->m_wrong_free &&
+            !resolvers->m_wrong_free,
         "native object freed during callback");
-  check(poll->clientFreed == 2 && poll->pollFreed == 1, "poll teardown");
+  check(poll->m_client_freed == 2 && poll->m_poll_freed == 1, "poll teardown");
 }
 
 void overflowAndCallbackFailure() {
@@ -446,15 +502,17 @@ void overflowAndCallbackFailure() {
       waitFor([&] { return browser->snapshot().m_stop_pending; });
     }
 
-    waitFor([&] { return browsers->freed == 1; });
+    waitFor([&] { return browsers->m_freed == 1; });
     check(registration->nativeActive(),
           "browser failure withdrew registration");
-    check(!browsers->wrongFree && !records->wrongFree && !resolvers->wrongFree,
+    check(!browsers->m_wrong_free && !records->m_wrong_free &&
+              !resolvers->m_wrong_free,
           "browser failure freed inside callback");
     check(browser->stop().has_value(), "browser stop failed");
     check((*client)->shutdown().has_value(), "shutdown failed");
   }
 }
+
 void nestedDisconnect() {
   auto poll{std::make_shared<Poll>()};
   auto groups{std::make_shared<Groups>()};
@@ -463,7 +521,7 @@ void nestedDisconnect() {
   auto resolvers{std::make_shared<Resolvers>()};
   std::atomic<bool> once{true};
   std::atomic<int> seconds{0};
-  browsers->duringCreate = [poll, &once] {
+  browsers->m_during_create = [poll, &once] {
     if (once.exchange(false))
       poll->disconnectNow();
   };
@@ -476,14 +534,15 @@ void nestedDisconnect() {
   auto browser{(*client)->browse({"_ipp._tcp", "local.", 7}, {})};
   check(browser.has_value(), "browser admission");
   waitFor([&] { return !browser->snapshot().m_backend_available; });
-  check(browsers->freed == 1 && !browsers->wrongFree,
+  check(browsers->m_freed == 1 && !browsers->m_wrong_free,
         "nested disconnect freed browser in constructor");
-  waitFor([&] { return poll->clientFreed == 1; });
+  waitFor([&] { return poll->m_client_freed == 1; });
   seconds = 1;
   poll->post([] {});
-  waitFor([&] { return poll->clients == 2 && browsers->created == 2; });
+  waitFor([&] { return poll->m_clients == 2 && browsers->m_created == 2; });
   check((*client)->shutdown().has_value(), "shutdown failed");
 }
+
 void nativeAndPollFailure(bool stopBeforeShutdown) {
   for (const bool fatal : {false, true}) {
     auto poll{std::make_shared<Poll>()};
@@ -505,10 +564,11 @@ void nativeAndPollFailure(bool stopBeforeShutdown) {
         browsers->emit(AVAHI_BROWSER_FAILURE, AVAHI_PROTO_INET);
       });
     waitFor([&] { return browser->snapshot().m_cleanup_error.has_value(); });
-    waitFor([&] { return browsers->freed == 1; });
+    waitFor([&] { return browsers->m_freed == 1; });
     check(!browser->snapshot().m_backend_available, "failure was hidden");
     if (fatal) {
-      waitFor([&] { return groups->freed == 1 && poll->clientFreed == 1; });
+      waitFor(
+          [&] { return groups->m_freed == 1 && poll->m_client_freed == 1; });
       check(registration->status().m_state ==
                 DiscoveryRegistrationState::kFailed,
             "fatal poll failure not reported");
@@ -517,6 +577,7 @@ void nativeAndPollFailure(bool stopBeforeShutdown) {
         check(registration->stop().has_value(),
               "registration stop after poll failure");
       }
+
       check(!(*client)->shutdown(), "fatal worker reported success");
       check(browser->snapshot().m_delivery.m_state ==
                 DiscoveryDeliveryState::kStopped,
@@ -535,7 +596,7 @@ void nativeAndPollFailure(bool stopBeforeShutdown) {
       check(registration->nativeActive(),
             "browser failure withdrew registration");
       check(browser->clearCache().has_value(), "failed browser reset");
-      waitFor([&] { return browsers->created == 2; });
+      waitFor([&] { return browsers->m_created == 2; });
       check(browser->snapshot().m_backend_available &&
                 !browser->snapshot().m_cleanup_error,
             "reset did not recover browser");
@@ -544,6 +605,7 @@ void nativeAndPollFailure(bool stopBeforeShutdown) {
     }
   }
 }
+
 void failedResetStillDrains() {
   auto poll{std::make_shared<Poll>()};
   auto groups{std::make_shared<Groups>()};
@@ -565,10 +627,10 @@ void failedResetStillDrains() {
   check(browser.has_value(), "browser admission");
   check(entered.get_future().wait_for(2s) == std::future_status::ready,
         "callback did not begin");
-  browsers->failCreate = true;
+  browsers->m_fail_create = true;
   auto reset{
       std::async(std::launch::async, [&] { return browser->clearCache(); })};
-  waitFor([&] { return browsers->created == 2; });
+  waitFor([&] { return browsers->m_created == 2; });
   const bool returnedEarly{reset.wait_for(20ms) == std::future_status::ready};
   release.set_value();
   check(!returnedEarly, "failed reset did not drain callback");
@@ -605,6 +667,7 @@ void postAdmissionAllocationFailure() {
     check(browser.has_value(), "browser capacity was not released");
     check(browser->stop().has_value(), "second browser stop failed");
   }
+
   for (const char *point : {"dmn/discovery/avahi/registration-post-admission",
                             "dmn/discovery/avahi/registration-after-start"}) {
     check(fiu_enable(point, 1, nullptr, FIU_ONETIME) == 0,
@@ -622,6 +685,7 @@ void postAdmissionAllocationFailure() {
     check(registration.has_value(), "registration capacity was not released");
     check(registration->stop().has_value(), "second registration stop failed");
   }
+
   for (const char *point : {"dmn/discovery/avahi/browser-post-admission-error",
                             "dmn/discovery/avahi/browser-after-start-error"}) {
     check(fiu_enable(point, 1, nullptr, FIU_ONETIME) == 0,
@@ -636,6 +700,7 @@ void postAdmissionAllocationFailure() {
           "browser exception was not reported");
     check(browser->stop().has_value(), "browser stop after exception failed");
   }
+
   for (const char *point :
        {"dmn/discovery/avahi/registration-post-admission-error",
         "dmn/discovery/avahi/registration-after-start-error"}) {
@@ -654,6 +719,7 @@ void postAdmissionAllocationFailure() {
     check(registration->stop().has_value(),
           "registration stop after exception failed");
   }
+
   check((*client)->shutdown().has_value(), "shutdown failed");
 }
 
@@ -684,8 +750,10 @@ void postAdmissionFailureFromCallback() {
                    nullptr, FIU_ONETIME) != 0) {
       completed.set_exception(
           std::make_exception_ptr(std::runtime_error{"fiu setup failed"}));
+
       return;
     }
+
     auto browser{client->browse({"_ipp._tcp", "local.", 7}, {})};
     auto registration{client->advertise(
         {{"Printer", "_ipp._tcp", "local.", 7}, 8080, {}}, {})};
@@ -719,21 +787,21 @@ void disconnectDuringFailedAdmission() {
   auto registration{(*client)->advertise(
       {{"Printer", "_ipp._tcp", "local.", 7}, 8080, {}}, {})};
   check(registration.has_value(), "registration admission");
-  check(groups->created == 1, "registration did not start");
+  check(groups->m_created == 1, "registration did not start");
   std::atomic<bool> releasedBeforeClient{false};
-  poll->onClientFree = [&] {
-    releasedBeforeClient = groups->freed == groups->created &&
-                           browsers->freed == browsers->created;
+  poll->m_on_client_free = [&] {
+    releasedBeforeClient = groups->m_freed == groups->m_created &&
+                           browsers->m_freed == browsers->m_created;
   };
-  browsers->duringCreate = [poll] { poll->disconnectNow(); };
+  browsers->m_during_create = [poll] { poll->disconnectNow(); };
   check(fiu_enable("dmn/discovery/avahi/browser-after-disconnect", 1, nullptr,
                    FIU_ONETIME) == 0,
         "could not enable disconnect fault");
   auto browser{(*client)->browse({"_ipp._tcp", "local.", 7}, {})};
   check(browser.has_value(), "browser admission lost handle");
-  waitFor([&] { return poll->clientFreed == 1; });
+  waitFor([&] { return poll->m_client_freed == 1; });
   check(releasedBeforeClient, "native object outlived disconnected client");
-  check(!browsers->wrongFree, "browser freed inside native callback");
+  check(!browsers->m_wrong_free, "browser freed inside native callback");
   check(browser->stop().has_value(), "browser stop failed");
   check(registration->stop().has_value(), "registration stop failed");
   check((*client)->shutdown().has_value(), "shutdown failed");
@@ -750,24 +818,25 @@ void disconnectDuringFailedRegistration() {
   check(client.has_value(), "client create");
   auto browser{(*client)->browse({"_ipp._tcp", "local.", 7}, {})};
   check(browser.has_value(), "browser admission");
-  waitFor([&] { return records->created > 0 && resolvers->created > 0; });
+  waitFor([&] { return records->m_created > 0 && resolvers->m_created > 0; });
   std::atomic<bool> releasedBeforeClient{false};
-  poll->onClientFree = [&] {
-    releasedBeforeClient = groups->freed == groups->created &&
-                           browsers->freed == browsers->created &&
-                           records->freed == records->created &&
-                           resolvers->freed == resolvers->created;
+  poll->m_on_client_free = [&] {
+    releasedBeforeClient = groups->m_freed == groups->m_created &&
+                           browsers->m_freed == browsers->m_created &&
+                           records->m_freed == records->m_created &&
+                           resolvers->m_freed == resolvers->m_created;
   };
-  groups->duringCreate = [poll] { poll->disconnectNow(); };
+  groups->m_during_create = [poll] { poll->disconnectNow(); };
   check(fiu_enable("dmn/discovery/avahi/registration-after-disconnect", 1,
                    nullptr, FIU_ONETIME) == 0,
         "could not enable disconnect fault");
   auto registration{(*client)->advertise(
       {{"Printer", "_ipp._tcp", "local.", 7}, 8080, {}}, {})};
   check(registration.has_value(), "registration admission lost handle");
-  waitFor([&] { return poll->clientFreed == 1; });
+  waitFor([&] { return poll->m_client_freed == 1; });
   check(releasedBeforeClient, "native object outlived disconnected client");
-  check(!browsers->wrongFree && !records->wrongFree && !resolvers->wrongFree,
+  check(!browsers->m_wrong_free && !records->m_wrong_free &&
+            !resolvers->m_wrong_free,
         "native object freed inside callback");
   check(browser->stop().has_value(), "browser stop failed");
   check(registration->stop().has_value(), "registration stop failed");
@@ -788,8 +857,8 @@ void backendReportAllocationInvalidatesAllSessions(bool partial) {
   check(existing.has_value(), "existing registration admission");
   auto browser{(*client)->browse({"_ipp._tcp", "local.", 7}, {})};
   check(browser.has_value(), "browser admission");
-  waitFor([&] { return records->created > 0 && resolvers->created > 0; });
-  groups->duringCreate = [poll] { poll->disconnectNow(); };
+  waitFor([&] { return records->m_created > 0 && resolvers->m_created > 0; });
+  groups->m_during_create = [poll] { poll->disconnectNow(); };
   const char *lossPoint{
       partial ? "dmn/discovery/avahi/loss-transition-partial-error"
               : "dmn/discovery/avahi/loss-transition-error"};
@@ -862,8 +931,8 @@ void backendReportReturnedAllocationInvalidatesAllSessions() {
       {{"Existing", "_ipp._tcp", "local.", 7}, 8080, {}}, {})};
   auto browser{(*client)->browse({"_ipp._tcp", "local.", 7}, {})};
   check(existing && browser, "initial admission");
-  waitFor([&] { return records->created > 0 && resolvers->created > 0; });
-  groups->duringCreate = [poll, &failTransitions] {
+  waitFor([&] { return records->m_created > 0 && resolvers->m_created > 0; });
+  groups->m_during_create = [poll, &failTransitions] {
     failTransitions = true;
     poll->disconnectNow();
   };
@@ -903,9 +972,9 @@ void existingOverflowDoesNotSpreadDuringBackendFailure() {
   check(registration && browser, "admission");
   check(registration->status().m_state == DiscoveryRegistrationState::kOverflow,
         "registration did not overflow");
-  waitFor([&] { return records->created > 0 && resolvers->created > 0; });
+  waitFor([&] { return records->m_created > 0 && resolvers->m_created > 0; });
   poll->fail();
-  waitFor([&] { return poll->clientFreed == 1; });
+  waitFor([&] { return poll->m_client_freed == 1; });
   auto status{browser->snapshot()};
   check(status.m_delivery.m_state == DiscoveryDeliveryState::kRunning &&
             !status.m_backend_available && status.m_cleanup_error &&
@@ -929,12 +998,13 @@ void cleanupAllocationReleasesAllNativeObjects() {
   auto first{(*client)->browse({"_ipp._tcp", "local.", 7}, {}, {true, false})};
   auto second{(*client)->browse({"_ipp._tcp", "local.", 7}, {}, {true, false})};
   check(first && second, "browser admission");
-  waitFor([&] { return records->created == 8 && resolvers->created == 4; });
+  waitFor([&] { return records->m_created == 8 && resolvers->m_created == 4; });
   auto releasedBeforeClient{std::make_shared<std::atomic<bool>>(false)};
-  poll->onClientFree = [browsers, records, resolvers, releasedBeforeClient] {
-    *releasedBeforeClient = browsers->freed == browsers->created &&
-                            records->freed == records->created &&
-                            resolvers->freed == resolvers->created;
+  poll->m_on_client_free = [browsers, records, resolvers,
+                            releasedBeforeClient] {
+    *releasedBeforeClient = browsers->m_freed == browsers->m_created &&
+                            records->m_freed == records->m_created &&
+                            resolvers->m_freed == resolvers->m_created;
   };
   check(fiu_enable("dmn/discovery/avahi/browser-cleanup-allocation", 1, nullptr,
                    FIU_ONETIME) == 0,
@@ -943,7 +1013,7 @@ void cleanupAllocationReleasesAllNativeObjects() {
                    FIU_ONETIME) == 0,
         "could not enable poll fault");
   poll->fail();
-  waitFor([&] { return poll->clientFreed == 1; });
+  waitFor([&] { return poll->m_client_freed == 1; });
   check(fiu_fail("dmn/discovery/avahi/poll-failure-allocation") == 0,
         "poll fault was not reached");
   check(fiu_fail("dmn/discovery/avahi/browser-cleanup-allocation") == 0,

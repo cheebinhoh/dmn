@@ -34,15 +34,19 @@ void check(bool value, const char *message) {
 class FakePoll final : public DiscoveryAvahiApi {
 public:
   AvahiSimplePoll *newPoll() override { return &m_poll; }
+
   void freePoll(AvahiSimplePoll *) noexcept override {
     m_destroyed.push_back("poll");
   }
+
   const AvahiPoll *pollApi(AvahiSimplePoll *) override { return &m_api; }
+
   int iterate(AvahiSimplePoll *, int timeout) override {
     std::unique_lock lock{m_mutex};
     if (timeout != 0) {
       m_changed.wait(lock, [&] { return m_woken || m_disconnect; });
     }
+
     m_woken = false;
     if (m_disconnect) {
       m_disconnect = false;
@@ -51,24 +55,31 @@ public:
       lock.unlock();
       callback(&m_client, AVAHI_CLIENT_FAILURE, context);
     }
+
     return 0;
   }
+
   void wake(AvahiSimplePoll *) noexcept override {
     std::lock_guard lock{m_mutex};
     m_woken = true;
     m_changed.notify_one();
   }
+
   AvahiClient *newClient(const AvahiPoll *, AvahiClientCallback callback,
                          void *context, int *) override {
     m_callback = callback;
     m_context = context;
     callback(&m_client, AVAHI_CLIENT_S_RUNNING, context);
+
     return &m_client;
   }
+
   void freeClient(AvahiClient *) noexcept override {
     m_destroyed.push_back("client");
   }
+
   int clientError(AvahiClient *) override { return AVAHI_ERR_DISCONNECTED; }
+
   const char *errorString(int) override { return "disconnected"; }
 
   void disconnect() {
@@ -94,18 +105,23 @@ private:
 class FakeBrowser final : public DiscoveryAvahiBrowserApi {
 public:
   explicit FakeBrowser(std::shared_ptr<FakePoll> poll) : m_poll{poll} {}
+
   AvahiServiceBrowser *create(AvahiClient *, AvahiIfIndex, AvahiProtocol,
                               const char *, const char *, AvahiLookupFlags,
                               AvahiServiceBrowserCallback callback,
                               void *context) override {
     m_callback = callback;
     m_context = context;
+
     return &m_browser;
   }
+
   void free(AvahiServiceBrowser *) noexcept override {
     m_poll->m_destroyed.push_back("browser");
   }
+
   int clientError(AvahiClient *) override { return AVAHI_ERR_DISCONNECTED; }
+
   const char *errorString(int) override { return "disconnected"; }
 
   void emit(AvahiBrowserEvent event, AvahiProtocol protocol) {
@@ -149,16 +165,21 @@ void browseAndDisconnect() {
                   if (!result) {
                     return std::unexpected{result.error()};
                   }
+
                   generation = *result;
+
                   return {};
                 }
+
                 if (!generation) {
                   return std::unexpected{DiscoveryError{
                       DiscoveryErrorKind::kBackend, "missing contribution"}};
                 }
+
                 auto result{session->removeObservation(
                     epoch, change.m_key, change.m_contribution, *generation)};
                 generation.reset();
+
                 return result;
               });
           check(browser->start().has_value(), "native browser start failed");
@@ -174,6 +195,7 @@ void browseAndDisconnect() {
       },
       [&]() -> DiscoveryResult {
         browser.reset();
+
         return {};
       })};
   check(client.attachPoller(poller).has_value(), "poll attachment failed");
@@ -181,6 +203,7 @@ void browseAndDisconnect() {
             .dispatchNative([&]() -> DiscoveryResult {
               browserApi->emit(AVAHI_BROWSER_NEW, AVAHI_PROTO_INET);
               browserApi->emit(AVAHI_BROWSER_NEW, AVAHI_PROTO_INET6);
+
               return browser->status();
             })
             .has_value(),
@@ -190,6 +213,7 @@ void browseAndDisconnect() {
   check(client
             .dispatchNative([&]() -> DiscoveryResult {
               browserApi->emit(AVAHI_BROWSER_REMOVE, AVAHI_PROTO_INET);
+
               return browser->status();
             })
             .has_value(),

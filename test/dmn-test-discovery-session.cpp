@@ -68,6 +68,7 @@ TEST(DmnDiscoverySessionTest, NativeLifecycleRunsUnlockedOnStateWorker) {
         ++cancellations;
         EXPECT_EQ(handle.snapshot().m_delivery.m_state,
                   DiscoveryDeliveryState::kStopped);
+
         return DiscoveryResult{};
       },
       [&]() -> DiscoveryResult {
@@ -79,6 +80,7 @@ TEST(DmnDiscoverySessionTest, NativeLifecycleRunsUnlockedOnStateWorker) {
         if (!source) {
           return std::unexpected{source.error()};
         }
+
         return {};
       }};
   auto session{client.browse({}, std::move(lifecycle))};
@@ -109,6 +111,7 @@ TEST(DmnDiscoverySessionTest, NativeCleanupFailureStillDrainsCallback) {
       },
       {[&]() -> DiscoveryResult {
          cancelled.set_value();
+
          return std::unexpected{
              DiscoveryError{DiscoveryErrorKind::kBackend, "cleanup failed"}};
        },
@@ -170,6 +173,7 @@ TEST(DmnDiscoverySessionTest, CancelledStopCallerDoesNotStrandBarrier) {
       },
       {[&]() -> DiscoveryResult {
          cancelled.set_value();
+
          return {};
        },
        {}})};
@@ -185,6 +189,7 @@ TEST(DmnDiscoverySessionTest, CancelledStopCallerDoesNotStrandBarrier) {
                 [](void *arg) -> void * {
                   auto &handle{*static_cast<DiscoverySessionHandle *>(arg)};
                   static_cast<void>(handle.stop());
+
                   return nullptr;
                 },
                 &*session),
@@ -217,6 +222,7 @@ TEST(DmnDiscoverySessionTest, CancelledResetLeaderReleasesJoinedCaller) {
          if (firstReset.exchange(false)) {
            resetStarted.set_value();
          }
+
          return {};
        }})};
   ASSERT_TRUE(session);
@@ -230,6 +236,7 @@ TEST(DmnDiscoverySessionTest, CancelledResetLeaderReleasesJoinedCaller) {
                 [](void *arg) -> void * {
                   auto &handle{*static_cast<DiscoverySessionHandle *>(arg)};
                   static_cast<void>(handle.clearCache());
+
                   return nullptr;
                 },
                 &*session),
@@ -243,6 +250,7 @@ TEST(DmnDiscoverySessionTest, CancelledResetLeaderReleasesJoinedCaller) {
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::yield();
   }
+
   const bool joinedReset{session->snapshot().m_joined_reset_callers != 0};
   EXPECT_EQ(pthread_cancel(thread), 0);
   void *result{};
@@ -268,6 +276,7 @@ TEST(DmnDiscoverySessionTest, HandleSurvivesClientShutdown) {
     handle = *session;
     ASSERT_TRUE(client.shutdown());
   }
+
   EXPECT_EQ(handle.snapshot().m_delivery.m_state,
             DiscoveryDeliveryState::kStopped);
   const auto refresh{handle.refresh({"Printer", "_http._tcp", "local.", 2})};
@@ -317,12 +326,14 @@ TEST(DmnDiscoverySessionTest, ResetDrainsOldCallbackWithoutBlockingSnapshot) {
     if (!event.m_data) {
       return;
     }
+
     {
       std::unique_lock lock{mutex};
       entered = true;
       changed.notify_all();
       changed.wait(lock, [&] { return release; });
     }
+
     observed.set_value(handle.snapshot().m_delivery.m_epoch > event.m_epoch);
   })};
   ASSERT_TRUE(session);
@@ -334,15 +345,18 @@ TEST(DmnDiscoverySessionTest, ResetDrainsOldCallbackWithoutBlockingSnapshot) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   auto reset{
       std::async(std::launch::async, [&] { return handle.clearCache(); })};
   while (handle.snapshot().m_delivery.m_epoch == epoch) {
     std::this_thread::yield();
   }
+
   {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   EXPECT_TRUE(observed.get_future().get());
   ASSERT_TRUE(reset.get());
@@ -360,6 +374,7 @@ TEST(DmnDiscoverySessionTest, ConcurrentResetsShareOneBarrier) {
     if (!event.m_data) {
       return;
     }
+
     std::unique_lock lock{mutex};
     entered = true;
     changed.notify_all();
@@ -374,21 +389,25 @@ TEST(DmnDiscoverySessionTest, ConcurrentResetsShareOneBarrier) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   auto first{
       std::async(std::launch::async, [&] { return handle.clearCache(); })};
   while (handle.snapshot().m_delivery.m_epoch == epoch) {
     std::this_thread::yield();
   }
+
   const auto resetEpoch{handle.snapshot().m_delivery.m_epoch};
   auto second{
       std::async(std::launch::async, [&] { return handle.clearCache(); })};
   while (handle.snapshot().m_joined_reset_callers == 0) {
     std::this_thread::yield();
   }
+
   {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   ASSERT_TRUE(first.get());
   ASSERT_TRUE(second.get());
@@ -430,6 +449,7 @@ TEST(DmnDiscoverySessionTest, CallbackFailureIsIsolatedFromOtherSessions) {
   std::promise<void> delivered{};
   auto failing{client.browse([&](DiscoveryDelivery) {
     failingEntered.set_value();
+
     throw std::runtime_error{"callback failed"};
   })};
   auto other{client.browse([&](DiscoveryDelivery) { delivered.set_value(); })};
@@ -456,6 +476,7 @@ TEST(DmnDiscoverySessionTest, ConversionFailureRetainsItsError) {
   std::promise<void> delivered;
   auto failing{client.browse([&](DiscoveryDelivery) {
     failingEntered.set_value();
+
     throw DiscoveryDeliveryFailure{
         {DiscoveryErrorKind::kResourceLimit, "conversion failed"}};
   })};
@@ -552,6 +573,7 @@ TEST(DmnDiscoverySessionTest, BackendLossControlsRemainOrderedOnRecovery) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   ASSERT_TRUE(session->backendLost(epoch));
   ASSERT_TRUE(
       session->backendAvailable(session->snapshot().m_delivery.m_epoch));
@@ -559,6 +581,7 @@ TEST(DmnDiscoverySessionTest, BackendLossControlsRemainOrderedOnRecovery) {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   available.get_future().wait();
   ASSERT_TRUE(session->stop());
@@ -600,12 +623,14 @@ TEST(DmnDiscoverySessionTest, StopDrainsCallbackWithoutBlockingItsSnapshot) {
     if (!event.m_data) {
       return;
     }
+
     {
       std::unique_lock lock{mutex};
       entered = true;
       changed.notify_all();
       changed.wait(lock, [&] { return release; });
     }
+
     observed.set_value(handle.snapshot().m_delivery.m_state ==
                        DiscoveryDeliveryState::kStopped);
   })};
@@ -618,15 +643,18 @@ TEST(DmnDiscoverySessionTest, StopDrainsCallbackWithoutBlockingItsSnapshot) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   auto stopped{std::async(std::launch::async, [&] { return handle.stop(); })};
   while (handle.snapshot().m_delivery.m_state !=
          DiscoveryDeliveryState::kStopped) {
     std::this_thread::yield();
   }
+
   {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   EXPECT_TRUE(observed.get_future().get());
   ASSERT_TRUE(stopped.get());
@@ -646,12 +674,14 @@ TEST(DmnDiscoverySessionTest, ConcurrentResetStopAndShutdownDrainCallback) {
     if (!event.m_data) {
       return;
     }
+
     {
       std::unique_lock lock{mutex};
       entered = true;
       changed.notify_all();
       changed.wait(lock, [&] { return release; });
     }
+
     static_cast<void>(handle.snapshot());
     static_cast<void>(handle.refresh(key));
     callbackDone.set_value();
@@ -664,15 +694,18 @@ TEST(DmnDiscoverySessionTest, ConcurrentResetStopAndShutdownDrainCallback) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   auto reset{
       std::async(std::launch::async, [&] { return handle.clearCache(); })};
   while (handle.snapshot().m_delivery.m_epoch == epoch) {
     std::this_thread::yield();
   }
+
   auto stopped{std::async(std::launch::async, [&] { return handle.stop(); })};
   while (!handle.snapshot().m_stop_pending) {
     std::this_thread::yield();
   }
+
   EXPECT_FALSE(handle.observe(handle.snapshot().m_delivery.m_epoch, key,
                               DiscoveryContribution::kIpv4));
   auto shutdown{
@@ -681,6 +714,7 @@ TEST(DmnDiscoverySessionTest, ConcurrentResetStopAndShutdownDrainCallback) {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   callbackDone.get_future().wait();
   EXPECT_TRUE(reset.get());
@@ -787,6 +821,7 @@ TEST(DmnDiscoverySessionTest, DefaultLimitsSupportDualTransportAndFamilies) {
       for (int operation{0}; operation < 4; ++operation) {
         ASSERT_TRUE(session->beginNative(epoch));
       }
+
       ASSERT_TRUE(session->updateRecords(
           epoch, key, contribution, *source,
           [contribution](DiscoveryRecords &records,
@@ -798,6 +833,7 @@ TEST(DmnDiscoverySessionTest, DefaultLimitsSupportDualTransportAndFamilies) {
               return std::unexpected{DiscoveryError{
                   DiscoveryErrorKind::kBackend, "missing source"}};
             }
+
             auto srv{records.addSrv(
                 token,
                 *records.monitorGeneration(token, DiscoveryRecordKind::kSrv),
@@ -805,6 +841,7 @@ TEST(DmnDiscoverySessionTest, DefaultLimitsSupportDualTransportAndFamilies) {
             if (!srv) {
               return srv;
             }
+
             const auto suffix{static_cast<std::uint8_t>(
                 contribution == DiscoveryContribution::kIpv4 ? 1 : 2)};
             auto ipv4{records.addAddress(
@@ -816,6 +853,7 @@ TEST(DmnDiscoverySessionTest, DefaultLimitsSupportDualTransportAndFamilies) {
             if (!ipv4) {
               return ipv4;
             }
+
             return records.addAddress(
                 token, records.snapshot().m_generation,
                 *records.addressGeneration(token,
@@ -827,6 +865,7 @@ TEST(DmnDiscoverySessionTest, DefaultLimitsSupportDualTransportAndFamilies) {
           }));
     }
   }
+
   const auto snapshot{session->snapshot()};
   ASSERT_EQ(snapshot.m_browser.m_candidates.size(), 64);
   EXPECT_EQ(snapshot.m_native_operations, 513);
@@ -834,6 +873,7 @@ TEST(DmnDiscoverySessionTest, DefaultLimitsSupportDualTransportAndFamilies) {
     EXPECT_EQ(candidate.m_records.m_state, DiscoveryRecordState::kReady);
     EXPECT_EQ(candidate.m_records.m_addresses.size(), 4);
   }
+
   ASSERT_TRUE(session->stop());
   EXPECT_EQ(session->snapshot().m_native_operations, 0);
 }
@@ -848,16 +888,19 @@ TEST(DmnDiscoverySessionTest, NativeCallbackMayMutateSessionOnWorker) {
     if (!operation) {
       return std::unexpected{operation.error()};
     }
+
     auto observed{session->observe(epoch,
                                    {"Printer", "_http._tcp", "local.", 2},
                                    DiscoveryContribution::kIpv4)};
     if (!observed) {
       return std::unexpected{observed.error()};
     }
+
     if (session->clearCache() || session->stop() || client.shutdown()) {
       return std::unexpected{DiscoveryError{DiscoveryErrorKind::kBackend,
                                             "worker barrier was accepted"}};
     }
+
     return session->finishNative(epoch, *operation);
   }));
   EXPECT_EQ(session->snapshot().m_browser.m_candidates.size(), 1);
@@ -930,7 +973,9 @@ TEST(DmnDiscoverySessionTest, RetryTimersAreScopedToLiveBackendEpoch) {
           return std::unexpected{
               DiscoveryError{DiscoveryErrorKind::kBackend, "missing source"}};
         }
+
         watch = *records.monitorGeneration(token, DiscoveryRecordKind::kSrv);
+
         return {};
       }));
   ASSERT_TRUE(session->failAttempt(epoch, key, DiscoveryContribution::kIpv4,
@@ -949,7 +994,9 @@ TEST(DmnDiscoverySessionTest, RetryTimersAreScopedToLiveBackendEpoch) {
           return std::unexpected{
               DiscoveryError{DiscoveryErrorKind::kBackend, "missing source"}};
         }
+
         newWatch = *records.monitorGeneration(token, DiscoveryRecordKind::kSrv);
+
         return {};
       }));
   EXPECT_NE(watch, newWatch);
@@ -984,6 +1031,7 @@ TEST(DmnDiscoverySessionTest, RecordLimitOverflowCancelsSessionWork) {
           return std::unexpected{
               DiscoveryError{DiscoveryErrorKind::kBackend, "missing source"}};
         }
+
         return {};
       }));
   const auto failed{session->updateRecords(
@@ -1024,12 +1072,14 @@ TEST(DmnDiscoverySessionTest, AddressLimitOverflowCancelsSessionWork) {
           return std::unexpected{
               DiscoveryError{DiscoveryErrorKind::kBackend, "missing source"}};
         }
+
         auto srv{records.addSrv(
             token, *records.monitorGeneration(token, DiscoveryRecordKind::kSrv),
             {0, 0, 42, "host.local."})};
         if (!srv) {
           return srv;
         }
+
         return records.addAddress(
             token, records.snapshot().m_generation,
             *records.addressGeneration(token, DiscoveryAddressFamily::kIpv4),
@@ -1082,6 +1132,7 @@ TEST(DmnDiscoverySessionTest, DataQueueOverflowCancelsSessionWork) {
     std::unique_lock lock{mutex};
     changed.wait(lock, [&] { return entered; });
   }
+
   ASSERT_TRUE(session->observe(epoch, {"Second", "_http._tcp", "local.", 2},
                                DiscoveryContribution::kIpv4));
   EXPECT_FALSE(session->observe(epoch, {"Third", "_http._tcp", "local.", 2},
@@ -1094,6 +1145,7 @@ TEST(DmnDiscoverySessionTest, DataQueueOverflowCancelsSessionWork) {
     std::lock_guard lock{mutex};
     release = true;
   }
+
   changed.notify_all();
   overflowDelivered.get_future().wait();
   ASSERT_TRUE(session->stop());
@@ -1130,6 +1182,7 @@ TEST(DmnDiscoverySessionTest, OverflowRemainsVisibleIfItsCallbackThrows) {
   auto session{client.browse([&](DiscoveryDelivery event) {
     if (event.m_control == DiscoveryControl::kOverflow) {
       overflowEntered.set_value();
+
       throw std::runtime_error{"overflow callback failed"};
     }
   })};
