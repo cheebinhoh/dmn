@@ -5,6 +5,7 @@ var dmn_dbus_client_8hpp =
     [ "dmn::Dmn_DbusClientConfig", "structdmn_1_1Dmn__DbusClientConfig.html", "structdmn_1_1Dmn__DbusClientConfig" ],
     [ "dmn::Dmn_DbusSignalMatch", "structdmn_1_1Dmn__DbusSignalMatch.html", "structdmn_1_1Dmn__DbusSignalMatch" ],
     [ "dmn::Dmn_DbusClientStatus", "structdmn_1_1Dmn__DbusClientStatus.html", "structdmn_1_1Dmn__DbusClientStatus" ],
+    [ "dmn::Dmn_DbusSignalOverflow", "structdmn_1_1Dmn__DbusSignalOverflow.html", "structdmn_1_1Dmn__DbusSignalOverflow" ],
     [ "dmn::Dmn_DbusSubscription", "classdmn_1_1Dmn__DbusSubscription.html", "classdmn_1_1Dmn__DbusSubscription" ],
     [ "dmn::Dmn_DbusCall", "classdmn_1_1Dmn__DbusCall.html", "classdmn_1_1Dmn__DbusCall" ],
     [ "dmn::Dmn_DbusClient", "classdmn_1_1Dmn__DbusClient.html", "classdmn_1_1Dmn__DbusClient" ],

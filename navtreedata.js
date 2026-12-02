@@ -43,8 +43,6 @@ var NAVTREE =
       [ "File List", "files.html", "files_dup" ],
       [ "File Members", "globals.html", [
         [ "All", "globals.html", null ],
-        [ "Typedefs", "globals_type.html", null ],
-        [ "Enumerations", "globals_enum.html", null ],
         [ "Macros", "globals_defs.html", null ]
       ] ]
     ] ]
@@ -54,11 +52,11 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"classdmn_1_1Dmn__DbusClient.html#a7dbea8b59136353045223b342abd5f4b",
-"classdmn_1_1Dmn__State.html#a8147f0b3c831a0834f82f966bf2be2a2",
-"dmn-ancs-bluez-monitor_8hpp.html#a5196b933c9b2ce0f6266bd2c768f6ebea4d604dd8f008145471dc845683399189",
-"functions.html",
-"structdmn_1_1Dmn__DbusError.html#a916950ac58a8d42d29811011e64699c0"
+"classdmn_1_1Dmn__DbusInput_1_1Impl.html",
+"classdmn_1_1Dmn__State.html#a3690cc46495ee64f7aae3bc168492e56",
+"dmn-ancs-bluez-monitor_8hpp.html#a5196b933c9b2ce0f6266bd2c768f6ebea346216f05a1e317a3f90321e214d664c",
+"functions_func_e.html",
+"structdmn_1_1Dmn__DiscoveryAdvertisement.html"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';

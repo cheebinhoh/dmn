@@ -159,10 +159,10 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> 
 <tr class="memitem:a568a032800654b597828755efeabe1a8" id="r_a568a032800654b597828755efeabe1a8"><td class="memItemLeft" align="right" valign="top"><a id="a568a032800654b597828755efeabe1a8" name="a568a032800654b597828755efeabe1a8"></a>
 <a class="el" href="structdmn_1_1Dmn__DMesgNetDiscovery_1_1Status.html">Status</a>&#160;</td><td class="memItemRight" valign="bottom"><b>status</b> () const</td></tr>
 <tr class="memdesc:a568a032800654b597828755efeabe1a8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the latest coordinator status. <br /></td></tr>
-<tr class="memitem:af82424146366d8f3a9e50c8e5c32f950" id="r_af82424146366d8f3a9e50c8e5c32f950"><td class="memItemLeft" align="right" valign="top">std::expected&lt; Dmn_DMesg::HandlerType, std::string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af82424146366d8f3a9e50c8e5c32f950">openHandler</a> (const <a class="el" href="structDmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &amp;key, std::string_view name, std::string_view topic)</td></tr>
+<tr class="memitem:af82424146366d8f3a9e50c8e5c32f950" id="r_af82424146366d8f3a9e50c8e5c32f950"><td class="memItemLeft" align="right" valign="top">std::expected&lt; Dmn_DMesg::HandlerType, std::string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af82424146366d8f3a9e50c8e5c32f950">openHandler</a> (const <a class="el" href="structdmn_1_1Dmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &amp;key, std::string_view name, std::string_view topic)</td></tr>
 <tr class="memdesc:af82424146366d8f3a9e50c8e5c32f950"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open a handler on an admitted peer's DMesgNet session.  <br /></td></tr>
-<tr class="memitem:ae3c642ee8a6546e7168859eb5e1ff284" id="r_ae3c642ee8a6546e7168859eb5e1ff284"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae3c642ee8a6546e7168859eb5e1ff284">handle</a> (<a class="el" href="structDmn__DiscoveryEvent.html">Dmn_DiscoveryEvent</a> event, std::chrono::steady_clock::time_point now=std::chrono::steady_clock::now())</td></tr>
-<tr class="memitem:aec2c47cfdc314c6f6fd9cc9ac6de4cc6" id="r_aec2c47cfdc314c6f6fd9cc9ac6de4cc6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aec2c47cfdc314c6f6fd9cc9ac6de4cc6">sessionLost</a> (const <a class="el" href="structDmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &amp;key, std::uint64_t generation, bool transient, std::chrono::steady_clock::time_point now)</td></tr>
+<tr class="memitem:ae3c642ee8a6546e7168859eb5e1ff284" id="r_ae3c642ee8a6546e7168859eb5e1ff284"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae3c642ee8a6546e7168859eb5e1ff284">handle</a> (<a class="el" href="structdmn_1_1Dmn__DiscoveryEvent.html">Dmn_DiscoveryEvent</a> event, std::chrono::steady_clock::time_point now=std::chrono::steady_clock::now())</td></tr>
+<tr class="memitem:aec2c47cfdc314c6f6fd9cc9ac6de4cc6" id="r_aec2c47cfdc314c6f6fd9cc9ac6de4cc6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aec2c47cfdc314c6f6fd9cc9ac6de4cc6">sessionLost</a> (const <a class="el" href="structdmn_1_1Dmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &amp;key, std::uint64_t generation, bool transient, std::chrono::steady_clock::time_point now)</td></tr>
 <tr class="memdesc:aec2c47cfdc314c6f6fd9cc9ac6de4cc6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notify the coordinator that a session was lost.  <br /></td></tr>
 <tr class="memitem:a0f63051a7b15639236363d8119b345ca" id="r_a0f63051a7b15639236363d8119b345ca"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f63051a7b15639236363d8119b345ca">retry</a> (std::chrono::steady_clock::time_point now)</td></tr>
 <tr class="memdesc:a0f63051a7b15639236363d8119b345ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Execute retries whose caller-supplied time has arrived.  <br /></td></tr>
@@ -230,7 +230,7 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> 
         <tr>
           <td class="memname">void dmn::Dmn_DMesgNetDiscovery::handle </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="structDmn__DiscoveryEvent.html">Dmn_DiscoveryEvent</a></td>          <td class="paramname"><span class="paramname"><em>event</em></span>, </td>
+          <td class="paramtype"><a class="el" href="structdmn_1_1Dmn__DiscoveryEvent.html">Dmn_DiscoveryEvent</a></td>          <td class="paramname"><span class="paramname"><em>event</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -255,7 +255,7 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> 
         <tr>
           <td class="memname">std::expected&lt; Dmn_DMesg::HandlerType, std::string &gt; dmn::Dmn_DMesgNetDiscovery::openHandler </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="structDmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>key</em></span>, </td>
+          <td class="paramtype">const <a class="el" href="structdmn_1_1Dmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>key</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -317,7 +317,7 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>peerCount</b> 
         <tr>
           <td class="memname">void dmn::Dmn_DMesgNetDiscovery::sessionLost </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="structDmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>key</em></span>, </td>
+          <td class="paramtype">const <a class="el" href="structdmn_1_1Dmn__DiscoveryServiceKey.html">Dmn_DiscoveryServiceKey</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>key</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
