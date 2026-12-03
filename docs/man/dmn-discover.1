@@ -1,0 +1,136 @@
+.\" Copyright © 2026 Chee Bin HOH. All rights reserved.
+.TH DMN-DISCOVER 1 "2026" "Dmn" "User Commands"
+.SH NAME
+dmn-discover \- browse, resolve, and advertise DNS-SD services on the local network
+.SH SYNOPSIS
+.B dmn-discover
+.B browse
+.I service-type
+[
+.BI --domain " domain"
+]
+[
+.BI --timeout " ms"
+]
+[
+.BI --interface " index"
+]
+.br
+.B dmn-discover
+.B resolve
+.I service-type
+[
+.BI --txt-key " key"
+]
+[
+.BI --domain " domain"
+]
+[
+.BI --timeout " ms"
+]
+[
+.BI --interface " index"
+]
+.br
+.B dmn-discover
+.B advertise
+.I instance service-type port
+[
+.BI --txt " key=value"
+]...
+[
+.BI --domain " domain"
+]
+.br
+.B dmn-discover
+.B --version
+.SH DESCRIPTION
+.B dmn-discover
+is a diagnostic front end to the Dmn DNS-SD discovery library and its
+bootstrap helpers. It browses service instances, resolves one bootstrap
+endpoint, or advertises a caller-supplied service on the local network.
+.PP
+.B browse
+prints one line per added or changed candidate as it settles, then exits
+after the timeout. Each line has the form
+ INSTANCE | TYPE | DOMAIN | HOST | PORT | ADDRESSES | TXT
+with unknown fields shown as a dash, comma-joined addresses, and
+space-joined TXT entries whose non-printable bytes are escaped as \exNN.
+.PP
+.B resolve
+waits for the first fully resolved candidate of the service type. With
+.BR --txt-key ,
+it prints only the extracted TXT value so scripts can capture it; without
+.BR --txt-key ,
+it prints the candidate's SRV
+.IR host:port .
+.PP
+.B advertise
+registers the service, prints
+.B established
+once registration is confirmed, then serves until SIGINT or SIGTERM and
+withdraws the registration before exiting.
+.PP
+TXT data is untrusted peer input. This tool validates TXT format only;
+consumers remain responsible for validating content. Discovery is not
+authentication, and a discovered endpoint is not proof of reachability.
+.SH OPTIONS
+.TP
+.BI "--domain " domain
+DNS domain to browse or advertise in; defaults to
+.BR local. .
+.TP
+.BI "--timeout " ms
+Browse or resolve deadline, or the advertise establishment deadline, in
+milliseconds; defaults to 5000.
+.TP
+.BI "--interface " index
+Restrict the operation to one operating-system interface index.
+.TP
+.BI "--txt-key " key
+Extract this TXT key during resolve.
+.TP
+.BI "--txt " key=value
+Add one TXT entry to an advertisement; may be repeated. Keys are 1-63
+printable ASCII bytes excluding '=', and each encoded entry is at most 255
+bytes.
+.SH EXAMPLES
+Advertise a Kafka bootstrap endpoint and resolve it from another shell:
+.PP
+.nf
+dmn-discover advertise agent1 _dmnkafka._tcp 9 --txt bootstrap=broker.local:9092
+dmn-discover resolve _dmnkafka._tcp --txt-key bootstrap
+.fi
+.PP
+Watch echo agents appear on the network for ten seconds:
+.PP
+.nf
+dmn-discover browse _dmnecho._udp --timeout 10000
+.fi
+.SH EXIT STATUS
+.TP
+.B 0
+The operation completed successfully.
+.TP
+.B 1
+A discovery, registration, or runtime failure occurred.
+.TP
+.B 2
+Invalid, unknown, or incomplete command-line arguments, or invalid TXT input.
+.TP
+.B 3
+Resolve found no matching candidate, or no requested TXT value, before the
+deadline.
+.TP
+.B 4
+The advertised instance name collided with another advertiser.
+.SH REQUIREMENTS
+Linux with a running Avahi daemon, or macOS with mDNSResponder. Built with
+.BR ENABLE_APP_DISCOVER_CLI=ON ,
+which requires
+.BR ENABLE_DMN_DISCOVERY=ON .
+.SH SEE ALSO
+.BR avahi-browse (1),
+.BR dns-sd (1)
+.PP
+Project documentation: https://github.com/cheebinhoh/dmn

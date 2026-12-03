@@ -1,0 +1,38 @@
+.\" Copyright © 2026 Chee Bin HOH. All rights reserved.
+.TH DMN-EXAMPLE-KAFKA-AGENT 1 "2026" "Dmn" "User Commands"
+.SH NAME
+dmn-example-kafka-agent \- example agent advertising a Kafka bootstrap endpoint
+.SH SYNOPSIS
+.B dmn-example-kafka-agent
+.I bootstrap-host:port
+[
+.BI --instance " NAME"
+]
+[
+.BI --srv-port " N"
+]
+.SH DESCRIPTION
+Advertises
+.B _dmnkafka._tcp
+with a TXT
+.B bootstrap=<host:port>
+entry pointing at the real Kafka bootstrap servers, which may be a remote or
+internet endpoint. The advertised SRV port (default 9) is deliberately
+unrelated; consumers are expected to connect to the TXT value, demonstrating
+the discover-then-connect pattern proven by test/dmn-test-kafka-discovery.cpp.
+.PP
+Serves until SIGINT or SIGTERM, then withdraws the advertisement.
+.PP
+The advertised value is untrusted input for consumers; production clients
+must validate it and configure Kafka authentication and TLS separately.
+.SH OPTIONS
+.TP
+.BI --instance " NAME"
+Service instance label; default dmn-example-kafka-agent.
+.TP
+.BI --srv-port " N"
+Advertised SRV port; default 9 (the discard port).
+.SH EXIT STATUS
+0 on clean shutdown, 1 on failure, 2 on usage error.
+.SH SEE ALSO
+.BR dmn-discover (1)
