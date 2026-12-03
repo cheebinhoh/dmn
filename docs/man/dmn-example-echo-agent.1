@@ -1,0 +1,43 @@
+.\" Copyright © 2026 Chee Bin HOH. All rights reserved.
+.TH DMN-EXAMPLE-ECHO-AGENT 1 "2026" "Dmn" "User Commands"
+.SH NAME
+dmn-example-echo-agent \- example agent advertising a UDP echo service
+.SH SYNOPSIS
+.B dmn-example-echo-agent
+[
+.BI --port " N"
+]
+[
+.BI --instance " NAME"
+]
+[
+.BI --type " SERVICE-TYPE"
+]
+.SH DESCRIPTION
+Binds a UDP socket on 127.0.0.1 (default port 47000, scanning upward when in
+use), advertises it as
+.B _dmnecho._udp
+with a TXT
+.B bootstrap=127.0.0.1:<port>
+entry, and echoes received datagrams back to the reply port the client
+prefixes as
+.IR <reply-port>|<payload> .
+Serves until SIGINT or SIGTERM, then withdraws the advertisement.
+.PP
+This is an example program for the Dmn discovery bootstrap library, not a
+production service. TXT metadata is untrusted peer input.
+.SH OPTIONS
+.TP
+.BI --port " N"
+First UDP port to try; default 47000.
+.TP
+.BI --instance " NAME"
+Service instance label; default dmn-example-echo-agent.
+.TP
+.BI --type " SERVICE-TYPE"
+DNS-SD service type; default _dmnecho._udp.
+.SH EXIT STATUS
+0 on clean shutdown, 1 on failure, 2 on usage error.
+.SH SEE ALSO
+.BR dmn-discover (1),
+.BR dmn-example-echo-client (1)

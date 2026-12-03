@@ -1,0 +1,47 @@
+.\" Copyright © 2026 Chee Bin HOH. All rights reserved.
+.TH DMN-EXAMPLE-ECHO-CLIENT 1 "2026" "Dmn" "User Commands"
+.SH NAME
+dmn-example-echo-client \- example client discovering and verifying the UDP echo agent
+.SH SYNOPSIS
+.B dmn-example-echo-client
+[
+.BI --instance " NAME"
+]
+[
+.BI --type " SERVICE-TYPE"
+]
+[
+.BI --timeout " MS"
+]
+[
+.IR MESSAGE " ..."
+]
+.SH DESCRIPTION
+Resolves the first advertised
+.B _dmnecho._udp
+service through the Dmn discovery bootstrap helper, reads its TXT
+.B bootstrap
+endpoint, and sends each message as
+.I <reply-port>|<payload>
+over UDP, verifying that the agent echoes the payload back. With no MESSAGE
+arguments, three built-in messages are used.
+.PP
+This is an example program for the Dmn discovery bootstrap library, not a
+production client. The discovered TXT endpoint is validated for format only
+and remains untrusted peer input.
+.SH OPTIONS
+.TP
+.BI --instance " NAME"
+Require an exact service instance label; default accepts any instance.
+.TP
+.BI --type " SERVICE-TYPE"
+DNS-SD service type; default _dmnecho._udp.
+.TP
+.BI --timeout " MS"
+Discovery deadline in milliseconds; default 10000.
+.SH EXIT STATUS
+0 when every message echoed correctly, 1 on failure, 2 on usage error, 3 when
+no agent was discovered before the deadline.
+.SH SEE ALSO
+.BR dmn-discover (1),
+.BR dmn-example-echo-agent (1)

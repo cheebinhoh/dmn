@@ -109,8 +109,17 @@ elseif (NOT DMN_EXPECT_DISCOVERY AND EXISTS "${_discovery_header}")
   package_test_error("Discovery-disabled package installed its public header")
 endif()
 
+set(_bootstrap_header
+    "${_relocated}/${DMN_INSTALL_INCLUDEDIR}/dmn/dmn-discovery-bootstrap.hpp")
+if (DMN_EXPECT_DISCOVERY AND NOT EXISTS "${_bootstrap_header}")
+  package_test_error("Discovery-enabled package did not install the bootstrap header")
+elseif (NOT DMN_EXPECT_DISCOVERY AND EXISTS "${_bootstrap_header}")
+  package_test_error("Discovery-disabled package installed the bootstrap header")
+endif()
+
 file(GLOB _private_discovery_headers
      "${_relocated}/${DMN_INSTALL_INCLUDEDIR}/dmn/dmn-discovery-*.hpp")
+list(REMOVE_ITEM _private_discovery_headers "${_bootstrap_header}")
 if (_private_discovery_headers)
   package_test_error("Package installed private discovery headers: ${_private_discovery_headers}")
 endif()

@@ -306,6 +306,25 @@ if (DMN_AVAHI_REAL_DAEMON_TEST)
     TIMEOUT 75 LABELS "dmn;dmn-discovery;dmn-avahi;real-daemon")
 
   if (ENABLE_DMN_DISCOVERY AND TARGET Dmn::dmn)
+    if (ENABLE_APP_DISCOVER_CLI)
+      add_test(NAME dmn-avahi-discover-cli-test
+        COMMAND sh "${CMAKE_CURRENT_LIST_DIR}/run-isolated-daemon-test.sh"
+          "${CMAKE_CURRENT_LIST_DIR}/isolated-daemon.conf"
+          sh "${CMAKE_CURRENT_LIST_DIR}/discover-cli-test.sh"
+          "$<TARGET_FILE:dmn-discover>")
+      set_tests_properties(dmn-avahi-discover-cli-test PROPERTIES
+        TIMEOUT 60 LABELS "dmn;dmn-discovery;dmn-avahi;dmn-cli;real-daemon")
+
+      add_test(NAME dmn-avahi-discover-examples-test
+        COMMAND sh "${CMAKE_CURRENT_LIST_DIR}/run-isolated-daemon-test.sh"
+          "${CMAKE_CURRENT_LIST_DIR}/isolated-daemon.conf"
+          sh "${CMAKE_CURRENT_LIST_DIR}/discover-examples-test.sh"
+          "$<TARGET_FILE:dmn-example-echo-agent>"
+          "$<TARGET_FILE:dmn-example-echo-client>")
+      set_tests_properties(dmn-avahi-discover-examples-test PROPERTIES
+        TIMEOUT 60 LABELS "dmn;dmn-discovery;dmn-avahi;real-daemon")
+    endif()
+
     add_executable(dmn-avahi-discovery-udp-echo-test discovery-udp-echo-test.cpp)
     target_link_libraries(dmn-avahi-discovery-udp-echo-test PRIVATE Dmn::dmn)
     target_compile_options(dmn-avahi-discovery-udp-echo-test PRIVATE -Wall -Wextra -Wpedantic)

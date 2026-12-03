@@ -63,6 +63,14 @@ set_tests_properties(dmn-test-discovery-bonjour
                                   TIMEOUT 20
 )
 
+if (ENABLE_DMN_DISCOVERY)
+  ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-bootstrap)
+  set_tests_properties(dmn-test-discovery-bootstrap
+                         PROPERTIES LABELS "dmn;dmn-discovery"
+                                    TIMEOUT 20
+  )
+endif()
+
 ADD_TEST_EXECUTABLE(dmn dmn-test-discovery-command)
 target_link_libraries(dmn-test-discovery-command PRIVATE dmn-discovery-core-test)
 set_tests_properties(dmn-test-discovery-command
@@ -243,6 +251,18 @@ function(add_dmn_cli_version_test target)
                          PASS_REGULAR_EXPRESSION "${PROJECT_VERSION}"
   )
 endfunction()
+
+if (ENABLE_APP_DISCOVER_CLI)
+  ADD_TEST_EXECUTABLE(dmn dmn-test-discover-cli)
+  target_sources(dmn-test-discover-cli
+                   PRIVATE ${PROJECT_SOURCE_DIR}/src/app/dmn-discover-cli-support.cpp)
+  set_tests_properties(dmn-test-discover-cli
+                         PROPERTIES LABELS "dmn;dmn-discovery;dmn-cli"
+                                    TIMEOUT 20
+  )
+
+  add_dmn_cli_version_test(dmn-discover)
+endif()
 
 if (ENABLE_APP_DMESG_DAEMON)
   add_dmn_cli_version_test(dmn-dmesg-daemon)
