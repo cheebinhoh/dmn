@@ -29,6 +29,7 @@ if (ENABLE_DMN_DISCOVERY)
   find_package(Threads REQUIRED)
   target_sources(dmn PRIVATE
     # Implementation files.
+    dmn-discovery-bootstrap.cpp
     dmn-discovery-command.cpp
     dmn-discovery-core.cpp
     dmn-discovery-delivery.cpp
@@ -54,7 +55,8 @@ if (ENABLE_DMN_DISCOVERY)
   target_link_libraries(dmn PRIVATE Threads::Threads)
   target_compile_definitions(dmn PUBLIC DMN_ENABLE_DMN_DISCOVERY=1)
   dmn_add_build_interface_sources(dmn
-    "${PROJECT_SOURCE_DIR}/include/dmn-discovery.hpp")
+    "${PROJECT_SOURCE_DIR}/include/dmn-discovery.hpp"
+    "${PROJECT_SOURCE_DIR}/include/dmn-discovery-bootstrap.hpp")
 
   if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(dmn PRIVATE
@@ -495,7 +497,9 @@ install(TARGETS dmn-gatt
           EXPORT DmnTargets
 )
 
-# Install the public API headers for the enabled feature set.
+# Install the public API headers for the enabled feature set. The
+# dmn-discovery-* pattern excludes the private backend/detail headers; the
+# public bootstrap header is installed explicitly below.
 set(DMN_EXCLUDED_PUBLIC_HEADER_PATTERNS)
 
 list(APPEND DMN_EXCLUDED_PUBLIC_HEADER_PATTERNS
@@ -561,6 +565,13 @@ install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/
           COMPONENT Development
           ${DMN_EXCLUDED_PUBLIC_HEADER_PATTERNS}
 )
+
+if (ENABLE_DMN_DISCOVERY)
+  install(FILES ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bootstrap.hpp
+          DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/dmn
+          COMPONENT Development
+  )
+endif()
 
 if (ENABLE_DMN_DMESGNET)
   # Public DMesg headers include generated protobuf headers under proto/.

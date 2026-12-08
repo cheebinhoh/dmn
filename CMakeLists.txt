@@ -47,6 +47,8 @@ option(ENABLE_APP_BLUETOOTH_COSMIC
        "Build the C ABI library used by the Cargo-built COSMIC Bluetooth app" OFF)
 option(ENABLE_APP_BLUETOOTH_GTK
        "Build the optional GTK Bluetooth monitor application" OFF)
+option(ENABLE_APP_DISCOVER_CLI
+       "Build the dmn-discover DNS-SD diagnostic CLI and examples" OFF)
 option(ENABLE_APP_DMESG_DAEMON
        "Build the Dmn DMesg daemon executable" OFF)
 option(ENABLE_BLUEZ "Build the optional Linux BlueZ library and tests" OFF)
@@ -76,6 +78,10 @@ endif()
 
 if (DMN_BUILD_AVAHI_ADAPTER_TESTS AND NOT DMN_BUILD_TESTS)
   message(FATAL_ERROR "DMN_BUILD_AVAHI_ADAPTER_TESTS requires DMN_BUILD_TESTS=ON.")
+endif()
+
+if (ENABLE_APP_DISCOVER_CLI AND NOT ENABLE_DMN_DISCOVERY)
+  message(FATAL_ERROR "ENABLE_APP_DISCOVER_CLI requires ENABLE_DMN_DISCOVERY=ON.")
 endif()
 
 set(DMN_ANCS_HARDWARE_DEVICE "iPhone Old" CACHE STRING

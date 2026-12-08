@@ -5,6 +5,7 @@
  * @brief Same-host discovery and UDP echo integration test.
  */
 
+#include <dmn-discovery-bootstrap.hpp>
 #include <dmn-discovery.hpp>
 #include <dmn-proc.hpp>
 #include <dmn-socket.hpp>
@@ -182,38 +183,35 @@ void browseAndEcho(Shared &shared, Dmn_Socket &receiver,
                    std::uint16_t serverPort, const std::string &instance) {
   Completion done{shared.m_client_done};
   auto client{makeClient()};
-  Dmn_DiscoveryQuery query;
-  query.service_type = kType;
-  query.address_families = {Dmn_DiscoveryAddressFamily::IPv4};
-  auto result{client->browse(std::move(query), [](Dmn_DiscoveryEvent) {})};
-  checkResult(result, "browse");
-  auto browser{std::move(*result)};
+
+  // Resolve in short chunks so cancellation stays responsive; a Resolution
+  // error only means no match before that chunk's deadline.
+  Dmn_DiscoveryBootstrapRequest request{};
+  request.service_type = kType;
+  request.instance = instance;
+  request.timeout = 500ms;
+  std::optional<Dmn_DiscoveryBootstrapResult> discovered;
   std::optional<std::string> address;
-  std::uint16_t port{};
-  waitUntil(
-      shared,
-      [&] {
-        const auto snapshot{browser->snapshot()};
-        checkResult(snapshot, "browser snapshot");
-        check(snapshot->state == Dmn_DiscoveryBrowserState::Running ||
-                  snapshot->state ==
-                      Dmn_DiscoveryBrowserState::BackendUnavailable,
-              snapshot->error ? snapshot->error->detail : "browser failed");
-        for (const auto &candidate : snapshot->candidates) {
-          if (candidate.key.instance == instance && candidate.srv &&
-              candidate.srv->port == serverPort) {
-            address = ipv4(candidate);
-            if (address) {
-              port = candidate.srv->port;
+  const auto deadline{std::chrono::steady_clock::now() + kDiscoveryTimeout};
+  while (!address && std::chrono::steady_clock::now() < deadline) {
+    checkCancelled(shared);
+    auto result{resolveFirstDiscoveryBootstrap(*client, request)};
+    if (!result) {
+      check(result.error().kind == Dmn_DiscoveryErrorKind::Resolution,
+            "bootstrap resolve failed: " + result.error().detail);
+      continue;
+    }
 
-              return true;
-            }
-          }
-        }
+    check(result->candidate.srv && result->candidate.srv->port == serverPort,
+          "discovered unexpected service instance");
+    address = ipv4(result->candidate);
+    if (address) {
+      discovered = std::move(*result);
+    }
+  }
 
-        return false;
-      },
-      "discovery and IPv4 resolution timed out");
+  check(discovered && address, "discovery and IPv4 resolution timed out");
+  const auto port{discovered->candidate.srv->port};
   std::osyncstream(std::cout)
       << "client: discovered " << *address << ":" << port << std::endl;
   Dmn_Socket sender{*address, port, true};
@@ -228,7 +226,6 @@ void browseAndEcho(Shared &shared, Dmn_Socket &receiver,
         << "client: verified message " << i + 1 << std::endl;
   }
 
-  checkResult(browser->stop(), "stop browser");
   checkResult(client->shutdown(), "shutdown client discovery client");
 }
 

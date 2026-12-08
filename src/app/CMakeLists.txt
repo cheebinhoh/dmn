@@ -22,6 +22,57 @@ if (ENABLE_APP_DMESG_DAEMON)
   )
 endif()
 
+if (ENABLE_APP_DISCOVER_CLI)
+  add_executable(dmn-discover
+                   dmn-discover-cli.cpp
+                   dmn-discover-cli-support.cpp
+  )
+
+  target_compile_options(dmn-discover
+                           PRIVATE -Wall -Wextra -Wpedantic
+  )
+
+  target_compile_definitions(dmn-discover
+                               PRIVATE DMN_VERSION="${PROJECT_VERSION}"
+  )
+
+  target_include_directories(dmn-discover
+                               PRIVATE ${PROJECT_SOURCE_DIR}/include
+  )
+
+  target_link_libraries(dmn-discover PRIVATE dmn)
+
+  install(TARGETS dmn-discover
+            RUNTIME DESTINATION bin
+            COMPONENT Runtime
+  )
+
+  install(FILES ${PROJECT_SOURCE_DIR}/docs/man/dmn-discover.1
+            DESTINATION ${CMAKE_INSTALL_MANDIR}/man1
+            COMPONENT Runtime
+  )
+
+  foreach(example IN ITEMS
+    dmn-example-echo-agent
+    dmn-example-echo-client
+    dmn-example-kafka-agent
+  )
+    add_executable(${example} ${example}.cpp)
+    target_compile_options(${example} PRIVATE -Wall -Wextra -Wpedantic)
+    target_include_directories(${example}
+                                 PRIVATE ${PROJECT_SOURCE_DIR}/include)
+    target_link_libraries(${example} PRIVATE dmn)
+    install(TARGETS ${example}
+              RUNTIME DESTINATION bin
+              COMPONENT Runtime
+    )
+    install(FILES ${PROJECT_SOURCE_DIR}/docs/man/${example}.1
+              DESTINATION ${CMAKE_INSTALL_MANDIR}/man1
+              COMPONENT Runtime
+    )
+  endforeach()
+endif()
+
 if (ENABLE_DMN_DMESGNET)
   add_executable(dmn-kafka-receiver
                    dmn-kafka-receiver.cpp
