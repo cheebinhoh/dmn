@@ -144,6 +144,8 @@ var hierarchy =
     [ "dmn::Dmn_DbusValue", "classdmn_1_1Dmn__DbusValue.html", null ],
     [ "dmn::Dmn_DiscoveryAddress", "structdmn_1_1Dmn__DiscoveryAddress.html", null ],
     [ "dmn::Dmn_DiscoveryAdvertisement", "structdmn_1_1Dmn__DiscoveryAdvertisement.html", null ],
+    [ "dmn::Dmn_DiscoveryBootstrapRequest", "structdmn_1_1Dmn__DiscoveryBootstrapRequest.html", null ],
+    [ "dmn::Dmn_DiscoveryBootstrapResult", "structdmn_1_1Dmn__DiscoveryBootstrapResult.html", null ],
     [ "dmn::Dmn_DiscoveryBrowser", "classdmn_1_1Dmn__DiscoveryBrowser.html", null ],
     [ "dmn::Dmn_DiscoveryCandidate", "structdmn_1_1Dmn__DiscoveryCandidate.html", null ],
     [ "dmn::Dmn_DiscoveryClient", "classdmn_1_1Dmn__DiscoveryClient.html", null ],

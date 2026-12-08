@@ -133,7 +133,7 @@ Classes</h2></td></tr>
 <div class="textblock"><p>Explicit, policy-gated discovery admission for DMesgNet sessions. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
 <p>Discovery is never connected to DMesgNet implicitly. The caller starts the coordinator and supplies a session factory; the Phase 9.1 EnvironmentTrusted factory constructs an unauthenticated, framed TCP session, while a future authenticated factory may perform TLS/mTLS or an equivalent handshake. Every factory receives only validated, owned endpoint data.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md32"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md35"></a>
 Architecture</h2>
 <p>The integration is intentionally a separate layer from both libraries:</p>
 <p>Dmn_DiscoveryClient --&gt; Dmn_DMesgNetDiscovery --&gt; TransportFactory | | | | | +--&gt; Session | <span class="tt">--&gt; bounded peer/retry state

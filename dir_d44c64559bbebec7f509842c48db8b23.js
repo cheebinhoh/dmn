@@ -33,6 +33,7 @@ var dir_d44c64559bbebec7f509842c48db8b23 =
     [ "dmn-discovery-bonjour-record.hpp", "dmn-discovery-bonjour-record_8hpp.html", "dmn-discovery-bonjour-record_8hpp" ],
     [ "dmn-discovery-bonjour-registration.hpp", "dmn-discovery-bonjour-registration_8hpp.html", "dmn-discovery-bonjour-registration_8hpp" ],
     [ "dmn-discovery-bonjour-sessions.hpp", "dmn-discovery-bonjour-sessions_8hpp.html", "dmn-discovery-bonjour-sessions_8hpp" ],
+    [ "dmn-discovery-bootstrap.hpp", "dmn-discovery-bootstrap_8hpp.html", "dmn-discovery-bootstrap_8hpp" ],
     [ "dmn-discovery-command.hpp", "dmn-discovery-command_8hpp.html", "dmn-discovery-command_8hpp" ],
     [ "dmn-discovery-core.hpp", "dmn-discovery-core_8hpp.html", "dmn-discovery-core_8hpp" ],
     [ "dmn-discovery-delivery.hpp", "dmn-discovery-delivery_8hpp.html", "dmn-discovery-delivery_8hpp" ],

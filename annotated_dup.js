@@ -114,6 +114,8 @@ var annotated_dup =
       [ "Dmn_DbusInput", "classdmn_1_1Dmn__DbusInput.html", "classdmn_1_1Dmn__DbusInput" ],
       [ "Dmn_DbusOutput", "classdmn_1_1Dmn__DbusOutput.html", "classdmn_1_1Dmn__DbusOutput" ],
       [ "Dmn_DbusValue", "classdmn_1_1Dmn__DbusValue.html", "classdmn_1_1Dmn__DbusValue" ],
+      [ "Dmn_DiscoveryBootstrapRequest", "structdmn_1_1Dmn__DiscoveryBootstrapRequest.html", "structdmn_1_1Dmn__DiscoveryBootstrapRequest" ],
+      [ "Dmn_DiscoveryBootstrapResult", "structdmn_1_1Dmn__DiscoveryBootstrapResult.html", "structdmn_1_1Dmn__DiscoveryBootstrapResult" ],
       [ "Dmn_DiscoveryError", "structdmn_1_1Dmn__DiscoveryError.html", "structdmn_1_1Dmn__DiscoveryError" ],
       [ "Dmn_DiscoveryAddress", "structdmn_1_1Dmn__DiscoveryAddress.html", "structdmn_1_1Dmn__DiscoveryAddress" ],
       [ "Dmn_DiscoveryServiceKey", "structdmn_1_1Dmn__DiscoveryServiceKey.html", "structdmn_1_1Dmn__DiscoveryServiceKey" ],

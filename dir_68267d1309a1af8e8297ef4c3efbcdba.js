@@ -27,6 +27,7 @@ var dir_68267d1309a1af8e8297ef4c3efbcdba =
     [ "dmn-discovery-bonjour-record.cpp", "dmn-discovery-bonjour-record_8cpp.html", null ],
     [ "dmn-discovery-bonjour-registration.cpp", "dmn-discovery-bonjour-registration_8cpp.html", "dmn-discovery-bonjour-registration_8cpp" ],
     [ "dmn-discovery-bonjour-sessions.cpp", "dmn-discovery-bonjour-sessions_8cpp.html", "dmn-discovery-bonjour-sessions_8cpp" ],
+    [ "dmn-discovery-bootstrap.cpp", "dmn-discovery-bootstrap_8cpp.html", "dmn-discovery-bootstrap_8cpp" ],
     [ "dmn-discovery-command.cpp", "dmn-discovery-command_8cpp.html", "dmn-discovery-command_8cpp" ],
     [ "dmn-discovery-core.cpp", "dmn-discovery-core_8cpp.html", "dmn-discovery-core_8cpp" ],
     [ "dmn-discovery-delivery.cpp", "dmn-discovery-delivery_8cpp.html", null ],

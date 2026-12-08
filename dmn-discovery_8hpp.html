@@ -261,14 +261,14 @@ Enumerations</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Platform-neutral DNS-SD discovery API declarations and owned values. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md23"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md26"></a>
 API Boundary</h2>
 <p>This header defines the portable application-facing contract for explicit service browsing and registration. It exposes no Avahi, Bonjour, D-Bus or other native types. The optional Linux implementation uses Avahi; the macOS implementation uses Bonjour.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md24"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md27"></a>
 Ownership and Threading</h2>
 <p>Values crossing the API boundary own their strings and byte sequences. Client, browser and registration operations are intended to be thread-safe. A client owns its state worker and serialized callback worker; native callbacks do not run application handlers. Handlers must not throw, block indefinitely, destroy a handle/client, or call barrier operations such as clearCache(), stop() or shutdown(). A callback may run before the call that accepted it returns. See the discovery specification for complete lifecycle and drain-barrier semantics.</p>
 <p>Discovery is a local observation, not an inventory, reachability check or trusted identity. TXT data is opaque untrusted data.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md25"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md28"></a>
 Architecture</h2>
 <p>The public API is the portable boundary for the discovery library:</p>
 <p>Dmn_DiscoveryClient | v private session/state worker --&gt; private callback dispatcher | +--&gt; shared, backend-neutral record reconciliation | and bounded, ordered delivery | <span class="tt">--&gt; exactly one platform composition root
