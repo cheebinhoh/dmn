@@ -456,15 +456,20 @@ void Dmn_DMesgNet::createInputHandlerProc() {
                 continue;
               }
 
+              // Shared transports may deliver our own writes back. Outbound
+              // messages are stamped with this node's source write-handler
+              // identifier so that read-back can be ignored. That echo is not
+              // self-impersonation: the protocol does not assume the transport
+              // suppresses local writes.
+              if (dmesgpb_read.sourcewritehandleridentifier() == this->m_name) {
+                continue;
+              }
+
               if (dmesgpb_read.type() == dmn::DMesgTypePb::sys &&
                   dmesgpb_read.body().sys().self().identifier() == m_name) {
                 ++m_invalid_input;
                 recordInvalidEnvelope(m_name, "self-impersonation");
 
-                continue;
-              }
-
-              if (dmesgpb_read.sourcewritehandleridentifier() == this->m_name) {
                 continue;
               }
 

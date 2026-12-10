@@ -114,9 +114,13 @@ that a particular joining node received or applied the value.
 ### 2.3 Network-to-local messages
 
 The input process blocks on `read()`, rejects frames over the configured size,
-parses each string as `DMesgPb`, validates its type and system envelope, and
-discards a message whose `sourceWriteHandlerIdentifier` equals the local node
-name. It then handles system and application messages differently:
+parses each string as `DMesgPb`, and validates its type and system envelope.
+It then discards a message whose `sourceWriteHandlerIdentifier` equals the
+local node name. That discard is not a rejection: a shared transport may
+deliver this node's own writes back, and the protocol does not assume echo
+suppression. A sys message whose `self.identifier` equals the local node name
+but was not stamped as a local write is rejected as self-impersonation. It
+then handles system and application messages differently:
 
 - `sys` messages are asynchronously passed to system reconciliation and are
   not first delivered as ordinary inbound application messages.

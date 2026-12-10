@@ -269,6 +269,37 @@ TEST(DmnDmesgNetValidationTest, CountsRejectedEnvelopesAndSelfImpersonation) {
   EXPECT_EQ(node.getStatus().m_invalid_envelopes, 18U);
 }
 
+TEST(DmnDmesgNetValidationTest, OwnSysEchoIsNotSelfImpersonation) {
+  auto input{std::make_shared<TestIo>()};
+  auto output{std::make_shared<TestIo>()};
+  dmn::Dmn_DMesgNet::Options options;
+  options.m_heartbeat_factory = [](std::function<void()> tick) {
+    return std::make_unique<ManualHeartbeat>(std::move(tick));
+  };
+  dmn::Dmn_DMesgNet node{"echo-node", input, output, options};
+
+  auto echo{sysMessage("echo-node", dmn::DMesgStatePb::Ready, "echo-node")};
+  echo.set_sourcewritehandleridentifier("echo-node");
+  input->deliver(serialize(echo));
+  ASSERT_TRUE(input->waitUntilProcessed(1));
+  sync(node);
+
+  const auto afterEcho{node.getStatus()};
+  EXPECT_EQ(afterEcho.m_invalid_input, 0U);
+  EXPECT_EQ(afterEcho.m_invalid_envelopes, 0U);
+  EXPECT_FALSE(afterEcho.m_ready);
+
+  input->deliver(serialize(
+      sysMessage("echo-node", dmn::DMesgStatePb::Ready, "echo-node")));
+  ASSERT_TRUE(input->waitUntilProcessed(2));
+  sync(node);
+
+  const auto impersonated{node.getStatus()};
+  EXPECT_EQ(impersonated.m_invalid_input, 1U);
+  EXPECT_EQ(impersonated.m_invalid_envelopes, 1U);
+  EXPECT_FALSE(impersonated.m_ready);
+}
+
 TEST(DmnDmesgNetValidationTest, FailingOutputDoesNotRecordSentState) {
   auto output{std::make_shared<TestIo>()};
   output->failWrites();

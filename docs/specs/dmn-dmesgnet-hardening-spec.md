@@ -2,7 +2,7 @@
 
 # Feature Spec: DMesgNet Hardening and Conflict-Resolution Refactor
 
-**Status: Implemented. Revision 3** (revisions 1–2 were
+**Status: Implemented. Revision 4** (revisions 1–2 were
 reviewed against the codebase and reworked; see section 10).
 
 This specification defines the hardening work for `Dmn_DMesgNet` identified
@@ -165,10 +165,13 @@ them. MUST/SHOULD follow RFC 2119 conventions.
   counters, and be logged via `dmn-debug.hpp`,
   rate-bounded to at most one log line per peer identifier per heartbeat
   interval; frames that fail before a peer identifier is available are
-  logged without one. One new check is added to the gate, after the
-  existing checks: a sys message whose `self.identifier` equals the local
-  node name is rejected (self-impersonation). No existing check is weakened
-  or reordered before the new check.
+  logged without one. One new check is added after the existing checks and
+  after the local-echo skip: a sys message whose `self.identifier` equals the
+  local node name, and whose `sourcewritehandleridentifier` is not the local
+  node, is rejected (self-impersonation). A frame stamped with this node's
+  `sourcewritehandleridentifier` is an echo of a local write. Transports are
+  not assumed to suppress echoes, so that frame is ignored and is not an
+  invalid envelope. No existing validation check is weakened.
 - **HARD-2 (MUST):** Every outbound path (direct send, pending-queue drain,
   heartbeat, replay, conflict repair, final `Destroyed`) MUST be wrapped so
   that an exception thrown by the output `write()` increments the existing
@@ -446,6 +449,10 @@ accounting) and H3 before H4 (join events). H5 may proceed in parallel.**
 
 ## 10. Revision history
 
+- **Revision 4 (2026-12-10):** HARD-1 no longer treats a transport echo of a
+  local write as self-impersonation. Echoes are identified by
+  `sourcewritehandleridentifier` and ignored; only an unstamped sys claim of
+  the local node name is rejected.
 - **Revision 3 (2026-12-08):** reworked after the second code review.
   HARD-1 now enumerates and preserves the existing
   `isValidNetworkMessage()` gate (adding only the self-impersonation check)

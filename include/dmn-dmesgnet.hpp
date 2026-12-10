@@ -54,6 +54,10 @@
  *
  * Implementation notes:
  * - Heartbeats are periodic (see DMN_DMESGNET_HEARTBEAT_IN_NS).
+ * - Inbound frames stamped with this node's sourcewritehandleridentifier are
+ *   echoes of local writes and are ignored. The protocol does not assume the
+ *   transport suppresses those echoes. A sys message that claims this node's
+ *   name without that stamp is rejected as self-impersonation.
  * - A successful local write means only that the output handler accepted the
  *   payload. It is not evidence that a remote peer received or applied it.
  * - Remote nodes are removed from the known-node list on a Destroyed message.
