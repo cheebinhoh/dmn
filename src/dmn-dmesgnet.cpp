@@ -25,8 +25,8 @@
  *
  * - createTimerProc(): installs a periodic heartbeat timer that drives
  *   the master-election state machine (MasterPending → Ready) and
- *   re-sends last-known topic messages when the node is master and its
- *   neighbour count increases.
+ *   membership liveness. Join replay is triggered by membership events,
+ *   not by a change in neighbour count.
  *
  * - reconciliateDMesgPbSys(): applies the remote node's system message
  *   to local state; updates master identity, resets election counters,
@@ -52,12 +52,14 @@
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <sys/time.h>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 namespace dmn {
 
@@ -139,6 +141,43 @@ auto isValidNetworkMessage(const DMesgPb &message) -> bool {
                                              : self.masteridentifier().empty();
 }
 
+auto isMoreSenior(const DMesgSysNodePb &candidate,
+                  const DMesgSysNodePb &incumbent) -> bool {
+  const auto &candidateTime{candidate.initializedtimestamp()};
+  const auto &incumbentTime{incumbent.initializedtimestamp()};
+  if (candidateTime.seconds() != incumbentTime.seconds()) {
+    return candidateTime.seconds() < incumbentTime.seconds();
+  }
+
+  if (candidateTime.nanos() != incumbentTime.nanos()) {
+    return candidateTime.nanos() < incumbentTime.nanos();
+  }
+
+  return candidate.identifier() < incumbent.identifier();
+}
+
+auto invalidPeerId(const DMesgPb &message) -> std::string {
+  if (message.type() == DMesgTypePb::sys && message.has_body() &&
+      message.body().has_sys() && message.body().sys().has_self() &&
+      !message.body().sys().self().identifier().empty()) {
+    return message.body().sys().self().identifier();
+  }
+
+  if (!message.sourceidentifier().empty()) {
+    return message.sourceidentifier();
+  }
+
+  return {};
+}
+
+auto generateIncarnation() -> std::uint64_t {
+  std::random_device device;
+  std::mt19937_64 engine{device()};
+  std::uniform_int_distribution<std::uint64_t> distribution{1};
+
+  return distribution(engine);
+}
+
 } // namespace
 
 /**
@@ -172,6 +211,16 @@ Dmn_DMesgNet::Dmn_DMesgNet(std::string_view name,
     throw std::invalid_argument("Dmn_DMesgNet limits must be nonzero");
   }
 
+  if (m_options.m_membership_expiry_ticks != 0 &&
+      m_options.m_membership_removal_ticks != 0 &&
+      m_options.m_membership_expiry_ticks >=
+          m_options.m_membership_removal_ticks) {
+    m_options.m_membership_expiry_ticks =
+        Options::kDefaultMembershipExpiryTicks;
+    m_options.m_membership_removal_ticks =
+        Options::kDefaultMembershipRemovalTicks;
+  }
+
   // Initialize the DMesgNet state
   struct timeval tval {};
   gettimeofday(&tval, nullptr);
@@ -187,6 +236,7 @@ Dmn_DMesgNet::Dmn_DMesgNet(std::string_view name,
   DMESG_PB_SYS_NODE_SET_IDENTIFIER(self, this->m_name);
   DMESG_PB_SYS_NODE_SET_STATE(self, dmn::DMesgStatePb::MasterPending);
   DMESG_PB_SYS_NODE_SET_MASTERIDENTIFIER(self, "");
+  self->set_incarnation(generateIncarnation());
 
   try {
     this->createSubscriptHandler();
@@ -358,8 +408,7 @@ void Dmn_DMesgNet::createInputHandlerProc() {
 
               if (error.code() == std::errc::message_size) {
                 ++m_oversized_input;
-                std::cerr << "Dmn_DMesgNet[" << m_name
-                          << "]: input read failed: " << error.what() << '\n';
+                recordInvalidEnvelope({}, "oversized");
 
                 continue;
               }
@@ -388,29 +437,39 @@ void Dmn_DMesgNet::createInputHandlerProc() {
             if (data) {
               if (data->size() > m_options.m_max_frame_bytes) {
                 ++m_oversized_input;
-                std::cerr << "Dmn_DMesgNet[" << m_name
-                          << "]: discarded oversized input message\n";
+                recordInvalidEnvelope({}, "oversized");
 
                 continue;
               }
 
               if (data->empty() || !dmesgpb_read.ParseFromString(*data)) {
                 ++m_malformed_input;
-                std::cerr << "Dmn_DMesgNet[" << m_name
-                          << "]: discarded empty or malformed input message\n";
+                recordInvalidEnvelope({}, "malformed");
 
                 continue;
               }
 
               if (!isValidNetworkMessage(dmesgpb_read)) {
                 ++m_invalid_input;
-                std::cerr << "Dmn_DMesgNet[" << m_name
-                          << "]: discarded invalid input message\n";
+                recordInvalidEnvelope(invalidPeerId(dmesgpb_read), "invalid");
 
                 continue;
               }
 
+              // Shared transports may deliver our own writes back. Outbound
+              // messages are stamped with this node's source write-handler
+              // identifier so that read-back can be ignored. That echo is not
+              // self-impersonation: the protocol does not assume the transport
+              // suppresses local writes.
               if (dmesgpb_read.sourcewritehandleridentifier() == this->m_name) {
+                continue;
+              }
+
+              if (dmesgpb_read.type() == dmn::DMesgTypePb::sys &&
+                  dmesgpb_read.body().sys().self().identifier() == m_name) {
+                ++m_invalid_input;
+                recordInvalidEnvelope(m_name, "self-impersonation");
+
                 continue;
               }
 
@@ -706,32 +765,15 @@ void Dmn_DMesgNet::createTimerProc() {
           }
         }
 
+        this->advanceMembershipLiveness();
         this->m_sys_handler->write(this->m_sys);
 
-        const bool master{this->m_sys.body().sys().self().masteridentifier() ==
-                          this->m_sys.body().sys().self().identifier()};
-
-        // if self is a master, # of neighbor is increase,
-        // let resend prior last message per topic.
-        if (hasOutputHandler() && master &&
-            (m_number_of_neighbor <
-             this->m_sys.body().sys().nodelist().size())) {
-          for (auto &topic_dmesgpb : m_topic_last_dmesgpb) {
-            dmn::DMesgPb pb{topic_dmesgpb.second};
-
-            DMESG_PB_SET_MSG_PLAYBACK(pb, true);
-            DMESG_PB_SET_MSG_SOURCEWRITEHANDLERIDENTIFIER(pb, this->m_name);
-
-            std::string serialized_string{};
-            pb.SerializeToString(&serialized_string);
-            if (!writeOutput(serialized_string)) {
-              return;
-            }
-          }
+        m_is_master = this->m_sys.body().sys().self().masteridentifier() ==
+                      this->m_sys.body().sys().self().identifier();
+        if (m_is_master && m_replay_pending) {
+          noteReplayPass();
+          m_replay_pending = false;
         }
-
-        m_number_of_neighbor = this->m_sys.body().sys().nodelist().size();
-        m_is_master = master;
       });
     };
     if (m_options.m_heartbeat_factory) {
@@ -916,21 +958,44 @@ auto Dmn_DMesgNet::hasOutputHandler() const -> bool {
   return static_cast<bool>(m_output_handler) && !m_output_failed;
 }
 
+// Count every rejected envelope. Logging is rate-bounded on the input worker.
+void Dmn_DMesgNet::recordInvalidEnvelope(std::string_view peerId,
+                                         std::string_view reason) {
+  ++m_invalid_envelopes;
+
+  const auto now{std::chrono::steady_clock::now()};
+  const auto interval{std::chrono::nanoseconds{DMN_DMESGNET_HEARTBEAT_IN_NS}};
+  const std::string key{peerId};
+  const auto previous{m_invalid_log_at.find(key)};
+  if (previous != m_invalid_log_at.end() && now - previous->second < interval) {
+    return;
+  }
+
+  m_invalid_log_at[key] = now;
+  if (peerId.empty()) {
+    DMN_DEBUG_PRINT(std::cerr << "Dmn_DMesgNet[" << m_name
+                              << "]: discarded invalid envelope: " << reason
+                              << '\n');
+
+    return;
+  }
+
+  DMN_DEBUG_PRINT(std::cerr << "Dmn_DMesgNet[" << m_name
+                            << "]: discarded invalid envelope from " << peerId
+                            << ": " << reason << '\n');
+}
+
 // Sample independent atomics; fields may represent different instants.
 auto Dmn_DMesgNet::getStatus() const noexcept -> Status {
-  return {m_malformed_input.load(),
-          m_invalid_input.load(),
-          m_oversized_input.load(),
-          m_input_failures.load(),
-          m_pending_overflow.load(),
-          m_repair_unavailable.load(),
-          m_output_failures.load(),
-          m_output_dropped.load(),
-          m_pending_discarded.load(),
-          m_shutdown_failures.load(),
-          m_ready.test(),
-          m_shutdown.load(),
-          m_shutdown_complete.load()};
+  return {m_malformed_input.load(),   m_invalid_input.load(),
+          m_oversized_input.load(),   m_input_failures.load(),
+          m_pending_overflow.load(),  m_repair_unavailable.load(),
+          m_output_failures.load(),   m_output_dropped.load(),
+          m_pending_discarded.load(), m_shutdown_failures.load(),
+          m_invalid_envelopes.load(), m_incarnation_changes.load(),
+          m_peers_suspected.load(),   m_peers_expired.load(),
+          m_replays_sent.load(),      m_ready.test(),
+          m_shutdown.load(),          m_shutdown_complete.load()};
 }
 
 /**
@@ -948,6 +1013,10 @@ auto Dmn_DMesgNet::getStatus() const noexcept -> Status {
 void Dmn_DMesgNet::reconciliateDMesgPbSys(const dmn::DMesgPb &dmesgpb_other) {
   auto other{dmesgpb_other.body().sys().self()};
   auto *self = this->m_sys.mutable_body()->mutable_sys()->mutable_self();
+  const auto decision{classifyMembership(other)};
+  if (decision == MembershipDecision::kIgnore) {
+    return;
+  }
 
   struct timeval tval {};
   gettimeofday(&tval, nullptr);
@@ -1002,14 +1071,8 @@ void Dmn_DMesgNet::reconciliateDMesgPbSys(const dmn::DMesgPb &dmesgpb_other) {
       assert(!self->masteridentifier().empty());
       assert(!other.masteridentifier().empty());
 
-      if (other.initializedtimestamp().seconds() <
-              self->initializedtimestamp().seconds() ||
-          (other.initializedtimestamp().seconds() ==
-               self->initializedtimestamp().seconds() &&
-           other.initializedtimestamp().nanos() <
-               self->initializedtimestamp().nanos())) {
-        // follow other node's masteridentifier() as other node has higher
-        // seniority than local node.
+      if (isMoreSenior(other, *self)) {
+        // Follow the sender's claimed master when the sender is more senior.
 
         DMESG_PB_SYS_NODE_SET_MASTERIDENTIFIER(self, other.masteridentifier());
         DMESG_PB_SYS_NODE_SET_UPDATEDTIMESTAMP_FROM_TV(self, tval);
@@ -1022,43 +1085,183 @@ void Dmn_DMesgNet::reconciliateDMesgPbSys(const dmn::DMesgPb &dmesgpb_other) {
     }
   } // if (self->state() == dmn::DMesgStatePb::Ready)
 
+  commitMembership(other, decision);
+} // method reconciliateDmesgPbSys
+
+auto Dmn_DMesgNet::classifyMembership(const dmn::DMesgSysNodePb &other) const
+    -> MembershipDecision {
+  if (other.state() == dmn::DMesgStatePb::Destroyed) {
+    return MembershipDecision::kDestroyed;
+  }
+
+  const auto record{m_membership.find(other.identifier())};
+  const auto latest{m_latest_incarnation.find(other.identifier())};
+  const bool hasRecord{record != m_membership.end()};
+  const bool hasLatest{latest != m_latest_incarnation.end()};
+  const auto incarnation{other.incarnation()};
+  if (!hasLatest) {
+    return MembershipDecision::kJoin;
+  }
+
+  if (hasRecord && record->second.m_incarnation == incarnation) {
+    return MembershipDecision::kHeartbeat;
+  }
+
+  if (!hasRecord && latest->second == incarnation) {
+    return MembershipDecision::kRecreate;
+  }
+
+  if (!hasRecord || hasSeenPair(other.identifier(), incarnation)) {
+    return MembershipDecision::kIgnore;
+  }
+
+  return MembershipDecision::kRejoin;
+}
+
+void Dmn_DMesgNet::commitMembership(const dmn::DMesgSysNodePb &other,
+                                    MembershipDecision decision) {
+  if (decision == MembershipDecision::kIgnore) {
+    return;
+  }
+
+  if (decision == MembershipDecision::kDestroyed) {
+    eraseMembership(other.identifier());
+
+    return;
+  }
+
+  auto &record{m_membership[other.identifier()]};
+  record.m_incarnation = other.incarnation();
+  record.m_silent_ticks = 0;
+  record.m_suspected = false;
+  m_latest_incarnation[other.identifier()] = other.incarnation();
+  upsertNodelist(other);
+  if (decision != MembershipDecision::kJoin &&
+      decision != MembershipDecision::kRejoin) {
+    return;
+  }
+
+  rememberSeenPair(other.identifier(), other.incarnation());
+  if (decision == MembershipDecision::kRejoin) {
+    ++m_incarnation_changes;
+  }
+
+  if (m_is_master) {
+    noteReplayPass();
+  } else {
+    m_replay_pending = true;
+  }
+}
+
+void Dmn_DMesgNet::eraseMembership(std::string_view identifier) {
+  m_membership.erase(std::string{identifier});
+  auto *nodes{m_sys.mutable_body()->mutable_sys()->mutable_nodelist()};
+  for (int index{0}; index < nodes->size(); ++index) {
+    if (nodes->Get(index).identifier() == identifier) {
+      nodes->DeleteSubrange(index, 1);
+
+      return;
+    }
+  }
+}
+
+void Dmn_DMesgNet::upsertNodelist(const dmn::DMesgSysNodePb &other) {
+  auto *nodes{m_sys.mutable_body()->mutable_sys()->mutable_nodelist()};
   int index{0};
-  while (index < this->m_sys.mutable_body()->mutable_sys()->nodelist().size()) {
-    if (other.identifier() == this->m_sys.mutable_body()
-                                  ->mutable_sys()
-                                  ->nodelist()
-                                  .Get(index)
-                                  .identifier()) {
+  while (index < nodes->size() &&
+         nodes->Get(index).identifier() != other.identifier()) {
+    ++index;
+  }
+
+  if (index >= nodes->size()) {
+    nodes->Add();
+  }
+
+  DMESG_PB_SYS_SET_NODELIST_ELEM_IDENTIFIER(m_sys, index, other.identifier());
+  DMESG_PB_SYS_SET_NODELIST_ELEM_MASTERIDENTIFIER(m_sys, index,
+                                                  other.masteridentifier());
+  DMESG_PB_SYS_SET_NODELIST_ELEM_STATE(m_sys, index, other.state());
+  DMESG_PB_SYS_SET_NODELIST_ELEM_INITIALIZEDTIMESTAMP(
+      m_sys, index, other.initializedtimestamp());
+  DMESG_PB_SYS_SET_NODELIST_ELEM_UPDATEDTIMESTAMP(m_sys, index,
+                                                  other.updatedtimestamp());
+  nodes->Mutable(index)->set_incarnation(other.incarnation());
+}
+
+void Dmn_DMesgNet::advanceMembershipLiveness() {
+  if (m_options.m_membership_expiry_ticks == 0 ||
+      m_options.m_membership_removal_ticks == 0) {
+    return;
+  }
+
+  std::vector<std::string> expired;
+  for (auto &[identifier, record] : m_membership) {
+    ++record.m_silent_ticks;
+    if (!record.m_suspected &&
+        record.m_silent_ticks >= m_options.m_membership_expiry_ticks) {
+      record.m_suspected = true;
+      ++m_peers_suspected;
+    }
+
+    if (record.m_silent_ticks >= m_options.m_membership_removal_ticks) {
+      expired.push_back(identifier);
+    }
+  }
+
+  for (const auto &identifier : expired) {
+    eraseMembership(identifier);
+    ++m_peers_expired;
+  }
+}
+
+void Dmn_DMesgNet::noteReplayPass() {
+  ++m_replays_sent;
+  if (!m_is_master || !hasOutputHandler()) {
+    return;
+  }
+
+  // Values accepted before Ready live in the pending queue, not the cache.
+  // Publish them first so a deferred master pass replays them too.
+  if (m_ready.test(std::memory_order_relaxed)) {
+    sendPendingOutboundQueueMessage();
+  }
+
+  for (const auto &topicMessage : m_topic_last_dmesgpb) {
+    dmn::DMesgPb replay{topicMessage.second};
+    DMESG_PB_SET_MSG_PLAYBACK(replay, true);
+    DMESG_PB_SET_MSG_FORCE(replay, true);
+    DMESG_PB_SET_MSG_SOURCEWRITEHANDLERIDENTIFIER(replay, m_name);
+
+    std::string serialized{};
+    replay.SerializeToString(&serialized);
+    if (!writeOutput(serialized)) {
       break;
     }
+  }
+}
 
-    index++;
+auto Dmn_DMesgNet::hasSeenPair(std::string_view identifier,
+                               std::uint64_t incarnation) const -> bool {
+  for (const auto &pair : m_seen_ledger) {
+    if (pair.first == identifier && pair.second == incarnation) {
+      return true;
+    }
   }
 
-  if (other.state() == dmn::DMesgStatePb::Destroyed) {
-    if (index >= this->m_sys.mutable_body()->mutable_sys()->nodelist().size()) {
-      // do nothing
-    } else {
-      this->m_sys.mutable_body()
-          ->mutable_sys()
-          ->mutable_nodelist()
-          ->DeleteSubrange(index, 1);
-    }
-  } else {
-    if (index >= this->m_sys.mutable_body()->mutable_sys()->nodelist().size()) {
-      this->m_sys.mutable_body()->mutable_sys()->add_nodelist();
-    }
+  return false;
+}
 
-    DMESG_PB_SYS_SET_NODELIST_ELEM_IDENTIFIER(this->m_sys, index,
-                                              other.identifier());
-    DMESG_PB_SYS_SET_NODELIST_ELEM_MASTERIDENTIFIER(this->m_sys, index,
-                                                    other.masteridentifier());
-    DMESG_PB_SYS_SET_NODELIST_ELEM_STATE(this->m_sys, index, other.state());
-    DMESG_PB_SYS_SET_NODELIST_ELEM_INITIALIZEDTIMESTAMP(
-        this->m_sys, index, other.initializedtimestamp());
-    DMESG_PB_SYS_SET_NODELIST_ELEM_UPDATEDTIMESTAMP(this->m_sys, index,
-                                                    other.updatedtimestamp());
+void Dmn_DMesgNet::rememberSeenPair(const std::string &identifier,
+                                    std::uint64_t incarnation) {
+  if (hasSeenPair(identifier, incarnation)) {
+    return;
   }
-} // method reconciliateDmesgPbSys
+
+  if (m_seen_ledger.size() == s_seenLedgerCapacity) {
+    m_seen_ledger.pop_front();
+  }
+
+  m_seen_ledger.emplace_back(identifier, incarnation);
+}
 
 } // namespace dmn

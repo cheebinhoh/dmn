@@ -14,8 +14,9 @@
  * existing `Dmn_Proc` input worker; this adapter does not add another worker.
  *
  * The environment-trusted profile intentionally performs no authentication.
- * A future authenticated factory can reuse the same coordinator and session
- * contract without changing discovery values or the DMesgNet core.
+ * `admitAuthenticated()` applies the Phase 9.2 rule that a failed handshake
+ * constructs no session. A PSK transport, when built, uses that same rule.
+ * Authentication does not encrypt the DMesgNet stream.
  */
 
 #include "dmn-dmesgnet-discovery.hpp"
@@ -47,6 +48,74 @@ namespace {
 
 using Key = Dmn_DiscoveryServiceKey;
 using Clock = std::chrono::steady_clock;
+
+auto retriableFailure(const Dmn_DMesgNetDiscovery::FactoryError &error)
+    -> bool {
+  return error.transient &&
+         error.reason !=
+             Dmn_DMesgNetDiscovery::FactoryError::Reason::Authentication &&
+         error.reason != Dmn_DMesgNetDiscovery::FactoryError::Reason::Admission;
+}
+
+auto failureDetail(const Dmn_DMesgNetDiscovery::FactoryError &error)
+    -> std::string {
+  switch (error.reason) {
+  case Dmn_DMesgNetDiscovery::FactoryError::Reason::Authentication:
+    return "authentication failed";
+  case Dmn_DMesgNetDiscovery::FactoryError::Reason::Admission:
+    return "admission rejected";
+  default:
+    return error.detail;
+  }
+}
+
+auto terminalFailureKind(const Dmn_DMesgNetDiscovery::FactoryError &error,
+                         bool exhausted = false)
+    -> Dmn_DMesgNetDiscovery::StatusKind {
+  if (exhausted) {
+    return Dmn_DMesgNetDiscovery::StatusKind::RetryExhausted;
+  }
+
+  if (error.reason ==
+      Dmn_DMesgNetDiscovery::FactoryError::Reason::Authentication) {
+    return Dmn_DMesgNetDiscovery::StatusKind::AuthenticationFailed;
+  }
+
+  return Dmn_DMesgNetDiscovery::StatusKind::FactoryFailure;
+}
+
+auto authFactoryError(Dmn_DiscoveryAuthReason reason,
+                      bool transient) -> Dmn_DMesgNetDiscovery::FactoryError {
+  using Reason = Dmn_DMesgNetDiscovery::FactoryError::Reason;
+  Dmn_DMesgNetDiscovery::FactoryError error;
+  error.transient = transient;
+  switch (reason) {
+  case Dmn_DiscoveryAuthReason::Authentication:
+    error.reason = Reason::Authentication;
+    error.detail = "authentication failed";
+    break;
+  case Dmn_DiscoveryAuthReason::Admission:
+    error.reason = Reason::Admission;
+    error.detail = "admission rejected";
+    break;
+  case Dmn_DiscoveryAuthReason::Protocol:
+    error.reason = Reason::Protocol;
+    error.detail = "handshake protocol failure";
+    break;
+  case Dmn_DiscoveryAuthReason::Resource:
+    error.reason = Reason::Resource;
+    error.detail = "handshake resource failure";
+    break;
+  case Dmn_DiscoveryAuthReason::Transport:
+  case Dmn_DiscoveryAuthReason::None:
+    error.reason = Reason::Transport;
+    error.detail =
+        transient ? "handshake timed out" : "handshake transport failure";
+    break;
+  }
+
+  return error;
+}
 
 Clock::time_point retryDeadline(Clock::time_point now,
                                 std::chrono::milliseconds delay) {
@@ -374,6 +443,7 @@ struct Dmn_DMesgNetDiscovery::Impl {
     Endpoint m_endpoint;
     std::string m_fingerprint;
     std::uint64_t m_generation{};
+    bool m_ready_emitted{};
   };
 
   struct Retry {
@@ -648,6 +718,40 @@ bool Dmn_DMesgNetDiscovery::running() const noexcept {
   return m_impl->m_started;
 }
 
+auto Dmn_DMesgNetDiscovery::admitAuthenticated(
+    Dmn_DiscoveryAuthenticator &authenticator, Dmn_DiscoveryHandshakeIo &io,
+    const Dmn_DiscoveryHandshakeRequest &request,
+    std::function<std::unique_ptr<Session>()> make_session) -> FactoryResult {
+  const auto authenticated{authenticator.authenticate(io, request)};
+  if (!authenticated.m_succeeded) {
+    const auto reason{authenticated.m_reason == Dmn_DiscoveryAuthReason::None
+                          ? Dmn_DiscoveryAuthReason::Protocol
+                          : authenticated.m_reason};
+
+    return std::unexpected(authFactoryError(reason, authenticated.m_transient));
+  }
+
+  if (request.m_role == Dmn_DiscoveryHandshakeRole::Connector &&
+      !request.m_expected_peer_identity.empty() &&
+      authenticated.m_peer_identity != request.m_expected_peer_identity) {
+    return std::unexpected(
+        authFactoryError(Dmn_DiscoveryAuthReason::Authentication, false));
+  }
+
+  if (!make_session) {
+    return std::unexpected(
+        authFactoryError(Dmn_DiscoveryAuthReason::Resource, false));
+  }
+
+  auto session{make_session()};
+  if (!session) {
+    return std::unexpected(
+        authFactoryError(Dmn_DiscoveryAuthReason::Resource, false));
+  }
+
+  return session;
+}
+
 std::size_t Dmn_DMesgNetDiscovery::peerCount() const noexcept {
   std::lock_guard lock(m_impl->m_mutex);
 
@@ -813,14 +917,15 @@ void Dmn_DMesgNetDiscovery::handle(Dmn_DiscoveryEvent event,
         abandonedSession = std::move(*result);
       }
     } else if (!result) {
-      if (result.error().transient && m_impl->m_policy.max_retries > 0) {
+      if (retriableFailure(result.error()) &&
+          m_impl->m_policy.max_retries > 0) {
         m_impl->scheduleRetryLocked(key, endpoint, candidateFingerprint,
                                     generation, 1, now);
         notification = m_impl->setLocked(StatusKind::RetryScheduled,
-                                         result.error().detail);
+                                         failureDetail(result.error()));
       } else {
-        notification = m_impl->setLocked(StatusKind::FactoryFailure,
-                                         result.error().detail);
+        notification = m_impl->setLocked(terminalFailureKind(result.error()),
+                                         failureDetail(result.error()));
       }
     } else {
       const auto iterator = m_impl->m_peers.find(key);
@@ -832,13 +937,14 @@ void Dmn_DMesgNetDiscovery::handle(Dmn_DiscoveryEvent event,
         notification =
             m_impl->setLocked(StatusKind::Capacity, "peer capacity reached");
       } else {
-        const auto kind = !(*result)->ready() ? StatusKind::Admitted
+        const auto readyNow{(*result)->ready()};
+        const auto kind = !readyNow ? StatusKind::Admitted
                           : (*result)->authenticated()
                               ? StatusKind::Ready
                               : StatusKind::ConnectedUnverified;
-        m_impl->m_peers.emplace(key,
-                                Impl::Peer{std::move(*result), endpoint,
-                                           candidateFingerprint, generation});
+        m_impl->m_peers.emplace(key, Impl::Peer{std::move(*result), endpoint,
+                                                candidateFingerprint,
+                                                generation, readyNow});
         notification = m_impl->setLocked(kind, {}, generation);
       }
     }
@@ -898,6 +1004,7 @@ void Dmn_DMesgNetDiscovery::sessionLost(
 
 void Dmn_DMesgNetDiscovery::retry(std::chrono::steady_clock::time_point now) {
   std::vector<std::pair<Key, Impl::Retry>> due;
+  std::vector<Status> readyNotes;
   {
     std::lock_guard lock(m_impl->m_mutex);
     if (!m_impl->m_started) {
@@ -913,6 +1020,24 @@ void Dmn_DMesgNetDiscovery::retry(std::chrono::steady_clock::time_point now) {
         ++iterator;
       }
     }
+
+    for (auto &[key, peer] : m_impl->m_peers) {
+      const auto generation{m_impl->m_generations.find(key)};
+      if (generation == m_impl->m_generations.end() ||
+          generation->second.m_id != peer.m_generation ||
+          peer.m_ready_emitted || peer.m_session == nullptr ||
+          !peer.m_session->ready()) {
+        continue;
+      }
+
+      peer.m_ready_emitted = true;
+      readyNotes.push_back(
+          m_impl->setLocked(StatusKind::Ready, {}, peer.m_generation));
+    }
+  }
+
+  for (const auto &note : readyNotes) {
+    m_impl->notify(note);
   }
 
   for (auto &[key, retryState] : due) {
@@ -934,16 +1059,17 @@ void Dmn_DMesgNetDiscovery::retry(std::chrono::steady_clock::time_point now) {
           abandonedSession = std::move(*result);
         }
       } else if (!result) {
-        if (result.error().transient &&
+        if (retriableFailure(result.error()) &&
             retryState.m_attempts < m_impl->m_policy.max_retries) {
           m_impl->scheduleRetryLocked(
               key, retryState.m_endpoint, retryState.m_fingerprint,
               retryState.m_generation, retryState.m_attempts + 1, now);
           notification = m_impl->setLocked(StatusKind::RetryScheduled,
-                                           result.error().detail);
+                                           failureDetail(result.error()));
         } else {
-          notification = m_impl->setLocked(StatusKind::RetryExhausted,
-                                           result.error().detail);
+          notification =
+              m_impl->setLocked(terminalFailureKind(result.error(), true),
+                                failureDetail(result.error()));
         }
       } else if (m_impl->m_peers.contains(key)) {
         abandonedSession = std::move(*result);
@@ -953,13 +1079,15 @@ void Dmn_DMesgNetDiscovery::retry(std::chrono::steady_clock::time_point now) {
         notification =
             m_impl->setLocked(StatusKind::Capacity, "peer capacity reached");
       } else {
-        const auto kind = !(*result)->ready() ? StatusKind::Admitted
+        const auto readyNow{(*result)->ready()};
+        const auto kind = !readyNow ? StatusKind::Admitted
                           : (*result)->authenticated()
                               ? StatusKind::Ready
                               : StatusKind::ConnectedUnverified;
         m_impl->m_peers.emplace(
             key, Impl::Peer{std::move(*result), retryState.m_endpoint,
-                            retryState.m_fingerprint, retryState.m_generation});
+                            retryState.m_fingerprint, retryState.m_generation,
+                            readyNow});
         notification = m_impl->setLocked(kind, {}, retryState.m_generation);
       }
     }

@@ -2,10 +2,17 @@
 
 # Installable CMake Package Specification
 
-Status: implementation specification for work item 1 in
-[`feature-opportunities.md`](../feature-opportunities.md). This document
-defines the package contract and a test-first implementation/validation
-sequence. It describes intended behavior, not behavior already present.
+Status: implemented. This document was the implementation specification for
+work item 1 in [`feature-opportunities.md`](../feature-opportunities.md) and
+now records the package contract as shipped. The install/export rules are
+active in [`src/CMakeLists.txt`](../../src/CMakeLists.txt)
+(`install(TARGETS ... EXPORT DmnTargets)`, `install(EXPORT DmnTargets)`,
+`DmnConfig.cmake`/`DmnConfigVersion.cmake` generation from
+[`cmake/DmnConfig.cmake.in`](../../cmake/DmnConfig.cmake.in)), and the
+independent consumer fixture lives under `test/cmake-package/`. The
+test-first sequence in this document is retained as the historical
+implementation/validation record; the "initially failing" steps describe the
+TDD starting point, not the current state.
 
 ## 1. Objective
 
