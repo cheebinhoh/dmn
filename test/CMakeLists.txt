@@ -228,14 +228,21 @@ if (ENABLE_DMN_DMESGNET)
                         dmn-test-dmesgnet-7
                         dmn-test-dmesgnet-8
                         dmn-test-dmesgnet-9
+                        dmn-test-dmesgnet-election
+                        dmn-test-dmesgnet-membership
                         dmn-test-dmesgnet-phase2
+                        dmn-test-dmesgnet-replay
                         dmn-test-dmesgnet-shutdown
+                        dmn-test-dmesgnet-validation
                         dmn-test-kafka-config
   )
 
   if (ENABLE_DMN_DISCOVERY)
     ADD_TEST_EXECUTABLE(dmn dmn-test-dmesgnet-discovery)
     set_tests_properties(dmn-test-dmesgnet-discovery
+                         PROPERTIES LABELS "dmn;dmn-discovery;dmn-dmesgnet")
+    ADD_TEST_EXECUTABLE(dmn dmn-test-dmesgnet-discovery-auth)
+    set_tests_properties(dmn-test-dmesgnet-discovery-auth
                          PROPERTIES LABELS "dmn;dmn-discovery;dmn-dmesgnet")
   endif()
 endif()
@@ -891,8 +898,12 @@ if (ENABLE_VALGRIND)
            dmn-test-dmesgnet-4
            dmn-test-dmesgnet-5
            dmn-test-dmesgnet-6
+           dmn-test-dmesgnet-election
+           dmn-test-dmesgnet-membership
            dmn-test-dmesgnet-phase2
+           dmn-test-dmesgnet-replay
            dmn-test-dmesgnet-shutdown
+           dmn-test-dmesgnet-validation
            dmn-test-kafka-config
     )
   endif()

@@ -2,7 +2,7 @@
 
 # Feature Spec: DMesgNet Hardening and Conflict-Resolution Refactor
 
-**Status: Proposed; not implemented. Revision 3** (revisions 1–2 were
+**Status: Implemented. Revision 3** (revisions 1–2 were
 reviewed against the codebase and reworked; see section 10).
 
 This specification defines the hardening work for `Dmn_DMesgNet` identified

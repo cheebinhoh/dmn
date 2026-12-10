@@ -1,7 +1,5 @@
 <!-- Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved. -->
 
-- Harden Dmn_DMesgNet and refactor conflict detection/resolution between nodes
-  (see docs/specs/dmn-dmesgnet-hardening-spec.md)
 - Complete discovery Phase 9.2: node authentication and cross-process
   qualification (see docs/specs/dmn-discovery-phase-9-2-spec.md)
 - Add integrate the Dmn_DMesgNet to an application framework (Dmn) for reuse
@@ -9,6 +7,9 @@
 - Quorum algorithm?
 
 Done:
+
+- ~~Harden Dmn_DMesgNet and refactor conflict detection/resolution between nodes~~
+  (docs/specs/dmn-dmesgnet-hardening-spec.md; H1-H5)
 
 - ~~Add IPC stuff via wrapper Dmn_Io and allow integration into Dmn_DMesgNet~~
   (D-Bus byte-signal endpoints and DMesgNet I/O injection; Kafka transport)

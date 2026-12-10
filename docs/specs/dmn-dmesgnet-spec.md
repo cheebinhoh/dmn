@@ -191,8 +191,10 @@ With both I/O endpoints configured, the transitions are:
 - **Ready, current master reports non-`Ready`:** returns to
   `MasterPending`, clears the master identifier and `m_ready`.
 - **Ready, observes conflicting `Ready` master claim:** adopts the sender's
-  claimed master if that sender's initialization timestamp is earlier than
-  the local node's.
+  claimed master if that sender is more senior. Seniority is the ordered pair
+  `(initializedTimestamp, identifier)`: an earlier timestamp wins, and equal
+  timestamps use the lexicographically smaller identifier. The comparison is
+  sender versus local and is not a quorum election.
 - **Shutdown/destruction:** stops input/timer processing and handlers, then
   directly attempts a final `Destroyed` sys write if output is available.
 
@@ -207,16 +209,26 @@ On receipt of a non-destroyed sys record, the receiver inserts or updates that
 record in its own `nodeList`; a `Destroyed` record removes a matching entry.
 It does not merge the remote message's advertised `nodeList`. The list is
 therefore a set of directly observed non-destroyed peers, represented by
-caller-provided identifiers. The current code does not remove a peer merely
-because its heartbeat stops arriving. The five-cycle master-sync rule only
-tracks the currently followed master and does not perform general node-list
-failure detection.
+caller-provided identifiers. Each node advertises one unordered nonzero
+incarnation drawn at construction. A bounded seen-ledger makes join and rejoin
+replay idempotent for retained pairs. A `Destroyed` message removes the
+current record but keeps the latest incarnation, so the next same-pair
+heartbeat recreates the record without replay and may observe stale topic
+state until the next publisher update. A delayed pair older than the ledger
+window can still replace a current record; that gap is best-effort.
+
+With the default options, a peer that is not refreshed for 10 delivered
+heartbeat ticks is suspected and is removed after 15. Either option set to 0
+disables that liveness tracking. Expiry and removal update only the local
+membership view. They are not authority revocation, election input, or proof
+that the peer failed. The five-cycle master-sync rule only tracks the
+currently followed master.
 
 Master reconciliation is cooperative and local:
 
 - a pending node adopts a received `Ready` node's claimed master;
-- a node follows a claim from a sender with an earlier initialization
-  timestamp when it sees a conflicting master claim; and
+- a node follows a claim from a more senior sender when it sees a
+  conflicting master claim; and
 - nodes can self-declare after waiting, or return to pending after missing
   the followed master's synchronization messages.
 
@@ -296,9 +308,12 @@ successful local write or from a DMesgNet `Ready` state.
 
 ## 6. Checked-in test evidence
 
-Tests `dmn-test-dmesgnet-1` through `-6` are in the default CMake test list.
-Tests `-7` through `-9` are present but commented out in
-`test/CMakeLists.txt`; they are not routine CI evidence.
+Tests `dmn-test-dmesgnet-1` through `-9` are in the default CMake test list.
+Assertions in `-2` through `-9` run inside gtest `TEST()` bodies. `-2`, `-4`,
+`-5`, `-6`, and `-9` still use annotated `sleep_for` margins because those
+scenarios follow the real heartbeat timer. Focused tests cover validation,
+election seniority, membership incarnation and liveness, join replay, and
+shutdown.
 
 - **`-1`:** single-node startup state emission, self-`Ready`, and final
   `Destroyed`. **Limit:** uses the real timer; no peer behavior.
@@ -317,17 +332,13 @@ Tests `-7` through `-9` are present but commented out in
   application delivery, and explicit departure. **Limit:** scripted pipe
   forwarding and sleeps; playback is not history recovery.
 
-The remaining checked-in sources are disabled and must not be counted as
-passing evidence:
-
 - `-7` expects a local handler not to receive its own write. It does not test
   network echo suppression: output targets port 5000 while input binds port
   5001, and local self-delivery is already suppressed by `Dmn_DMesg`.
-- `-8` attempts playback to a later socket-connected node. The first node has
-  both input and output sockets, but the test is disabled and timing-driven;
-  it does not establish deterministic delivery or replay.
-- `-9` attempts one-way pipe-backed delivery but remains disabled and does not
-  establish delivery under the current code.
+- `-8` checks that a later handler receives the prior topic value from the
+  local DMesg cache. It does not establish multi-node replay.
+- `-9` checks one-way pipe-backed delivery. It does not establish delivery
+  under loss, reorder, or partition.
 
 Most of these tests are timing-driven integration examples. The `-1` lifecycle
 test now waits on output events rather than fixed sleeps; the `phase2` test
@@ -356,8 +367,11 @@ security-reviewed.
   timestamp and adopts its claimed master; there is no ballot, term, or quorum.
   **Improve:** specify this only as best-effort discovery. Stronger authority
   requires a separate, reviewed protocol with epochs and quorum evidence.
-- **Gap:** A peer is removed only on explicit `Destroyed`; silent failure leaves
-  stale entries. **Improve:** add monotonic heartbeat expiry for membership
+- **Implemented, local view only:** a peer that is not refreshed for the
+  configured number of delivered heartbeat ticks is suspected and then removed.
+  Setting either bound to 0 restores removal only on explicit `Destroyed`.
+  This is not proof of failure and is not election input. **Remaining gap:**
+  expiry does not revoke authority or converge other nodes' views.
   display/routing, and state clearly that suspicion is not authority revocation.
 - **Gap:** Wall-clock timestamps can move backward or tie and are used as
   seniority metadata. **Improve:** use stable IDs for deterministic tie-breaks,

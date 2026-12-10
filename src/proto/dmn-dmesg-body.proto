@@ -35,6 +35,7 @@ message DMesgSysNodePb
   string                    identifier           = 3;
   DMesgStatePb              state                = 4;
   string                    masterIdentifier     = 5;
+  uint64                    incarnation          = 6;
 }
 
 message DMesgSysPb

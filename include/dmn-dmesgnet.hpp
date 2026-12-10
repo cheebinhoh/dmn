@@ -32,8 +32,12 @@
  * - Election/reconciliation rules (summary):
  *   - A node in MasterPending self-elects after the configured number of
  *     heartbeat timer ticks.
- *   - A Ready node may follow a remote master claim from a node with an
- *     earlier initialization timestamp.
+ *   - A Ready node may follow a remote master claim from a sender with
+ *     greater seniority. Seniority is the ordered pair
+ *     (initializedTimestamp, identifier): an earlier timestamp wins, and
+ *     equal timestamps are broken by the lexicographically smaller
+ *     identifier. Initialization timestamps are best-effort seniority
+ *     metadata and are not used for local timeouts.
  *   - A node returns to MasterPending after enough heartbeat ticks without
  *     synchronization from its remote master.
  *
@@ -50,8 +54,31 @@
  *
  * Implementation notes:
  * - Heartbeats are periodic (see DMN_DMESGNET_HEARTBEAT_IN_NS).
- * - Remote nodes are removed from the known-node list on a Destroyed message;
- *   absent heartbeats alone do not currently remove them.
+ * - A successful local write means only that the output handler accepted the
+ *   payload. It is not evidence that a remote peer received or applied it.
+ * - Remote nodes are removed from the known-node list on a Destroyed message.
+ *   With liveness enabled, a peer that is not refreshed for the configured
+ *   number of delivered heartbeat ticks is suspected and then removed.
+ *   Suspicion and removal update only this node's local view. They are not
+ *   authority revocation, election input, or proof that the peer failed.
+ * - Each node draws one nonzero incarnation at construction and advertises it
+ *   in sys messages. Incarnations are unordered identifiers, not ages. A
+ *   bounded seen-ledger remembers recent (identifier, incarnation) pairs.
+ *   The latest accepted incarnation is retained after removal so a delayed
+ *   superseded boot cannot recreate an old record. A Destroyed message
+ *   removes the current record; the next heartbeat with the same pair
+ *   recreates it without replay. That rejoining view may hold stale topic
+ *   state until the next publisher update. A delayed pair older than the
+ *   ledger window can still replace a current record; that gap is
+ *   best-effort. Peers that omit the field are incarnation zero and are
+ *   tracked, but a restart of such a peer is not detectable until Destroyed
+ *   or expiry.
+ * - Only the current master broadcasts cached topic values when a peer joins
+ *   or rejoins. A join observed before mastership stays pending and is covered
+ *   by one replay pass when this node becomes master. That pass first publishes
+ *   values accepted before Ready, then replays the cache. Replayed messages
+ *   carry force and playback. Followers do not replay only because they saw a
+ *   join.
  * - Reconciliation maintains a local view of master and membership; peers
  *   can have different views.
  */
@@ -65,6 +92,7 @@
 #include "dmn-io.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -76,6 +104,7 @@
 #include <string_view>
 #include <sys/time.h>
 #include <unordered_map>
+#include <utility>
 
 namespace dmn {
 
@@ -138,11 +167,24 @@ public:
     /// contract.
     std::function<std::unique_ptr<Heartbeat>(std::function<void()>)>
         m_heartbeat_factory{};
+    /// Default delivered ticks before a silent peer is suspected.
+    static constexpr std::size_t kDefaultMembershipExpiryTicks{10};
+    /// Default delivered ticks before a silent peer is removed.
+    static constexpr std::size_t kDefaultMembershipRemovalTicks{15};
+    /// Delivered heartbeat ticks before a silent peer is suspected. Zero
+    /// disables liveness tracking. Nonzero expiry must be strictly less than
+    /// removal; invalid combinations are clamped to the defaults.
+    std::size_t m_membership_expiry_ticks{kDefaultMembershipExpiryTicks};
+    /// Delivered heartbeat ticks before a silent peer is removed. Zero
+    /// disables liveness tracking. Removal is a local view change only.
+    std::size_t m_membership_removal_ticks{kDefaultMembershipRemovalTicks};
   };
 
   /**
    * @brief Local observations; counters do not imply remote delivery.
    *
+   * A successful local write means only that the output handler accepted the
+   * payload. It does not mean a remote peer received or applied it.
    * Fields are sampled independently and may reflect concurrent updates.
    */
   struct Status {
@@ -157,6 +199,16 @@ public:
                                        ///< an output became unavailable.
     std::uint64_t m_pending_discarded{}; ///< Pending messages lost on shutdown.
     std::uint64_t m_shutdown_failures{}; ///< Errors during shutdown.
+    /// Rejections by parse, frame-size, and envelope checks.
+    std::uint64_t m_invalid_envelopes{};
+    /// Accepted incarnation replacements for a peer that still had a record.
+    std::uint64_t m_incarnation_changes{};
+    /// Times a silent peer became suspected. Not a current gauge or a failure.
+    std::uint64_t m_peers_suspected{};
+    /// Times a silent peer was removed from the local membership view.
+    std::uint64_t m_peers_expired{};
+    /// Replay passes triggered for joins or rejoins. Not remote receipt.
+    std::uint64_t m_replays_sent{};
     bool m_ready{}; ///< Local readiness, not a remote acknowledgement.
     bool m_shutdown_started{};  ///< Shutdown has been requested.
     bool m_shutdown_complete{}; ///< Network workers and handlers have stopped.
@@ -338,6 +390,116 @@ private:
   [[nodiscard]] auto hasOutputHandler() const -> bool;
 
   /**
+   * @brief Count a rejected inbound envelope and rate-limit its log line.
+   *
+   * Always increments the aggregate rejection counter. Logging uses
+   * dmn-debug.hpp and emits at most one line per peer identifier per
+   * heartbeat interval. An empty identifier is logged without one. Call only
+   * from the input worker.
+   *
+   * @param peerId Sender identifier, or empty when the frame has none.
+   * @param reason Short rejection reason; it must not contain secrets.
+   */
+  void recordInvalidEnvelope(std::string_view peerId, std::string_view reason);
+
+  /**
+   * @brief Local membership transition for one remote sys node.
+   */
+  enum class MembershipDecision {
+    kJoin,      ///< No retained incarnation for this identifier.
+    kRejoin,    ///< Current record replaced by an unseen pair.
+    kHeartbeat, ///< Same pair as the current record.
+    kRecreate,  ///< Same retained pair after the record was removed.
+    kIgnore,    ///< Superseded pair; no membership or election change.
+    kDestroyed  ///< Remove the current record regardless of incarnation.
+  };
+
+  /**
+   * @brief Current membership record for one remote peer.
+   */
+  struct MembershipRecord {
+    std::uint64_t m_incarnation{}; ///< Latest accepted incarnation.
+    std::size_t m_silent_ticks{};  ///< Delivered ticks since last refresh.
+    bool m_suspected{};            ///< Silence reached the expiry threshold.
+  };
+
+  /**
+   * @brief Classify a remote sys node against the local membership view.
+   *
+   * Incarnations are unordered. A pair already in the seen-ledger is not a
+   * new boot. Call only from the DMesgNet async context.
+   *
+   * @param other Remote sys node to classify.
+   * @return The membership transition for this message.
+   */
+  [[nodiscard]] auto classifyMembership(const dmn::DMesgSysNodePb &other) const
+      -> MembershipDecision;
+
+  /**
+   * @brief Apply an accepted membership transition to the local view.
+   *
+   * Ignored messages are not committed. Destroyed removes the current record
+   * but retains the latest incarnation and seen-ledger pair. Call only from
+   * the DMesgNet async context.
+   *
+   * @param other Remote sys node.
+   * @param decision Classification from classifyMembership().
+   */
+  void commitMembership(const dmn::DMesgSysNodePb &other,
+                        MembershipDecision decision);
+
+  /**
+   * @brief Remove one peer from the current membership record and nodelist.
+   *
+   * The retained latest incarnation and seen-ledger entry are left in place.
+   *
+   * @param identifier Peer identifier to remove.
+   */
+  void eraseMembership(std::string_view identifier);
+
+  /**
+   * @brief Insert or replace one nodelist entry from a remote sys node.
+   *
+   * @param other Remote sys node to store.
+   */
+  void upsertNodelist(const dmn::DMesgSysNodePb &other);
+
+  /**
+   * @brief Advance silence counters for one delivered heartbeat tick.
+   *
+   * No-op when either liveness option is zero. Suspicion and removal change
+   * only the local view.
+   */
+  void advanceMembershipLiveness();
+
+  /**
+   * @brief Count and, when master, broadcast one join replay pass.
+   *
+   * An absent output handler or empty cache sends nothing and is not an
+   * output failure. Call only from the DMesgNet async context.
+   */
+  void noteReplayPass();
+
+  /**
+   * @brief Report whether a pair is still inside the seen-ledger window.
+   *
+   * @param identifier Peer identifier.
+   * @param incarnation Incarnation token, including the legacy zero value.
+   * @return True if the pair has not been evicted.
+   */
+  [[nodiscard]] auto hasSeenPair(std::string_view identifier,
+                                 std::uint64_t incarnation) const -> bool;
+
+  /**
+   * @brief Append a newly accepted pair, evicting the oldest at capacity.
+   *
+   * @param identifier Peer identifier.
+   * @param incarnation Newly accepted incarnation token.
+   */
+  void rememberSeenPair(const std::string &identifier,
+                        std::uint64_t incarnation);
+
+  /**
    * Constructor-initialized members.
    */
   std::string m_name{}; ///< Instance name.
@@ -390,13 +552,25 @@ private:
   std::atomic<std::uint64_t> m_output_dropped{};
   std::atomic<std::uint64_t> m_pending_discarded{};
   std::atomic<std::uint64_t> m_shutdown_failures{};
+  std::atomic<std::uint64_t> m_invalid_envelopes{};
+  std::atomic<std::uint64_t> m_incarnation_changes{};
+  std::atomic<std::uint64_t> m_peers_suspected{};
+  std::atomic<std::uint64_t> m_peers_expired{};
+  std::atomic<std::uint64_t> m_replays_sent{};
+  /// Last rejection log time per peer identifier; empty key means no peer id.
+  std::unordered_map<std::string, std::chrono::steady_clock::time_point>
+      m_invalid_log_at{};
 
   std::atomic_flag m_ready{}; ///< Set once master election has completed and
                               ///< this node is ready.
 
   bool m_is_master{}; ///< True when this node is the elected master.
-  long long m_number_of_neighbor{}; ///< Number of known neighbor nodes
-                                    ///< (excluding self).
+  /// Joins observed before this node is master, covered by one later pass.
+  bool m_replay_pending{};
+  static constexpr std::size_t s_seenLedgerCapacity{64};
+  std::unordered_map<std::string, MembershipRecord> m_membership{};
+  std::unordered_map<std::string, std::uint64_t> m_latest_incarnation{};
+  std::deque<std::pair<std::string, std::uint64_t>> m_seen_ledger{};
 
   std::atomic<bool> m_shutdown{}; ///< True once shutdown has been requested.
   std::atomic<bool> m_shutdown_complete{};
