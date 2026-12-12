@@ -67,7 +67,10 @@ int main(int argc, char *argv[]) {
     std::map<std::string, std::string> node_list{};
     std::map<std::string, std::string> master_list{};
     int n{};
-    while (n < 10000) {
+    bool converged{false};
+    const auto deadline{std::chrono::steady_clock::now() +
+                        std::chrono::seconds(120)};
+    while (n < 10000 && std::chrono::steady_clock::now() < deadline) {
       auto data_read{consumer_other.read()};
       if (data_read) {
         dmesgpb_read.ParseFromString(*data_read);
@@ -102,6 +105,7 @@ int main(int argc, char *argv[]) {
 
           if (ok) {
             std::cout << "all checked\n";
+            converged = true;
 
             break;
           }
@@ -111,7 +115,22 @@ int main(int argc, char *argv[]) {
       n++;
     }
 
-    EXPECT_TRUE(n < 10000);
+    if (!converged) {
+      std::cerr << "DMesgNet convergence did not complete in time; "
+                   "discovered nodes:";
+      for (const auto &[self, neighbor] : node_list) {
+        std::cerr << " " << self << "->" << neighbor;
+      }
+
+      std::cerr << "; masters:";
+      for (const auto &[self, master] : master_list) {
+        std::cerr << " " << self << "=" << master;
+      }
+
+      std::cerr << "\n";
+    }
+
+    EXPECT_TRUE(converged);
 
     std::vector<std::string> topics{"counter sync 1", "counter sync 2"};
     const std::string subscribed_topic{"counter sync 1"};

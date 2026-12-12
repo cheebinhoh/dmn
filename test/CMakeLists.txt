@@ -668,6 +668,17 @@ if (BUILD_KAFKA_TEST AND ENABLE_DMN_DMESGNET)
                         dmn-test-kafka
                         dmn-test-kafka-protobuf
   )
+  # Bound broker-dependent tests so a convergence stall fails fast instead of
+  # hanging the runner; Valgrind variants get TIMEOUT 600 from
+  # ADD_TEST_VALGRIND.
+  set_tests_properties(dmn-test-dmesgnet-with-kafka-1
+                       dmn-test-dmesgnet-with-kafka-2
+                       dmn-test-dmesgnet-with-kafka-3
+                       dmn-test-dmesgnet-with-kafka-4
+                       dmn-test-dmesgnet-with-kafka-5
+                       dmn-test-kafka
+                       dmn-test-kafka-protobuf
+                       PROPERTIES TIMEOUT 180)
   if (ENABLE_DMN_DISCOVERY AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(dmn-test-kafka-discovery dmn-test-kafka-discovery.cpp)
     target_link_libraries(dmn-test-kafka-discovery PRIVATE
