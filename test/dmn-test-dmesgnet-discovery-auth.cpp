@@ -260,7 +260,7 @@ TEST(DmnDiscoveryAuthSeam, ReadinessIsGenerationSafe) {
       readyCount);
 
   auto replaced{candidate()};
-  replaced.txt.push_back({'x'});
+  replaced.txt.push_back({'r', 'e', 'p', 'l', 'a', 'c', 'e', 'd', '=', '1'});
   coordinator.handle(added(std::move(replaced)), now);
   EXPECT_EQ(closed, 1);
   EXPECT_EQ(coordinator.status().kind, Coordinator::StatusKind::Admitted);
