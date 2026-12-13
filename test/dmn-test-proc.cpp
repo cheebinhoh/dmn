@@ -2,7 +2,7 @@
  * Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved.
  *
  * @file dmn-test-proc.cpp
- * @brief Unit tests for Dmn_Proc exception reporting and cancellation.
+ * @brief Unit tests for Dmn_Proc lifecycle, signals, and exceptions.
  */
 
 #include <gtest/gtest.h>
@@ -11,8 +11,10 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <csignal>
 #include <future>
 #include <mutex>
+#include <pthread.h>
 #include <stdexcept>
 #include <thread>
 
@@ -166,6 +168,79 @@ TEST(DmnProc, ExposesWorkerThreadIdAfterTaskCompletes) {
   finishPromise.set_value();
   EXPECT_TRUE(proc.wait());
   EXPECT_EQ(proc.getThreadId(), workerId);
+}
+
+TEST(DmnProc, ZeroSignalProbesWorkerWithoutQueuing) {
+  using namespace std::chrono_literals;
+
+  dmn::Dmn_Proc idle{"idle-probe"};
+  EXPECT_FALSE(idle.sendSignal(0));
+  EXPECT_FALSE(idle.sendSignal(SIGUSR2));
+
+  std::promise<void> started;
+  auto startedFuture{started.get_future()};
+  std::promise<void> observeProbe;
+  auto observeProbeFuture{observeProbe.get_future()};
+  std::promise<bool> pendingAfterProbe;
+  auto pendingAfterProbeFuture{pendingAfterProbe.get_future()};
+  std::promise<void> observeSend;
+  auto observeSendFuture{observeSend.get_future()};
+  std::promise<int> received;
+  auto receivedFuture{received.get_future()};
+
+  dmn::Dmn_Proc proc{"probe", [&] {
+                       sigset_t blocked{};
+                       sigemptyset(&blocked);
+                       sigaddset(&blocked, SIGUSR2);
+                       pthread_sigmask(SIG_BLOCK, &blocked, nullptr);
+                       started.set_value();
+
+                       observeProbeFuture.wait();
+                       sigset_t pending{};
+                       sigpending(&pending);
+                       pendingAfterProbe.set_value(
+                           sigismember(&pending, SIGUSR2) == 1);
+
+                       observeSendFuture.wait();
+                       int signo{};
+                       sigwait(&blocked, &signo);
+                       received.set_value(signo);
+                     }};
+
+  ASSERT_TRUE(proc.exec());
+  ASSERT_EQ(startedFuture.wait_for(2s), std::future_status::ready);
+
+  EXPECT_TRUE(proc.sendSignal(0));
+  observeProbe.set_value();
+  EXPECT_FALSE(pendingAfterProbeFuture.get());
+
+  ASSERT_TRUE(proc.sendSignal(SIGUSR2));
+  observeSend.set_value();
+  ASSERT_EQ(receivedFuture.wait_for(2s), std::future_status::ready);
+  EXPECT_EQ(receivedFuture.get(), SIGUSR2);
+
+  EXPECT_TRUE(proc.wait());
+  EXPECT_FALSE(proc.sendSignal(0));
+  EXPECT_FALSE(proc.sendSignal(SIGUSR2));
+}
+
+TEST(DmnProc, ZeroSignalRemainsTrueUntilJoin) {
+  using namespace std::chrono_literals;
+
+  std::promise<void> finished;
+  auto finishedFuture{finished.get_future()};
+  dmn::Dmn_Proc proc{"returned-probe", [&] { finished.set_value(); }};
+
+  ASSERT_TRUE(proc.exec());
+  ASSERT_EQ(finishedFuture.wait_for(2s), std::future_status::ready);
+  EXPECT_TRUE(proc.sendSignal(0));
+  EXPECT_TRUE(proc.wait());
+  EXPECT_FALSE(proc.sendSignal(0));
+}
+
+TEST(DmnProc, NegativeSignalIsRejected) {
+  dmn::Dmn_Proc proc{"negative-signal", [] {}};
+  EXPECT_DEBUG_DEATH((void)proc.sendSignal(-1), "");
 }
 
 TEST(DmnProc, DefaultPolicyPreservesTerminateBehavior) {

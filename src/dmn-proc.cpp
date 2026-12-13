@@ -186,8 +186,15 @@ auto Dmn_Proc::wait() -> bool {
 }
 
 auto Dmn_Proc::sendSignal(int signo) -> bool {
-  if (signo <= 0 || getState() != State::kRunning) {
+  assert(signo >= 0);
+
+  if (signo < 0 || getState() != State::kRunning) {
     return false;
+  }
+
+  // Zero is the POSIX liveness probe and does not queue a signal.
+  if (signo == 0) {
+    return pthread_kill(m_th, 0) == 0;
   }
 
   return pthread_kill(m_th, signo) == 0;
