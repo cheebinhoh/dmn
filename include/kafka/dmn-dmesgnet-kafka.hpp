@@ -63,6 +63,24 @@ public:
   Dmn_DMesgNet_Kafka(std::string_view name, Dmn_Kafka::ConfigType configs);
 
   /**
+   * @brief Construct a @c Dmn_DMesgNet_Kafka using an explicit cluster topic.
+   *
+   * Behaves like the two-argument constructor, except that @p topic is used
+   * as the Kafka topic (and message key) instead of @c "Dmn_dmesgnet". Tests
+   * and isolated deployments can pass a unique topic so that messages from
+   * other runs sharing the same broker are never consumed; stale sys
+   * messages carry earlier initialized timestamps and would otherwise win
+   * the master-election seniority comparison against live nodes.
+   *
+   * @param name    Identifier used for both the @c Dmn_DMesgNet instance and
+   * the Kafka consumer group ID.
+   * @param configs Kafka configuration entries (same reserved keys as above).
+   * @param topic   Kafka topic used for all cluster traffic.
+   */
+  Dmn_DMesgNet_Kafka(std::string_view name, Dmn_Kafka::ConfigType configs,
+                     std::string_view topic);
+
+  /**
    * @brief Destroy the @c Dmn_DMesgNet_Kafka and release all resources.
    */
   virtual ~Dmn_DMesgNet_Kafka() noexcept;

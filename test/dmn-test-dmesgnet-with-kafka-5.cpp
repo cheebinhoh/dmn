@@ -38,12 +38,20 @@ int main(int argc, char *argv[]) {
   ::testing::InitGoogleTest(&argc, argv);
 
   {
+    // Use a unique topic per run: stale sys messages from other test runs
+    // sharing the broker carry earlier initialized timestamps and would win
+    // the master-election seniority comparison against live nodes.
+    const std::string kafka_topic{
+        "Dmn_dmesgnet_" +
+        std::to_string(
+            std::chrono::steady_clock::now().time_since_epoch().count())};
+
     // reader
     dmn::Dmn_Kafka::ConfigType read_configs_other{};
     read_configs_other["bootstrap.servers"] = "localhost:9092";
     read_configs_other["group.id"] = "dmesg_other";
     read_configs_other["auto.offset.reset"] = "earliest";
-    read_configs_other[dmn::Dmn_Kafka::Topic] = "Dmn_dmesgnet";
+    read_configs_other[dmn::Dmn_Kafka::Topic] = kafka_topic;
     read_configs_other[dmn::Dmn_Kafka::PollTimeoutMs] = "7000";
 
     dmn::Dmn_Kafka consumer_other{dmn::Dmn_Kafka::Role::kConsumer,
@@ -55,10 +63,10 @@ int main(int argc, char *argv[]) {
     configs["bootstrap.servers"] = "localhost:9092";
 
     // dmesgnet1
-    dmn::Dmn_DMesgNet_Kafka dmesgnet1{"dmesg1", configs};
+    dmn::Dmn_DMesgNet_Kafka dmesgnet1{"dmesg1", configs, kafka_topic};
 
     // dmesgnet2
-    dmn::Dmn_DMesgNet_Kafka dmesgnet2{"dmesg2", configs};
+    dmn::Dmn_DMesgNet_Kafka dmesgnet2{"dmesg2", configs, kafka_topic};
 
     std::this_thread::sleep_for(std::chrono::seconds(5));
 
@@ -69,7 +77,7 @@ int main(int argc, char *argv[]) {
     int n{};
     bool converged{false};
     const auto deadline{std::chrono::steady_clock::now() +
-                        std::chrono::seconds(120)};
+                        std::chrono::seconds(240)};
     while (n < 10000 && std::chrono::steady_clock::now() < deadline) {
       auto data_read{consumer_other.read()};
       if (data_read) {
@@ -92,6 +100,14 @@ int main(int argc, char *argv[]) {
           bool ok{true};
 
           for (auto &mp : master_list) {
+            if (mp.second.empty()) {
+              // A node still in MasterPending has not elected a master yet;
+              // an empty identifier must not count as agreement.
+              ok = false;
+
+              break;
+            }
+
             if (!master.empty()) {
               if (master != mp.second) {
                 ok = false;

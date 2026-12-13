@@ -6,8 +6,8 @@
  *
  * Constructs a Dmn_Kafka consumer and producer from the supplied
  * configuration and uses them as the input/output handlers of a
- * Dmn_DMesgNet instance. All DMesgNet cluster traffic is routed
- * through the fixed Kafka topic "Dmn_dmesgnet".
+ * Dmn_DMesgNet instance. DMesgNet cluster traffic is routed through
+ * the Kafka topic given to the constructor ("Dmn_dmesgnet" by default).
  */
 
 #include "kafka/dmn-dmesgnet-kafka.hpp"
@@ -23,11 +23,16 @@ namespace dmn {
 
 Dmn_DMesgNet_Kafka::Dmn_DMesgNet_Kafka(std::string_view name,
                                        Dmn_Kafka::ConfigType configs)
+    : Dmn_DMesgNet_Kafka(name, std::move(configs), "Dmn_dmesgnet") {}
+
+Dmn_DMesgNet_Kafka::Dmn_DMesgNet_Kafka(std::string_view name,
+                                       Dmn_Kafka::ConfigType configs,
+                                       std::string_view topic)
     : m_name{name} {
   // input handle for DMesgNet
   dmn::Dmn_Kafka::ConfigType input_configs{configs};
   input_configs["group.id"] = name;
-  input_configs[dmn::Dmn_Kafka::Topic] = "Dmn_dmesgnet";
+  input_configs[dmn::Dmn_Kafka::Topic] = std::string{topic};
   input_configs["auto.offset.reset"] = "earliest";
   input_configs[dmn::Dmn_Kafka::PollTimeoutMs] = "500";
 
@@ -37,8 +42,8 @@ Dmn_DMesgNet_Kafka::Dmn_DMesgNet_Kafka(std::string_view name,
   // output handle for DMesgNet
   dmn::Dmn_Kafka::ConfigType output_configs{configs};
   output_configs["acks"] = "all";
-  output_configs[dmn::Dmn_Kafka::Topic] = "Dmn_dmesgnet";
-  output_configs[dmn::Dmn_Kafka::Key] = "Dmn_dmesgnet";
+  output_configs[dmn::Dmn_Kafka::Topic] = std::string{topic};
+  output_configs[dmn::Dmn_Kafka::Key] = std::string{topic};
 
   std::shared_ptr<dmn::Dmn_Kafka> output{std::make_unique<dmn::Dmn_Kafka>(
       dmn::Dmn_Kafka::Role::kProducer, output_configs)};

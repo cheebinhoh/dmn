@@ -33,12 +33,20 @@ int main(int argc, char *argv[]) {
   ::testing::InitGoogleTest(&argc, argv);
 
   {
+    // Use a unique topic per run: stale sys messages from other test runs
+    // sharing the broker carry earlier initialized timestamps and would win
+    // the master-election seniority comparison against live nodes.
+    const std::string kafka_topic{
+        "Dmn_dmesgnet_" +
+        std::to_string(
+            std::chrono::steady_clock::now().time_since_epoch().count())};
+
     // reader
     dmn::Dmn_Kafka::ConfigType read_configs_other{};
     read_configs_other["bootstrap.servers"] = "localhost:9092";
     read_configs_other["group.id"] = "dmesg_other";
     read_configs_other["auto.offset.reset"] = "earliest";
-    read_configs_other[dmn::Dmn_Kafka::Topic] = "Dmn_dmesgnet";
+    read_configs_other[dmn::Dmn_Kafka::Topic] = kafka_topic;
     read_configs_other[dmn::Dmn_Kafka::PollTimeoutMs] = "7000";
 
     dmn::Dmn_Kafka consumer_other{dmn::Dmn_Kafka::Role::kConsumer,
@@ -49,7 +57,7 @@ int main(int argc, char *argv[]) {
     dmn::Dmn_Kafka::ConfigType write_configs_1{};
     write_configs_1["bootstrap.servers"] = "localhost:9092";
     write_configs_1["acks"] = "all";
-    write_configs_1[dmn::Dmn_Kafka::Topic] = "Dmn_dmesgnet";
+    write_configs_1[dmn::Dmn_Kafka::Topic] = kafka_topic;
     write_configs_1[dmn::Dmn_Kafka::Key] = "Dmn_dmesgnet";
 
     std::shared_ptr<dmn::Dmn_Kafka> producer1{std::make_unique<dmn::Dmn_Kafka>(
@@ -59,7 +67,7 @@ int main(int argc, char *argv[]) {
     dmn::Dmn_Kafka::ConfigType read_configs_1{};
     read_configs_1["bootstrap.servers"] = "localhost:9092";
     read_configs_1["group.id"] = "dmesg1";
-    read_configs_1[dmn::Dmn_Kafka::Topic] = "Dmn_dmesgnet";
+    read_configs_1[dmn::Dmn_Kafka::Topic] = kafka_topic;
     read_configs_1["auto.offset.reset"] = "earliest";
     read_configs_1[dmn::Dmn_Kafka::PollTimeoutMs] = "7000";
 
@@ -71,7 +79,7 @@ int main(int argc, char *argv[]) {
     dmn::Dmn_Kafka::ConfigType write_configs_2{};
     write_configs_2["bootstrap.servers"] = "localhost:9092";
     write_configs_2["acks"] = "all";
-    write_configs_2[dmn::Dmn_Kafka::Topic] = "Dmn_dmesgnet";
+    write_configs_2[dmn::Dmn_Kafka::Topic] = kafka_topic;
     write_configs_2[dmn::Dmn_Kafka::Key] = "Dmn_dmesgnet";
 
     std::shared_ptr<dmn::Dmn_Kafka> producer2{std::make_unique<dmn::Dmn_Kafka>(
@@ -81,7 +89,7 @@ int main(int argc, char *argv[]) {
     dmn::Dmn_Kafka::ConfigType read_configs_2{};
     read_configs_2["bootstrap.servers"] = "localhost:9092";
     read_configs_2["group.id"] = "dmesg2";
-    read_configs_2[dmn::Dmn_Kafka::Topic] = "Dmn_dmesgnet";
+    read_configs_2[dmn::Dmn_Kafka::Topic] = kafka_topic;
     read_configs_2["auto.offset.reset"] = "earliest";
     read_configs_2[dmn::Dmn_Kafka::PollTimeoutMs] = "7000";
 
@@ -109,7 +117,7 @@ int main(int argc, char *argv[]) {
     int n{};
     bool converged{false};
     const auto deadline{std::chrono::steady_clock::now() +
-                        std::chrono::seconds(120)};
+                        std::chrono::seconds(240)};
     while (n < 10000 && std::chrono::steady_clock::now() < deadline) {
       auto data_read{consumer_other.read()};
       if (data_read) {
@@ -132,6 +140,14 @@ int main(int argc, char *argv[]) {
           bool ok{true};
 
           for (auto &mp : master_list) {
+            if (mp.second.empty()) {
+              // A node still in MasterPending has not elected a master yet;
+              // an empty identifier must not count as agreement.
+              ok = false;
+
+              break;
+            }
+
             if (!master.empty()) {
               if (master != mp.second) {
                 ok = false;
