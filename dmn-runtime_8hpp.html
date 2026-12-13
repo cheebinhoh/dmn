@@ -173,7 +173,7 @@ Functions</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Runtime manager for centralized signal handling and asynchronous jobs. </p>
 <p>Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md67"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md70"></a>
 Overview</h2>
 <p>Dmn_Runtime_Manager provides a single, process‑wide runtime responsible for:</p><ul>
 <li>Managing POSIX signal masking, all worker threads inherit a consistent signal configuration and provide interface to add signal handler hook function(s) that are executed safely in a singleton asynchronous thread context.</li>
@@ -181,7 +181,7 @@ Overview</h2>
 <li>All jobs are scheduled, serialized and executed in a singleton asynchronous thread context by high, medium and then low priority ordering.</li>
 <li>Executing jobs scheduled through addJob() and addTimedJob() sequentially according to priority within a C++ coroutine execution model.</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md68"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md71"></a>
 Key Responsibilities</h2>
 <ul>
 <li><b>Singleton lifecycle</b>: The runtime inherits from Dmn_Singleton, and Signal masking is applied before any threads are spawned so all descendant threads inherit the same mask.</li>
@@ -193,14 +193,14 @@ Key Responsibilities</h2>
 </li>
 <li><b>Efficient waiting</b>: Integrates with Dmn_Async and Dmn_Async_Wait to avoid busy‑waiting when waiting for new jobs or signals.</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md69"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md72"></a>
 Thread‑Safety &amp; Signal‑Safety Notes</h2>
 <ul>
 <li>Signals are masked in runPriorToCreateInstance() before the runtime singleton asynchronous thread context is created. Masking inside the constructor would be too late because the parent class Dmn_Async singleton asynchronous thread context may already exist without any signal mask.</li>
 <li>Singleton initialization is protected by std::call_once and a static std::once_flag to prevent race conditions in Dmn_Singleton.</li>
 <li>Signal handlers avoid performing non‑async‑signal‑safe operations inside the raw signal handler but are handled through a dedicated Dmn_Proc thread as the singleton asynchronous thread context and then the attached signal handler hook function(s) are executed in the thread context.</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md70"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md73"></a>
 Usage Summary</h2>
 <ul>
 <li>Create or obtain the singleton via Dmn_Singleton::createInstance().</li>
@@ -209,7 +209,7 @@ Usage Summary</h2>
 <li>Start processing jobs and signal handler hooks with enterMainLoop() and stop with exitMainLoop().</li>
 <li>job, timedJob and signal handler hooks are all processed in the singleton asynchronous thread context.</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md71"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md74"></a>
 Implementation Notes</h2>
 <ul>
 <li>This header defines the public API, supporting types, and inline templates. The implementation of Dmn_Runtime_Manager_Impl is provided in the corresponding source file(s).</li>
@@ -218,8 +218,8 @@ Implementation Notes</h2>
 <li>runRuntimeJobExecutor(): dequeues and executes one job per priority level in order (high → medium → low), then schedules itself again if there are more jobs to be executed.</li>
 <li>addRuntimeJobToCoroutineSchedulerContext(): adds runtime job and its coroutine task to the scheduler context, so that it will be picked up and executed by the coroutine scheduler.</li>
 <li>runRuntimeCoroutineScheduler(): retrieves the scheduled job (and corresponding coroutine task) and executes it in the singleton asynchronous thread context.</li>
-<li>enterMainLoop(): enables all priority queues, starts the signal-wait thread which calls sigwait() and dispatches to registered handlers via async context, then blocks until exitMainLoop() is called.</li>
-<li>runPriorToCreateInstance(): masks SIGALRM, SIGINT, SIGTERM, SIGQUIT and SIGHUP before any threads are created so that all descendant threads inherit the same signal mask and signals are delivered only to the dedicated signal-wait thread.</li>
+<li>enterMainLoop(): enables all priority queues, starts the signal-wait thread and dispatches registered handlers via the async context, then blocks until exitMainLoop() is called. exitMainLoop() wakes that waiter with a thread-directed SIGUSR1 and joins it before disarming the timer.</li>
+<li>runPriorToCreateInstance(): masks SIGALRM, SIGINT, SIGTERM, SIGQUIT, SIGHUP, and SIGUSR1 before any threads are created so that all descendant threads inherit the same signal mask and signals are delivered only to the dedicated signal-wait thread. SIGUSR1 is the shutdown wake and is not available to clients after runtime init.</li>
 <li>SIGALRM timer is set to the next due TimedJob and rearm whenever change is needed. </li>
 </ul>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>

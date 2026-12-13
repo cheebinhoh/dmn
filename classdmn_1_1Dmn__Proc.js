@@ -13,6 +13,7 @@ var classdmn_1_1Dmn__Proc =
     [ "getThreadId", "classdmn_1_1Dmn__Proc.html#ab15571667457353d4250e3642670ddb2", null ],
     [ "isJoinable", "classdmn_1_1Dmn__Proc.html#ae7c5f057b7d07029079c64d7276f13a5", null ],
     [ "runExec", "classdmn_1_1Dmn__Proc.html#ad7593c5dbccaf13f394c0f2892b14498", null ],
+    [ "sendSignal", "classdmn_1_1Dmn__Proc.html#a13a2f31e9d8ba39966736ba3da050448", null ],
     [ "setState", "classdmn_1_1Dmn__Proc.html#ae0b709f1b9dc82d20b3a1f1b43d2f974", null ],
     [ "setTask", "classdmn_1_1Dmn__Proc.html#a935d3058daf7f46ff4ee23d142afec9d", null ],
     [ "stopExec", "classdmn_1_1Dmn__Proc.html#a07ccda9cd84f912b6af92b94fa875fba", null ],

@@ -95,7 +95,8 @@ $(function(){initNavTree('dmn-dmesgnet-discovery_8hpp.html','',''); });
 
 <p>Explicit, policy-gated discovery admission for DMesgNet sessions.  
 <a href="#details">More...</a></p>
-<div class="textblock"><code>#include &quot;<a class="el" href="dmn-discovery_8hpp_source.html">dmn-discovery.hpp</a>&quot;</code><br />
+<div class="textblock"><code>#include &quot;<a class="el" href="dmn-discovery-auth_8hpp_source.html">dmn-discovery-auth.hpp</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="dmn-discovery_8hpp_source.html">dmn-discovery.hpp</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="dmn-dmesgnet_8hpp_source.html">dmn-dmesgnet.hpp</a>&quot;</code><br />
 <code>#include &lt;chrono&gt;</code><br />
 <code>#include &lt;cstddef&gt;</code><br />
@@ -132,8 +133,8 @@ Classes</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Explicit, policy-gated discovery admission for DMesgNet sessions. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>Discovery is never connected to DMesgNet implicitly. The caller starts the coordinator and supplies a session factory; the Phase 9.1 EnvironmentTrusted factory constructs an unauthenticated, framed TCP session, while a future authenticated factory may perform TLS/mTLS or an equivalent handshake. Every factory receives only validated, owned endpoint data.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md35"></a>
+<p>Discovery is never connected to DMesgNet implicitly. The caller starts the coordinator and supplies a session factory; the Phase 9.1 EnvironmentTrusted factory constructs an unauthenticated, framed TCP session. Phase 9.2 authentication, when enabled by the caller-supplied factory, proves possession of a pre-shared key and does not encrypt the DMesgNet stream. Discovery TXT data remains an untrusted key identifier. Every factory receives only validated, owned endpoint data.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md38"></a>
 Architecture</h2>
 <p>The integration is intentionally a separate layer from both libraries:</p>
 <p>Dmn_DiscoveryClient --&gt; Dmn_DMesgNetDiscovery --&gt; TransportFactory | | | | | +--&gt; Session | <span class="tt">--&gt; bounded peer/retry state

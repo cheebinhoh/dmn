@@ -108,6 +108,17 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_max_pending_
 <tr class="memdesc:a986271d443d69a4ac11354cac7884be7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Maximum queued message count. <br /></td></tr>
 <tr class="memitem:afadb69b40cb955552a8a437d18f9e2a8" id="r_afadb69b40cb955552a8a437d18f9e2a8"><td class="memItemLeft" align="right" valign="top">std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afadb69b40cb955552a8a437d18f9e2a8">m_max_pending_bytes</a> {4 * 1024 * 1024}</td></tr>
 <tr class="memitem:a490a658a989689280694c5fd92a0ead8" id="r_a490a658a989689280694c5fd92a0ead8"><td class="memItemLeft" align="right" valign="top">std::function&lt; std::unique_ptr&lt; <a class="el" href="classdmn_1_1Dmn__DMesgNet_1_1Heartbeat.html">Heartbeat</a> &gt;(std::function&lt; void()&gt;)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a490a658a989689280694c5fd92a0ead8">m_heartbeat_factory</a> {}</td></tr>
+<tr class="memitem:ad53dcd041c172875daa5bb41ef1fa99e" id="r_ad53dcd041c172875daa5bb41ef1fa99e"><td class="memItemLeft" align="right" valign="top">std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad53dcd041c172875daa5bb41ef1fa99e">m_membership_expiry_ticks</a> {<a class="el" href="#a5efb78005be580e943bdfb39e81c90f1">kDefaultMembershipExpiryTicks</a>}</td></tr>
+<tr class="memitem:a534994fcdb4bf38668c5c8760833e509" id="r_a534994fcdb4bf38668c5c8760833e509"><td class="memItemLeft" align="right" valign="top">std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a534994fcdb4bf38668c5c8760833e509">m_membership_removal_ticks</a> {<a class="el" href="#ab90cd1ea0f0345c21dc1cabed1bde615">kDefaultMembershipRemovalTicks</a>}</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
+Static Public Attributes</h2></td></tr>
+<tr class="memitem:a5efb78005be580e943bdfb39e81c90f1" id="r_a5efb78005be580e943bdfb39e81c90f1"><td class="memItemLeft" align="right" valign="top"><a id="a5efb78005be580e943bdfb39e81c90f1" name="a5efb78005be580e943bdfb39e81c90f1"></a>
+static constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>kDefaultMembershipExpiryTicks</b> {10}</td></tr>
+<tr class="memdesc:a5efb78005be580e943bdfb39e81c90f1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Default delivered ticks before a silent peer is suspected. <br /></td></tr>
+<tr class="memitem:ab90cd1ea0f0345c21dc1cabed1bde615" id="r_ab90cd1ea0f0345c21dc1cabed1bde615"><td class="memItemLeft" align="right" valign="top"><a id="ab90cd1ea0f0345c21dc1cabed1bde615" name="ab90cd1ea0f0345c21dc1cabed1bde615"></a>
+static constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>kDefaultMembershipRemovalTicks</b> {15}</td></tr>
+<tr class="memdesc:ab90cd1ea0f0345c21dc1cabed1bde615"><td class="mdescLeft">&#160;</td><td class="mdescRight">Default delivered ticks before a silent peer is removed. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Resource limits and optional heartbeat source. </p>
@@ -140,6 +151,36 @@ std::size_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_max_pending_
       </table>
 </div><div class="memdoc">
 <p>Queued wire bytes. </p>
+
+</div>
+</div>
+<a id="ad53dcd041c172875daa5bb41ef1fa99e" name="ad53dcd041c172875daa5bb41ef1fa99e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad53dcd041c172875daa5bb41ef1fa99e">&#9670;&#160;</a></span>m_membership_expiry_ticks</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t dmn::Dmn_DMesgNet::Options::m_membership_expiry_ticks {<a class="el" href="#a5efb78005be580e943bdfb39e81c90f1">kDefaultMembershipExpiryTicks</a>}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Delivered heartbeat ticks before a silent peer is suspected. Zero disables liveness tracking. Nonzero expiry must be strictly less than removal; invalid combinations are clamped to the defaults. </p>
+
+</div>
+</div>
+<a id="a534994fcdb4bf38668c5c8760833e509" name="a534994fcdb4bf38668c5c8760833e509"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a534994fcdb4bf38668c5c8760833e509">&#9670;&#160;</a></span>m_membership_removal_ticks</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t dmn::Dmn_DMesgNet::Options::m_membership_removal_ticks {<a class="el" href="#ab90cd1ea0f0345c21dc1cabed1bde615">kDefaultMembershipRemovalTicks</a>}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Delivered heartbeat ticks before a silent peer is removed. Zero disables liveness tracking. Removal is a local view change only. </p>
 
 </div>
 </div>

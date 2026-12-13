@@ -125,9 +125,22 @@ std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_output_fai
 <tr class="memitem:aa30aec1b0ffc492a2524db4db6ab27b3" id="r_aa30aec1b0ffc492a2524db4db6ab27b3"><td class="memItemLeft" align="right" valign="top"><a id="aa30aec1b0ffc492a2524db4db6ab27b3" name="aa30aec1b0ffc492a2524db4db6ab27b3"></a>
 std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_pending_discarded</b> {}</td></tr>
 <tr class="memdesc:aa30aec1b0ffc492a2524db4db6ab27b3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pending messages lost on shutdown. <br /></td></tr>
-<tr class="memitem:a2ec7e121d5358e181de9123fbd322ffe" id="r_a2ec7e121d5358e181de9123fbd322ffe"><td class="memItemLeft" align="right" valign="top"><a id="a2ec7e121d5358e181de9123fbd322ffe" name="a2ec7e121d5358e181de9123fbd322ffe"></a>
-std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_shutdown_failures</b> {}</td></tr>
-<tr class="memdesc:a2ec7e121d5358e181de9123fbd322ffe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Errors during shutdown. <br /></td></tr>
+<tr class="memitem:a2ec7e121d5358e181de9123fbd322ffe" id="r_a2ec7e121d5358e181de9123fbd322ffe"><td class="memItemLeft" align="right" valign="top">std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2ec7e121d5358e181de9123fbd322ffe">m_shutdown_failures</a> {}</td></tr>
+<tr class="memitem:afdd85a1fecf11fb45d443cb53a0d5d6e" id="r_afdd85a1fecf11fb45d443cb53a0d5d6e"><td class="memItemLeft" align="right" valign="top"><a id="afdd85a1fecf11fb45d443cb53a0d5d6e" name="afdd85a1fecf11fb45d443cb53a0d5d6e"></a>
+std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_invalid_envelopes</b> {}</td></tr>
+<tr class="memdesc:afdd85a1fecf11fb45d443cb53a0d5d6e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rejections by parse, frame-size, and envelope checks. <br /></td></tr>
+<tr class="memitem:aaa139cf62348df0c88eeacc1b3c50163" id="r_aaa139cf62348df0c88eeacc1b3c50163"><td class="memItemLeft" align="right" valign="top"><a id="aaa139cf62348df0c88eeacc1b3c50163" name="aaa139cf62348df0c88eeacc1b3c50163"></a>
+std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_incarnation_changes</b> {}</td></tr>
+<tr class="memdesc:aaa139cf62348df0c88eeacc1b3c50163"><td class="mdescLeft">&#160;</td><td class="mdescRight">Accepted incarnation replacements for a peer that still had a record. <br /></td></tr>
+<tr class="memitem:a5747a528f008cc862978c524b41df288" id="r_a5747a528f008cc862978c524b41df288"><td class="memItemLeft" align="right" valign="top"><a id="a5747a528f008cc862978c524b41df288" name="a5747a528f008cc862978c524b41df288"></a>
+std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_peers_suspected</b> {}</td></tr>
+<tr class="memdesc:a5747a528f008cc862978c524b41df288"><td class="mdescLeft">&#160;</td><td class="mdescRight">Times a silent peer became suspected. Not a current gauge or a failure. <br /></td></tr>
+<tr class="memitem:ac5dce23727cf567520057901823911e0" id="r_ac5dce23727cf567520057901823911e0"><td class="memItemLeft" align="right" valign="top"><a id="ac5dce23727cf567520057901823911e0" name="ac5dce23727cf567520057901823911e0"></a>
+std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_peers_expired</b> {}</td></tr>
+<tr class="memdesc:ac5dce23727cf567520057901823911e0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Times a silent peer was removed from the local membership view. <br /></td></tr>
+<tr class="memitem:acae85a14ebdf23d8cac240ee29cfb8d8" id="r_acae85a14ebdf23d8cac240ee29cfb8d8"><td class="memItemLeft" align="right" valign="top"><a id="acae85a14ebdf23d8cac240ee29cfb8d8" name="acae85a14ebdf23d8cac240ee29cfb8d8"></a>
+std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><b>m_replays_sent</b> {}</td></tr>
+<tr class="memdesc:acae85a14ebdf23d8cac240ee29cfb8d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Replay passes triggered for joins or rejoins. Not remote receipt. <br /></td></tr>
 <tr class="memitem:a6e320c1997c15cd6bb431c15a05eb1e8" id="r_a6e320c1997c15cd6bb431c15a05eb1e8"><td class="memItemLeft" align="right" valign="top"><a id="a6e320c1997c15cd6bb431c15a05eb1e8" name="a6e320c1997c15cd6bb431c15a05eb1e8"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>m_ready</b> {}</td></tr>
 <tr class="memdesc:a6e320c1997c15cd6bb431c15a05eb1e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Local readiness, not a remote acknowledgement. <br /></td></tr>
@@ -140,7 +153,7 @@ bool&#160;</td><td class="memItemRight" valign="bottom"><b>m_shutdown_complete</
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Local observations; counters do not imply remote delivery. </p>
-<p>Fields are sampled independently and may reflect concurrent updates. </p>
+<p>A successful local write means only that the output handler accepted the payload. It does not mean a remote peer received or applied it. Fields are sampled independently and may reflect concurrent updates. </p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a6c85a38894eaf69d18a916844b2f9963" name="a6c85a38894eaf69d18a916844b2f9963"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6c85a38894eaf69d18a916844b2f9963">&#9670;&#160;</a></span>m_output_dropped</h2>
@@ -154,6 +167,21 @@ bool&#160;</td><td class="memItemRight" valign="bottom"><b>m_shutdown_complete</
       </table>
 </div><div class="memdoc">
 <p>Application messages dropped after an output became unavailable. </p>
+
+</div>
+</div>
+<a id="a2ec7e121d5358e181de9123fbd322ffe" name="a2ec7e121d5358e181de9123fbd322ffe"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2ec7e121d5358e181de9123fbd322ffe">&#9670;&#160;</a></span>m_shutdown_failures</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::uint64_t dmn::Dmn_DMesgNet::Status::m_shutdown_failures {}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Errors during shutdown. </p>
 
 </div>
 </div>

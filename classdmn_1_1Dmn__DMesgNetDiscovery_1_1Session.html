@@ -206,8 +206,8 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>shutdown</b> 
 </div><div class="memdoc">
 
 <p>Report whether the session completed transport setup. </p>
-<p>The default is ready for compatibility with simple injected sessions; authenticated adapters should override this until their handshake completes.</p>
-<dl class="section return"><dt>Returns</dt><dd>True when transport setup has completed. </dd></dl>
+<p>The default is ready for compatibility with simple injected sessions. This is DMesgNet readiness, not the handshake result. An authenticated session may already be authenticated while this remains false until election or setup completes.</p>
+<dl class="section return"><dt>Returns</dt><dd>True when the DMesgNet session is ready for normal use. </dd></dl>
 
 </div>
 </div>

@@ -52,12 +52,12 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"classdmn_1_1Dmn__DbusInput.html#a7c3998a5770ad9c3c53b080ff1468795",
-"classdmn_1_1Dmn__State.html#a249ce98acbd241f4e5f7789f00b851a4",
-"dmn-ancs-bluez-monitor_8hpp.html#a5196b933c9b2ce0f6266bd2c768f6ebea253ca7dd096ee0956cccee4d376cab8b",
-"functions_func.html",
-"structdmn_1_1Dmn__DbusClientLimits.html#a95b058fd9d619c2bd59a72c5cb8a6729",
-"structdmn_1_1detail_1_1DiscoveryRefreshStatus.html"
+"classdmn_1_1Dmn__DbusInput.html#a66b5f5d8d2632b28567f6bdd28d47ab3",
+"classdmn_1_1Dmn__Socket.html#a11b6524b5f47a12639aa539b2ed17241",
+"dmn-ancs-bluez-monitor_8cpp.html",
+"functions.html",
+"structdmn_1_1Dmn__DMesg_1_1HandlerEvent.html#acb99965c7c7ab8ca7d75767b3b87a525",
+"structdmn_1_1detail_1_1DiscoveryAvahiBrowseEvent.html"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';

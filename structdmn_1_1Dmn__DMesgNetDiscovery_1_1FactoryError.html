@@ -98,6 +98,19 @@ $(function(){initNavTree('structdmn_1_1Dmn__DMesgNetDiscovery_1_1FactoryError.ht
 
 <p><code>#include &lt;<a class="el" href="dmn-dmesgnet-discovery_8hpp_source.html">dmn-dmesgnet-discovery.hpp</a>&gt;</code></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
+Public Types</h2></td></tr>
+<tr class="memitem:a2da87362592b6a24d32d0d7b4c2467a7" id="r_a2da87362592b6a24d32d0d7b4c2467a7"><td class="memItemLeft" align="right" valign="top"><a id="a2da87362592b6a24d32d0d7b4c2467a7" name="a2da87362592b6a24d32d0d7b4c2467a7"></a>enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2da87362592b6a24d32d0d7b4c2467a7">Reason</a> : std::uint8_t { <br />
+&#160;&#160;<b>Transport</b>
+, <b>Authentication</b>
+, <b>Admission</b>
+, <b>Protocol</b>
+, <br />
+&#160;&#160;<b>Resource</b>
+<br />
+ }</td></tr>
+<tr class="memdesc:a2da87362592b6a24d32d0d7b4c2467a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Typed failure class. Classification must use this, not detail. <br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a9f01f9a379fc61b67ec4d7db7355c56f" id="r_a9f01f9a379fc61b67ec4d7db7355c56f"><td class="memItemLeft" align="right" valign="top"><a id="a9f01f9a379fc61b67ec4d7db7355c56f" name="a9f01f9a379fc61b67ec4d7db7355c56f"></a>
@@ -106,6 +119,9 @@ std::string&#160;</td><td class="memItemRight" valign="bottom"><b>detail</b></td
 <tr class="memitem:af28fb8cfc84de2b14bad9a06d40f5a3c" id="r_af28fb8cfc84de2b14bad9a06d40f5a3c"><td class="memItemLeft" align="right" valign="top"><a id="af28fb8cfc84de2b14bad9a06d40f5a3c" name="af28fb8cfc84de2b14bad9a06d40f5a3c"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>transient</b> {}</td></tr>
 <tr class="memdesc:af28fb8cfc84de2b14bad9a06d40f5a3c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the failed factory operation is eligible for retry. <br /></td></tr>
+<tr class="memitem:addceb7255d8c49e8c8d016d194ba82fd" id="r_addceb7255d8c49e8c8d016d194ba82fd"><td class="memItemLeft" align="right" valign="top"><a id="addceb7255d8c49e8c8d016d194ba82fd" name="addceb7255d8c49e8c8d016d194ba82fd"></a>
+<a class="el" href="#a2da87362592b6a24d32d0d7b4c2467a7">Reason</a>&#160;</td><td class="memItemRight" valign="bottom"><b>reason</b> {Reason::Transport}</td></tr>
+<tr class="memdesc:addceb7255d8c49e8c8d016d194ba82fd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Failure class. Existing two-field initialization stays Transport. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Sanitized factory failure and its retry classification. </p>

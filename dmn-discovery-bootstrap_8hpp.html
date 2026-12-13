@@ -140,11 +140,11 @@ Functions</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Discover-then-connect bootstrap helpers on top of the DNS-SD discovery client. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md23"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md26"></a>
 Overview</h2>
 <p>This header defines the MVP bootstrap layer specified in docs/specs/dmn-discover-bootstrap-spec.md. An agent advertises a service whose TXT record carries bootstrap metadata (for example <span class="tt">bootstrap=broker.example:9092</span>), and a client obtains one validated endpoint through a single bounded helper call instead of composing browse, snapshot polling and TXT decoding itself.</p>
 <p>The helpers are a thin composition over Dmn_DiscoveryClient. They add no new backend, no new threading model, and no trust decision: TXT data is validated for format only, remains untrusted input, and consumers are responsible for content policy (for example requiring TLS).</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md24"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md27"></a>
 Key Responsibilities</h2>
 <ul>
 <li>Validate and encode DNS-SD TXT entries per RFC 6763 section 6.</li>
@@ -152,7 +152,7 @@ Key Responsibilities</h2>
 <li>Validate a <span class="tt">host:port</span> bootstrap endpoint string without resolving it.</li>
 <li>Wait for the first fully resolved candidate of a service type and extract one TXT value, within a mandatory caller-supplied deadline.</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md25"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md28"></a>
 Thread-Safety</h2>
 <p>The pure helpers are reentrant. resolveFirstDiscoveryBootstrap() blocks the calling thread until a match, an error, or the deadline; it never invokes a caller-supplied browser handler. The overload creating an internal client stops its browser and shuts the client down on every exit path. </p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Typedef Documentation</h2>

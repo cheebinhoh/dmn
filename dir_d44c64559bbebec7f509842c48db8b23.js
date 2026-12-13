@@ -15,6 +15,7 @@ var dir_d44c64559bbebec7f509842c48db8b23 =
     [ "dmn-dbus-runtime.hpp", "dmn-dbus-runtime_8hpp.html", "dmn-dbus-runtime_8hpp" ],
     [ "dmn-dbus-value.hpp", "dmn-dbus-value_8hpp.html", "dmn-dbus-value_8hpp" ],
     [ "dmn-debug.hpp", "dmn-debug_8hpp.html", null ],
+    [ "dmn-discovery-auth.hpp", "dmn-discovery-auth_8hpp.html", "dmn-discovery-auth_8hpp" ],
     [ "dmn-discovery-avahi-browser.hpp", "dmn-discovery-avahi-browser_8hpp.html", "dmn-discovery-avahi-browser_8hpp" ],
     [ "dmn-discovery-avahi-contribution.hpp", "dmn-discovery-avahi-contribution_8hpp.html", "dmn-discovery-avahi-contribution_8hpp" ],
     [ "dmn-discovery-avahi-error.hpp", "dmn-discovery-avahi-error_8hpp.html", null ],

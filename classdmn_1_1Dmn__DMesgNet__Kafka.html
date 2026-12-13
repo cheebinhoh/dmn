@@ -97,6 +97,8 @@ $(function(){initNavTree('classdmn_1_1Dmn__DMesgNet__Kafka.html','','classdmn_1_
 Public Member Functions</h2></td></tr>
 <tr class="memitem:ad4fa7f7158c5dff1133b0a4ba29878ff" id="r_ad4fa7f7158c5dff1133b0a4ba29878ff"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad4fa7f7158c5dff1133b0a4ba29878ff">Dmn_DMesgNet_Kafka</a> (std::string_view name, Dmn_Kafka::ConfigType configs)</td></tr>
 <tr class="memdesc:ad4fa7f7158c5dff1133b0a4ba29878ff"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct a <code><a class="el" href="classdmn_1_1Dmn__DMesgNet__Kafka.html">Dmn_DMesgNet_Kafka</a></code> by creating a Kafka consumer and producer from <code class="param">configs</code> and wiring them as the input and output handlers of the underlying <code><a class="el" href="classdmn_1_1Dmn__DMesgNet.html" title="Best-effort bridge between local DMesg and caller-supplied I/O.">Dmn_DMesgNet</a></code>.  <br /></td></tr>
+<tr class="memitem:a0d8dbf874b1f2ad3b421d829b4cac583" id="r_a0d8dbf874b1f2ad3b421d829b4cac583"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0d8dbf874b1f2ad3b421d829b4cac583">Dmn_DMesgNet_Kafka</a> (std::string_view name, Dmn_Kafka::ConfigType configs, std::string_view topic)</td></tr>
+<tr class="memdesc:a0d8dbf874b1f2ad3b421d829b4cac583"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct a <code><a class="el" href="classdmn_1_1Dmn__DMesgNet__Kafka.html">Dmn_DMesgNet_Kafka</a></code> using an explicit cluster topic.  <br /></td></tr>
 <tr class="memitem:afdaef6c35dff06c3bca2d61d8e73be1c" id="r_afdaef6c35dff06c3bca2d61d8e73be1c"><td class="memItemLeft" align="right" valign="top"><a id="afdaef6c35dff06c3bca2d61d8e73be1c" name="afdaef6c35dff06c3bca2d61d8e73be1c"></a>
 virtual&#160;</td><td class="memItemRight" valign="bottom"><b>~Dmn_DMesgNet_Kafka</b> () noexcept</td></tr>
 <tr class="memdesc:afdaef6c35dff06c3bca2d61d8e73be1c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy the <code><a class="el" href="classdmn_1_1Dmn__DMesgNet__Kafka.html">Dmn_DMesgNet_Kafka</a></code> and release all resources. <br /></td></tr>
@@ -117,7 +119,7 @@ virtual&#160;</td><td class="memItemRight" valign="bottom"><b>~Dmn_DMesgNet_Kafk
 </table>
 <a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ad4fa7f7158c5dff1133b0a4ba29878ff" name="ad4fa7f7158c5dff1133b0a4ba29878ff"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad4fa7f7158c5dff1133b0a4ba29878ff">&#9670;&#160;</a></span>Dmn_DMesgNet_Kafka()</h2>
+<h2 class="memtitle"><span class="permalink"><a href="#ad4fa7f7158c5dff1133b0a4ba29878ff">&#9670;&#160;</a></span>Dmn_DMesgNet_Kafka() <span class="overload">[1/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -147,6 +149,43 @@ virtual&#160;</td><td class="memItemRight" valign="bottom"><b>~Dmn_DMesgNet_Kafk
   <table class="params">
     <tr><td class="paramname">name</td><td>Identifier used for both the <code><a class="el" href="classdmn_1_1Dmn__DMesgNet.html" title="Best-effort bridge between local DMesg and caller-supplied I/O.">Dmn_DMesgNet</a></code> instance and the Kafka consumer group ID. </td></tr>
     <tr><td class="paramname">configs</td><td>Kafka configuration entries (see above for reserved keys). </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a0d8dbf874b1f2ad3b421d829b4cac583" name="a0d8dbf874b1f2ad3b421d829b4cac583"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0d8dbf874b1f2ad3b421d829b4cac583">&#9670;&#160;</a></span>Dmn_DMesgNet_Kafka() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">dmn::Dmn_DMesgNet_Kafka::Dmn_DMesgNet_Kafka </td>
+          <td>(</td>
+          <td class="paramtype">std::string_view</td>          <td class="paramname"><span class="paramname"><em>name</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Dmn_Kafka::ConfigType</td>          <td class="paramname"><span class="paramname"><em>configs</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::string_view</td>          <td class="paramname"><span class="paramname"><em>topic</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Construct a <code><a class="el" href="classdmn_1_1Dmn__DMesgNet__Kafka.html">Dmn_DMesgNet_Kafka</a></code> using an explicit cluster topic. </p>
+<p>Behaves like the two-argument constructor, except that <code class="param">topic</code> is used as the Kafka topic (and message key) instead of <code>"Dmn_dmesgnet"</code>. Tests and isolated deployments can pass a unique topic so that messages from other runs sharing the same broker are never consumed; stale sys messages carry earlier initialized timestamps and would otherwise win the master-election seniority comparison against live nodes.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">name</td><td>Identifier used for both the <code><a class="el" href="classdmn_1_1Dmn__DMesgNet.html" title="Best-effort bridge between local DMesg and caller-supplied I/O.">Dmn_DMesgNet</a></code> instance and the Kafka consumer group ID. </td></tr>
+    <tr><td class="paramname">configs</td><td>Kafka configuration entries (same reserved keys as above). </td></tr>
+    <tr><td class="paramname">topic</td><td>Kafka topic used for all cluster traffic. </td></tr>
   </table>
   </dd>
 </dl>

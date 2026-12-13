@@ -133,6 +133,7 @@ Public Types</h2></td></tr>
 , <b>Ready</b>
 , <br />
 &#160;&#160;<b>ConnectedUnverified</b>
+, <b>AuthenticationFailed</b>
 <br />
  }</td></tr>
 <tr class="memdesc:a74516b650241de88036002b8bcf32c83"><td class="mdescLeft">&#160;</td><td class="mdescRight">Coordinator lifecycle, admission or retry outcome. <br /></td></tr>
@@ -172,6 +173,11 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>start</b> ()</td></tr
 <tr class="memdesc:aec2c47cfdc314c6f6fd9cc9ac6de4cc6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notify the coordinator that a session was lost.  <br /></td></tr>
 <tr class="memitem:a0f63051a7b15639236363d8119b345ca" id="r_a0f63051a7b15639236363d8119b345ca"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f63051a7b15639236363d8119b345ca">retry</a> (std::chrono::steady_clock::time_point now)</td></tr>
 <tr class="memdesc:a0f63051a7b15639236363d8119b345ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Execute retries whose caller-supplied time has arrived.  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a46f472c606c64e521b22612bb651aad1" id="r_a46f472c606c64e521b22612bb651aad1"><td class="memItemLeft" align="right" valign="top">static auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a46f472c606c64e521b22612bb651aad1">admitAuthenticated</a> (<a class="el" href="classdmn_1_1Dmn__DiscoveryAuthenticator.html">Dmn_DiscoveryAuthenticator</a> &amp;authenticator, <a class="el" href="classdmn_1_1Dmn__DiscoveryHandshakeIo.html">Dmn_DiscoveryHandshakeIo</a> &amp;io, const <a class="el" href="structdmn_1_1Dmn__DiscoveryHandshakeRequest.html">Dmn_DiscoveryHandshakeRequest</a> &amp;request, std::function&lt; std::unique_ptr&lt; <a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery_1_1Session.html">Session</a> &gt;()&gt; make_session) -&gt; FactoryResult</td></tr>
+<tr class="memdesc:a46f472c606c64e521b22612bb651aad1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Authenticate before constructing a session.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Admit discovery candidates to explicitly configured DMesgNet sessions. </p>
@@ -251,6 +257,58 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>start</b> ()</td></tr
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a46f472c606c64e521b22612bb651aad1" name="a46f472c606c64e521b22612bb651aad1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a46f472c606c64e521b22612bb651aad1">&#9670;&#160;</a></span>admitAuthenticated()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto dmn::Dmn_DMesgNetDiscovery::admitAuthenticated </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classdmn_1_1Dmn__DiscoveryAuthenticator.html">Dmn_DiscoveryAuthenticator</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>authenticator</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classdmn_1_1Dmn__DiscoveryHandshakeIo.html">Dmn_DiscoveryHandshakeIo</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>io</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structdmn_1_1Dmn__DiscoveryHandshakeRequest.html">Dmn_DiscoveryHandshakeRequest</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>request</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::function&lt; std::unique_ptr&lt; <a class="el" href="classdmn_1_1Dmn__DMesgNetDiscovery_1_1Session.html">Session</a> &gt;()&gt;</td>          <td class="paramname"><span class="paramname"><em>make_session</em></span>&#160;)-&gt;FactoryResult</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Authenticate before constructing a session. </p>
+<p>Failed authentication returns a sanitized error and does not call <span class="tt">make_session</span>. A connector with a non-empty expected peer identity rejects a mismatched verified identity before session construction.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">authenticator</td><td>Handshake implementation. It is not stored. </td></tr>
+    <tr><td class="paramname">io</td><td>Handshake stream. It is not retained. </td></tr>
+    <tr><td class="paramname">request</td><td>Role, identities, and bounds. </td></tr>
+    <tr><td class="paramname">make_session</td><td>Called only after success. Must not throw. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>A session, or a typed factory error with no secret material. </dd></dl>
+
+</div>
+</div>
 <a id="ae3c642ee8a6546e7168859eb5e1ff284" name="ae3c642ee8a6546e7168859eb5e1ff284"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ae3c642ee8a6546e7168859eb5e1ff284">&#9670;&#160;</a></span>handle()</h2>
 

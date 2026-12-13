@@ -100,6 +100,7 @@ $(function(){initNavTree('dmn-dmesgnet_8hpp.html','',''); });
 <code>#include &quot;<a class="el" href="dmn-dmesg_8hpp_source.html">dmn-dmesg.hpp</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="dmn-io_8hpp_source.html">dmn-io.hpp</a>&quot;</code><br />
 <code>#include &lt;atomic&gt;</code><br />
+<code>#include &lt;chrono&gt;</code><br />
 <code>#include &lt;condition_variable&gt;</code><br />
 <code>#include &lt;cstddef&gt;</code><br />
 <code>#include &lt;cstdint&gt;</code><br />
@@ -111,6 +112,7 @@ $(function(){initNavTree('dmn-dmesgnet_8hpp.html','',''); });
 <code>#include &lt;string_view&gt;</code><br />
 <code>#include &lt;sys/time.h&gt;</code><br />
 <code>#include &lt;unordered_map&gt;</code><br />
+<code>#include &lt;utility&gt;</code><br />
 </div>
 <p><a href="dmn-dmesgnet_8hpp_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
@@ -161,7 +163,7 @@ Macros</h2></td></tr>
 </li>
 <li>Election/reconciliation rules (summary):<ul>
 <li>A node in MasterPending self-elects after the configured number of heartbeat timer ticks.</li>
-<li>A Ready node may follow a remote master claim from a node with an earlier initialization timestamp.</li>
+<li>A Ready node may follow a remote master claim from a sender with greater seniority. Seniority is the ordered pair (initializedTimestamp, identifier): an earlier timestamp wins, and equal timestamps are broken by the lexicographically smaller identifier. Initialization timestamps are best-effort seniority metadata and are not used for local timeouts.</li>
 <li>A node returns to MasterPending after enough heartbeat ticks without synchronization from its remote master.</li>
 </ul>
 </li>
@@ -173,7 +175,11 @@ Macros</h2></td></tr>
 </ul>
 <p>Implementation notes:</p><ul>
 <li>Heartbeats are periodic (see DMN_DMESGNET_HEARTBEAT_IN_NS).</li>
-<li>Remote nodes are removed from the known-node list on a Destroyed message; absent heartbeats alone do not currently remove them.</li>
+<li>Inbound frames stamped with this node's sourcewritehandleridentifier are echoes of local writes and are ignored. The protocol does not assume the transport suppresses those echoes. A sys message that claims this node's name without that stamp is rejected as self-impersonation.</li>
+<li>A successful local write means only that the output handler accepted the payload. It is not evidence that a remote peer received or applied it.</li>
+<li>Remote nodes are removed from the known-node list on a Destroyed message. With liveness enabled, a peer that is not refreshed for the configured number of delivered heartbeat ticks is suspected and then removed. Suspicion and removal update only this node's local view. They are not authority revocation, election input, or proof that the peer failed.</li>
+<li>Each node draws one nonzero incarnation at construction and advertises it in sys messages. Incarnations are unordered identifiers, not ages. A bounded seen-ledger remembers recent (identifier, incarnation) pairs. The latest accepted incarnation is retained after removal so a delayed superseded boot cannot recreate an old record. A Destroyed message removes the current record; the next heartbeat with the same pair recreates it without replay. That rejoining view may hold stale topic state until the next publisher update. A delayed pair older than the ledger window can still replace a current record; that gap is best-effort. Peers that omit the field are incarnation zero and are tracked, but a restart of such a peer is not detectable until Destroyed or expiry.</li>
+<li>Only the current master broadcasts cached topic values when a peer joins or rejoins. A join observed before mastership stays pending and is covered by one replay pass when this node becomes master. That pass first publishes values accepted before Ready, then replays the cache. Replayed messages carry force and playback. Followers do not replay only because they saw a join.</li>
 <li>Reconciliation maintains a local view of master and membership; peers can have different views. </li>
 </ul>
 </div></div><!-- contents -->
