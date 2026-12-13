@@ -196,6 +196,10 @@ ADD_TEST_EXECUTABLE(dmn
                       dmn-test-util
 )
 
+# exitMainLoop used to join the signal waiter with no deadline. A lost wakeup
+# parked the whole process until the CI job limit. Fail that binary in a minute.
+set_tests_properties(dmn-test-runtime-state PROPERTIES TIMEOUT 60)
+
 if (ENABLE_DMN_DMESGNET)
   ADD_TEST_EXECUTABLE(dmn
                         dmn-test-dlock-1
@@ -228,14 +232,21 @@ if (ENABLE_DMN_DMESGNET)
                         dmn-test-dmesgnet-7
                         dmn-test-dmesgnet-8
                         dmn-test-dmesgnet-9
+                        dmn-test-dmesgnet-election
+                        dmn-test-dmesgnet-membership
                         dmn-test-dmesgnet-phase2
+                        dmn-test-dmesgnet-replay
                         dmn-test-dmesgnet-shutdown
+                        dmn-test-dmesgnet-validation
                         dmn-test-kafka-config
   )
 
   if (ENABLE_DMN_DISCOVERY)
     ADD_TEST_EXECUTABLE(dmn dmn-test-dmesgnet-discovery)
     set_tests_properties(dmn-test-dmesgnet-discovery
+                         PROPERTIES LABELS "dmn;dmn-discovery;dmn-dmesgnet")
+    ADD_TEST_EXECUTABLE(dmn dmn-test-dmesgnet-discovery-auth)
+    set_tests_properties(dmn-test-dmesgnet-discovery-auth
                          PROPERTIES LABELS "dmn;dmn-discovery;dmn-dmesgnet")
   endif()
 endif()
@@ -661,6 +672,18 @@ if (BUILD_KAFKA_TEST AND ENABLE_DMN_DMESGNET)
                         dmn-test-kafka
                         dmn-test-kafka-protobuf
   )
+  # Bound broker-dependent tests so a convergence stall fails fast instead of
+  # hanging the runner. The in-test convergence deadline is 240 s, so the
+  # CTest timeout leaves room for teardown; Valgrind variants get TIMEOUT 600
+  # from ADD_TEST_VALGRIND.
+  set_tests_properties(dmn-test-dmesgnet-with-kafka-1
+                       dmn-test-dmesgnet-with-kafka-2
+                       dmn-test-dmesgnet-with-kafka-3
+                       dmn-test-dmesgnet-with-kafka-4
+                       dmn-test-dmesgnet-with-kafka-5
+                       dmn-test-kafka
+                       dmn-test-kafka-protobuf
+                       PROPERTIES TIMEOUT 300)
   if (ENABLE_DMN_DISCOVERY AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(dmn-test-kafka-discovery dmn-test-kafka-discovery.cpp)
     target_link_libraries(dmn-test-kafka-discovery PRIVATE
@@ -891,8 +914,12 @@ if (ENABLE_VALGRIND)
            dmn-test-dmesgnet-4
            dmn-test-dmesgnet-5
            dmn-test-dmesgnet-6
+           dmn-test-dmesgnet-election
+           dmn-test-dmesgnet-membership
            dmn-test-dmesgnet-phase2
+           dmn-test-dmesgnet-replay
            dmn-test-dmesgnet-shutdown
+           dmn-test-dmesgnet-validation
            dmn-test-kafka-config
     )
   endif()

@@ -150,9 +150,11 @@ if (ENABLE_DMN_DMESGNET)
   if (ENABLE_DMN_DISCOVERY)
     target_sources(dmn PRIVATE
       ${CMAKE_CURRENT_SOURCE_DIR}/dmn-dmesgnet-discovery.cpp
-      ${PROJECT_SOURCE_DIR}/include/dmn-dmesgnet-discovery.hpp)
+      ${PROJECT_SOURCE_DIR}/include/dmn-dmesgnet-discovery.hpp
+      ${PROJECT_SOURCE_DIR}/include/dmn-discovery-auth.hpp)
     dmn_add_build_interface_sources(dmn
-      "${PROJECT_SOURCE_DIR}/include/dmn-dmesgnet-discovery.hpp")
+      "${PROJECT_SOURCE_DIR}/include/dmn-dmesgnet-discovery.hpp"
+      "${PROJECT_SOURCE_DIR}/include/dmn-discovery-auth.hpp")
   endif()
 
   GENERATE_PROTOBUF(dmn
@@ -499,7 +501,8 @@ install(TARGETS dmn-gatt
 
 # Install the public API headers for the enabled feature set. The
 # dmn-discovery-* pattern excludes the private backend/detail headers; the
-# public bootstrap header is installed explicitly below.
+# public bootstrap header, and the public auth seam used by the DMesgNet
+# discovery header, are installed explicitly below.
 set(DMN_EXCLUDED_PUBLIC_HEADER_PATTERNS)
 
 list(APPEND DMN_EXCLUDED_PUBLIC_HEADER_PATTERNS
@@ -568,6 +571,13 @@ install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/
 
 if (ENABLE_DMN_DISCOVERY)
   install(FILES ${PROJECT_SOURCE_DIR}/include/dmn-discovery-bootstrap.hpp
+          DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/dmn
+          COMPONENT Development
+  )
+endif()
+
+if (ENABLE_DMN_DISCOVERY AND ENABLE_DMN_DMESGNET)
+  install(FILES ${PROJECT_SOURCE_DIR}/include/dmn-discovery-auth.hpp
           DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/dmn
           COMPONENT Development
   )

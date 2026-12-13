@@ -2,6 +2,17 @@
 
 **Status:** Research-backed draft; proposed work, not an approved commitment.
 
+**Progress update (2026-12-08):** Opportunity 1 (installable CMake package)
+and the first slice of opportunity 3 (DNS-SD discovery library, discover
+bootstrap, and DMesgNet discovery integration Phase 9.1) are now implemented.
+Opportunity 2 (DMesgNet hardening) is specified in
+[`dmn-dmesgnet-hardening-spec.md`](specs/dmn-dmesgnet-hardening-spec.md), and
+the remainder of opportunity 3 (discovery Phase 9.2 authentication and
+cross-process qualification) is specified in
+[`dmn-discovery-phase-9-2-spec.md`](specs/dmn-discovery-phase-9-2-spec.md).
+Sections below that describe the package export as commented out or the
+discovery implementation as in progress are retained as historical context.
+
 ## Purpose and constraints
 
 This is a repository-wide product and architecture survey, not a line-by-line
@@ -36,9 +47,9 @@ Dmn already has a broad foundation:
 - **Applications:** Kafka examples and a DMesg daemon stub; BlueZ discovery
   and ANCS CLIs; a shared Bluetooth engine; GTK and COSMIC Bluetooth apps.
   The Bluetooth apps support a hardware-free demo mode.
-- **Reuse gap:** libraries and headers have CMake install rules, but the
-  project does not install an exported CMake package that a downstream
-  `find_package()` call can consume.
+- **Reuse:** the libraries now install as an exported CMake package
+  (`find_package(Dmn CONFIG)`, `Dmn::` namespaced targets); keeping the
+  package accurate as targets evolve remains an ongoing maintenance duty.
 - **Development and validation:** extensive focused tests, private-bus BlueZ
   fakes, fault-injection tests, and optional feature build gates.
 
@@ -53,9 +64,9 @@ consensus.
 Treat Dmn as a reusable C++ library with optional Linux applications, not one
 ever-growing application:
 
-1. **First improve reuse:** export and test the libraries as installable CMake
-   targets. This is a directly evidenced integration gap, though external
-   consumer demand still needs validation.
+1. **~~First improve reuse~~ (done):** the libraries are exported and tested
+   as an installable CMake package; see
+   [`cmake-package-spec.md`](specs/cmake-package-spec.md).
 2. **For network users:** make DMesgNet failure behavior observable and
    deterministic before adding discovery or another transport. This improves
    the existing messaging story without claiming consensus or guaranteed
@@ -114,21 +125,26 @@ competitive superiority.
 
 | Priority | Opportunity | Value hypothesis | Effort / risk |
 | --- | --- | --- | --- |
-| 1 | Installable CMake package for library consumers | Removes source-tree/manual-linking friction for downstream C++ users | Small-to-medium; dependency and generated-header packaging needs care |
+| 1 | ~~Installable CMake package for library consumers~~ (implemented) | Removes source-tree/manual-linking friction for downstream C++ users | Small-to-medium; dependency and generated-header packaging needs care |
 | 2 | Harden DMesgNet's current behavior and observability | Makes existing message flows easier to diagnose and failures more explicit | Medium; preserves only best-effort semantics |
-| 3 | DNS-SD discovery library and endpoint configuration | Can reduce manual peer lookup; automatic DMesgNet integration needs transport work | Medium-to-large; discovery is not authentication |
+| 3 | DNS-SD discovery library and endpoint configuration (library and Phase 9.1 integration implemented; Phase 9.2 authentication remains) | Can reduce manual peer lookup; automatic DMesgNet integration needs transport work | Medium-to-large; discovery is not authentication |
 | 4 | Bluetooth battery visibility | Adds optional device status to the existing browser | Small-to-medium; demand and device support are uncertain |
 | 5 | Optional user-session Bluetooth monitor service | Lets explicit monitoring outlive the application process and supports multiple frontends | Large; a detailed proposal already exists |
 | 6 | Optional MQTT transport for DMesgNet | Offers a lighter broker integration alongside Kafka | Medium; new dependency and transport semantics |
 
-The installed-package work is the best first contribution if the target is
-library reuse.
-DMesgNet hardening is a prerequisite for additional network integrations, but
-it does not make the protocol suitable for safety-critical work. DNS-SD and
-Bluetooth status are independent product directions; select between them
-based on user feedback rather than starting both in parallel.
+DMesgNet hardening is the best first contribution now that the
+installed-package work is done. It is also a prerequisite for additional
+network integrations, but it does not make the protocol suitable for
+safety-critical work. DNS-SD and Bluetooth status are independent product
+directions; select between them based on user feedback rather than starting
+both in parallel.
 
-### 1. Make existing libraries installable as a CMake package
+### 1. Make existing libraries installable as a CMake package (implemented)
+
+**Status:** implemented and validated by the independent consumer fixture
+under `test/cmake-package/`; see
+[`cmake-package-spec.md`](specs/cmake-package-spec.md) for the shipped
+contract. The description below is retained as the original problem statement.
 
 **Problem addressed:** Dmn has reusable static libraries and public headers,
 but the CMake export/install-export statements are commented out. Based on
@@ -338,7 +354,12 @@ Before feature code:
 **Exit:** pick one first audience and one opportunity. Do not start DNS-SD,
 MQTT, Bluetooth battery work, and a resident service as a single initiative.
 
-### Phase 1 — Make installed libraries easy to consume (S–M)
+### Phase 1 — Make installed libraries easy to consume (S–M) — DONE
+
+**Status (2026-12-08):** implemented. The CMake export/install-export calls
+are active, `DmnConfig.cmake` and namespaced `Dmn::` targets are installed,
+and consumer smoke fixtures exist under `test/cmake-package/`. The text below
+is the original plan, retained for reference.
 
 The repository installs static libraries and headers, but the current CMake
 export/install-export calls are commented out. A downstream project therefore
@@ -386,6 +407,10 @@ document config-package and relocatable-config mechanisms.
 
 ### Phase 2 — DMesgNet reliability and truthful status (M)
 
+**Status (2026-12-08):** specified as
+[`dmn-dmesgnet-hardening-spec.md`](specs/dmn-dmesgnet-hardening-spec.md);
+implementation has not started. The text below is the original plan summary.
+
 Follow the existing gap analysis in
 [`dmn-dmesgnet-spec.md`](specs/dmn-dmesgnet-spec.md), starting with input
 validation, repair-path safety, bounded buffers, readiness behavior, and
@@ -411,7 +436,15 @@ without an acknowledgement protocol); docs continue to state that there is no
 authentication, durable history, consensus, or exactly-once delivery. Do not
 make network DLock the acceptance test for this phase.
 
-### Phase 3 — LAN discovery as an optional Dmn feature (M)
+### Phase 3 — LAN discovery as an optional Dmn feature (M) — MOSTLY DONE
+
+**Status (2026-12-08):** the discovery library (Avahi and Bonjour backends),
+the discover-then-connect bootstrap helper, and the DMesgNet discovery
+integration Phase 9.1 (environment-trusted profile) are implemented. The
+remaining work — Phase 9.2 authentication and cross-process qualification —
+is specified in
+[`dmn-discovery-phase-9-2-spec.md`](specs/dmn-discovery-phase-9-2-spec.md).
+The text below is the original plan, retained for reference.
 
 The proposed [discovery specification and test-driven implementation
 plan](specs/dmn-mdns-discovery-spec.md) refines this opportunity. Its ordered

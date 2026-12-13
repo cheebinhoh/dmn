@@ -79,12 +79,14 @@
  *   corresponding coroutine task) and executes it in the singleton asynchronous
  *   thread context.
  * - enterMainLoop(): enables all priority queues, starts the signal-wait thread
- *   which calls sigwait() and dispatches to registered handlers via async
- *   context, then blocks until exitMainLoop() is called.
+ *   and dispatches registered handlers via the async context, then blocks
+ *   until exitMainLoop() is called. exitMainLoop() wakes that waiter with a
+ *   thread-directed SIGUSR1 and joins it before disarming the timer.
  * - runPriorToCreateInstance(): masks SIGALRM, SIGINT, SIGTERM,
- *   SIGQUIT and SIGHUP before any threads are created so that all
+ *   SIGQUIT, SIGHUP, and SIGUSR1 before any threads are created so that all
  *   descendant threads inherit the same signal mask and signals are
- *   delivered only to the dedicated signal-wait thread.
+ *   delivered only to the dedicated signal-wait thread. SIGUSR1 is the
+ *   shutdown wake and is not available to clients after runtime init.
  * - SIGALRM timer is set to the next due TimedJob and rearm whenever change
  *   is needed.
 
@@ -445,7 +447,7 @@ private:
   void setNextTimerAt(TimePoint tp);
 
   std::unique_ptr<Dmn_Proc>
-      m_signalWaitProc{}; ///< Dedicated thread running sigwait().
+      m_signalWaitProc{}; ///< Dedicated thread waiting for runtime signals.
   sigset_t m_mask{};      ///< Signal mask applied to all runtime threads.
   std::unordered_map<int, SignalHandlerHook>
       m_signal_handler_hooks{}; ///< Internal (runtime-managed) signal handler
@@ -488,6 +490,11 @@ private:
   inline static sigset_t s_processSignalMask{}; ///< Signal mask applied to the
                                                 ///< process before singleton
                                                 ///< creation.
+
+  // Thread-directed shutdown wake. SIGALRM cannot be used: a process-wide
+  // alarm can be disarmed or discarded by SIG_IGN, and macOS has no
+  // sigtimedwait to bound that wait. Every runtime thread blocks this signal.
+  static constexpr int kSignalWaitWakeSignal{SIGUSR1};
 }; // class Dmn_Runtime_Manager
 
 template <template <class> class QueueType>
@@ -771,22 +778,26 @@ void Dmn_Runtime_Manager<QueueType>::exitMainLoop() {
   if (!m_main_exit_flag.test_and_set(std::memory_order_release)) {
     m_main_enter_flag.clear(std::memory_order_release);
 
-    // set the last timer, so that signalWaitProc gracefully exit.
-    this->setNextTimer(0, 10000);
-
-    // after setting the main loop enter (false) and exit (true) flags, we just
-    // have to wait for signalWaitProc to gracefully exit as it is triggered
-    // at fixed intervals before we clear the timer.
-    if (m_signalWaitProc) {
+    // Wake the sigwait thread directly. A process-wide SIGALRM can be stolen
+    // by another thread or disarmed by a concurrent exitMainLoop before
+    // sigwait observes it, and this join has no other deadline. Force the
+    // wake signal out of SIG_IGN so macOS does not discard it at generation.
+    if (m_signalWaitProc && m_signalWaitProc->isJoinable()) {
+      struct sigaction wakeAction {};
+      wakeAction.sa_handler = SIG_DFL;
+      sigemptyset(&wakeAction.sa_mask);
+      (void)sigaction(kSignalWaitWakeSignal, &wakeAction, nullptr);
+      (void)m_signalWaitProc->sendSignal(kSignalWaitWakeSignal);
       m_signalWaitProc->wait();
       m_signalWaitProc = {};
     }
-  }
 
-  if (m_pimpl) {
-    this->setNextTimer(
-        0, 0); // disable timer, though m_signalWaitProc should already have
-               // done so; if it has crashed, we still disable the timer here.
+    // Disarm only after the waiter has exited. Doing this from a second
+    // caller used to cancel the only wakeup while the first caller was still
+    // blocked in the join.
+    if (m_pimpl) {
+      this->setNextTimer(0, 0);
+    }
   }
 
   m_main_exit_flag.notify_all();
@@ -818,23 +829,64 @@ void Dmn_Runtime_Manager<QueueType>::enterMainLoop() {
 
   m_signalWaitProc = std::make_unique<Dmn_Proc>(
       "DmnRuntimeManager_SignalWait", [this]() -> void {
-        while (true) {
-          int signo{};
-          int err{};
+        // Consume a pending shutdown wake so it cannot stay queued after the
+        // waiter exits and later take the default terminate action.
+        auto drainWakeSignal{[]() {
+          sigset_t pending{};
+          if (sigpending(&pending) != 0 ||
+              !sigismember(&pending, kSignalWaitWakeSignal)) {
+            return;
+          }
 
-          err = sigwait(&m_mask, &signo);
-          if (err) {
+          sigset_t wake{};
+          sigemptyset(&wake);
+          sigaddset(&wake, kSignalWaitWakeSignal);
+          int drained{};
+          (void)sigwait(&wake, &drained);
+        }};
+
+        while (true) {
+          if (m_main_exit_flag.test(std::memory_order_acquire)) {
+            drainWakeSignal();
+            break;
+          }
+
+#if defined(__APPLE__)
+          // macOS has no sigtimedwait. The directed SIGUSR1 is the wake;
+          // every runtime thread blocks it, and exitMainLoop keeps it out of
+          // SIG_IGN, so another thread cannot discard it.
+          int signo{};
+          const int err{sigwait(&m_mask, &signo)};
+          if (err != 0) {
             throw std::runtime_error("Error in sigwait: " +
                                      std::system_category().message(err));
           }
+#else
+          // Bound the wait so a lost wake cannot park shutdown forever.
+          constexpr long kWaitSliceNsec{100000000};
+          timespec timeout{};
+          timeout.tv_nsec = kWaitSliceNsec;
+          siginfo_t info{};
+          const int signo{sigtimedwait(&m_mask, &info, &timeout)};
+          if (signo < 0) {
+            if (errno == EAGAIN || errno == EINTR) {
+              continue;
+            }
+
+            throw std::runtime_error("Error in sigtimedwait: " +
+                                     std::system_category().message(errno));
+          }
+#endif
 
           if (m_main_exit_flag.test(std::memory_order_acquire)) {
             break;
-          } else {
-            this->addExecTask([this, signo]() {
-              this->execSignalHandlerHookInternal(signo);
-            });
           }
+          if (signo == kSignalWaitWakeSignal) {
+            continue;
+          }
+
+          this->addExecTask(
+              [this, signo]() { this->execSignalHandlerHookInternal(signo); });
         }
       });
 
@@ -930,6 +982,15 @@ void Dmn_Runtime_Manager<QueueType>::runPriorToCreateInstance() {
   sigaddset(&Dmn_Runtime_Manager::s_processSignalMask, SIGTERM);
   sigaddset(&Dmn_Runtime_Manager::s_processSignalMask, SIGQUIT);
   sigaddset(&Dmn_Runtime_Manager::s_processSignalMask, SIGHUP);
+  sigaddset(&Dmn_Runtime_Manager::s_processSignalMask, kSignalWaitWakeSignal);
+
+  struct sigaction wakeAction {};
+  wakeAction.sa_handler = SIG_DFL;
+  sigemptyset(&wakeAction.sa_mask);
+  if (sigaction(kSignalWaitWakeSignal, &wakeAction, nullptr) != 0) {
+    throw std::runtime_error("Error in sigaction: " +
+                             std::string{strerror(errno)});
+  }
 
   err = pthread_sigmask(SIG_BLOCK, &Dmn_Runtime_Manager::s_processSignalMask,
                         &old_mask);

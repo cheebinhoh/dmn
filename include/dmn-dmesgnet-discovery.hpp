@@ -7,9 +7,10 @@
  * Discovery is never connected to DMesgNet implicitly. The caller starts the
  * coordinator and supplies a session factory; the Phase 9.1
  * EnvironmentTrusted factory constructs an unauthenticated, framed TCP
- * session, while a future authenticated factory may perform TLS/mTLS or an
- * equivalent handshake. Every factory receives only validated, owned endpoint
- * data.
+ * session. Phase 9.2 authentication, when enabled by the caller-supplied
+ * factory, proves possession of a pre-shared key and does not encrypt the
+ * DMesgNet stream. Discovery TXT data remains an untrusted key identifier.
+ * Every factory receives only validated, owned endpoint data.
  *
  * Architecture
  * ------------
@@ -38,6 +39,7 @@
 #ifndef DMN_DMESGNET_DISCOVERY_HPP_
 #define DMN_DMESGNET_DISCOVERY_HPP_
 
+#include "dmn-discovery-auth.hpp"
 #include "dmn-discovery.hpp"
 #include "dmn-dmesgnet.hpp"
 
@@ -98,11 +100,12 @@ public:
     /**
      * @brief Report whether the session completed transport setup.
      *
-     * The default is ready for compatibility with simple injected sessions;
-     * authenticated adapters should override this until their handshake
-     * completes.
+     * The default is ready for compatibility with simple injected sessions.
+     * This is DMesgNet readiness, not the handshake result. An authenticated
+     * session may already be authenticated while this remains false until
+     * election or setup completes.
      *
-     * @return True when transport setup has completed.
+     * @return True when the DMesgNet session is ready for normal use.
      */
     [[nodiscard]] virtual bool ready() const noexcept { return true; }
 
@@ -245,6 +248,7 @@ public:
     SessionLost,
     Ready,
     ConnectedUnverified,
+    AuthenticationFailed,
   };
 
   /**
@@ -285,6 +289,22 @@ public:
      * @brief Whether the failed factory operation is eligible for retry.
      */
     bool transient{};
+
+    /**
+     * @brief Typed failure class. Classification must use this, not detail.
+     */
+    enum class Reason : std::uint8_t {
+      Transport,
+      Authentication,
+      Admission,
+      Protocol,
+      Resource,
+    };
+
+    /**
+     * @brief Failure class. Existing two-field initialization stays Transport.
+     */
+    Reason reason{Reason::Transport};
   };
 
   using FactoryResult = std::expected<std::unique_ptr<Session>, FactoryError>;
@@ -294,6 +314,24 @@ public:
   /// The handler must not throw or call barrier operations. Concurrent
   /// callers may invoke it concurrently; it must synchronize its own state.
   using StatusHandler = std::function<void(const Status &)>;
+
+  /**
+   * @brief Authenticate before constructing a session.
+   *
+   * Failed authentication returns a sanitized error and does not call
+   * `make_session`. A connector with a non-empty expected peer identity
+   * rejects a mismatched verified identity before session construction.
+   *
+   * @param authenticator Handshake implementation. It is not stored.
+   * @param io Handshake stream. It is not retained.
+   * @param request Role, identities, and bounds.
+   * @param make_session Called only after success. Must not throw.
+   * @return A session, or a typed factory error with no secret material.
+   */
+  [[nodiscard]] static auto admitAuthenticated(
+      Dmn_DiscoveryAuthenticator &authenticator, Dmn_DiscoveryHandshakeIo &io,
+      const Dmn_DiscoveryHandshakeRequest &request,
+      std::function<std::unique_ptr<Session>()> make_session) -> FactoryResult;
 
   /**
    * @brief Environment-trusted TCP adapter for isolated deployments.

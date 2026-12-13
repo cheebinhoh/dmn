@@ -10,9 +10,13 @@
 #include <atomic>
 #include <barrier>
 #include <chrono>
+#include <csignal>
+#include <cstdlib>
 #include <future>
 #include <memory>
+#include <pthread.h>
 #include <stdexcept>
+#include <string_view>
 #include <thread>
 #include <type_traits>
 #include <utility>
@@ -600,4 +604,102 @@ TEST(DmnRuntimeState, ShutdownCancelsPendingStatesAndRejectsNewSubmissions) {
   auto postShutdownState{manager->createState("post-shutdown-state")};
   postShutdownState->setStateFnc([](dmn::Dmn_State &) {});
   EXPECT_FALSE(postShutdownState->run());
+}
+
+namespace {
+
+// A hung exitMainLoop joins forever, so a failed wait cannot be reported by
+// joining that caller. Abort the process once the deadline proves the race.
+void abortIfExitHung(std::string_view why) {
+  ADD_FAILURE() << why;
+  std::_Exit(1);
+}
+
+} // namespace
+
+TEST(DmnRuntimeState, ExitMainLoopReturnsWhenCalledConcurrently) {
+  using namespace std::chrono_literals;
+
+  constexpr int kIterations{20};
+  for (int iteration = 0; iteration < kIterations; ++iteration) {
+    auto manager{runtime()};
+    Runtime_Main_Loop loop{manager};
+    std::this_thread::sleep_for(50ms);
+
+    std::barrier start{2};
+    std::atomic_int returned{};
+    auto callExit{[&]() {
+      start.arrive_and_wait();
+      manager->exitMainLoop();
+      returned.fetch_add(1, std::memory_order_release);
+    }};
+    std::thread first{callExit};
+    std::thread second{callExit};
+
+    const auto deadline{std::chrono::steady_clock::now() + 2s};
+    while (returned.load(std::memory_order_acquire) < 2 &&
+           std::chrono::steady_clock::now() < deadline) {
+      std::this_thread::sleep_for(1ms);
+    }
+    if (returned.load(std::memory_order_acquire) < 2) {
+      abortIfExitHung("concurrent exitMainLoop hung");
+    }
+
+    first.join();
+    second.join();
+    loop.stop();
+  }
+}
+
+TEST(DmnRuntimeState, ExitMainLoopReturnsWhenAlarmIsIgnored) {
+  using namespace std::chrono_literals;
+
+  struct sigaction previous {};
+  struct sigaction ignored {};
+  ignored.sa_handler = SIG_IGN;
+  sigemptyset(&ignored.sa_mask);
+  ASSERT_EQ(sigaction(SIGALRM, &ignored, &previous), 0);
+
+  struct RestoreAlarmAction {
+    struct sigaction action;
+    ~RestoreAlarmAction() { sigaction(SIGALRM, &action, nullptr); }
+  } restore{previous};
+
+  // An unblocked thread with SIG_IGN discards a process-directed SIGALRM
+  // before the runtime waiter can observe the old one-shot timer.
+  std::atomic_bool stopThief{false};
+  std::thread thief{[&stopThief]() {
+    sigset_t alarm{};
+    sigemptyset(&alarm);
+    sigaddset(&alarm, SIGALRM);
+    pthread_sigmask(SIG_UNBLOCK, &alarm, nullptr);
+
+    while (!stopThief.load(std::memory_order_acquire)) {
+      std::this_thread::sleep_for(1ms);
+    }
+  }};
+
+  auto manager{runtime()};
+  Runtime_Main_Loop loop{manager};
+  std::this_thread::sleep_for(50ms);
+
+  std::atomic_bool returned{false};
+  std::thread exiter{[&]() {
+    manager->exitMainLoop();
+    returned.store(true, std::memory_order_release);
+  }};
+
+  const auto deadline{std::chrono::steady_clock::now() + 2s};
+  while (!returned.load(std::memory_order_acquire) &&
+         std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(1ms);
+  }
+  if (!returned.load(std::memory_order_acquire)) {
+    abortIfExitHung("exitMainLoop hung while SIGALRM was ignored");
+  }
+
+  exiter.join();
+  loop.stop();
+  stopThief.store(true, std::memory_order_release);
+  thief.join();
 }
