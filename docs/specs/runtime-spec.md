@@ -17,12 +17,15 @@ other worker threads are started.
 
 `enterMainLoop()` starts the signal-wait thread and blocks the calling thread.
 `exitMainLoop()` sets exit state, wakes that waiter with a thread-directed
-signal, joins it, and only then disables the timer. The waiter also polls on a
-short timeout, so a stolen or disarmed process-wide `SIGALRM` cannot leave the
-join blocked. A concurrent `exitMainLoop()` must not disarm the timer while the
-first caller is still joining. Default SIGINT and SIGTERM hooks request loop
-exit. External signal hooks execute before internal hooks in the runtime async
-context. Register/clear operations are enqueued asynchronously.
+`SIGUSR1`, joins it, and only then disables the timer. The runtime blocks
+`SIGUSR1` in every thread it creates and forces that signal out of `SIG_IGN`,
+so a stolen or ignored process-wide `SIGALRM` cannot leave the join blocked.
+Where `sigtimedwait` exists, the waiter also polls on a short timeout. macOS
+has no `sigtimedwait` and waits with `sigwait`. A concurrent `exitMainLoop()`
+must not disarm the timer while the first caller is still joining. Default
+SIGINT and SIGTERM hooks request loop exit. External signal hooks execute
+before internal hooks in the runtime async context. Register/clear operations
+are enqueued asynchronously.
 
 The runtime serializes job callbacks on one async context. Immediate jobs
 accept callbacks returning `void` or `Dmn_Runtime_Task`; `void` work is wrapped
