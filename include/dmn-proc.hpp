@@ -206,6 +206,20 @@ public:
   [[nodiscard]] auto isJoinable() const -> bool;
 
   /**
+   * @brief Deliver @p signo to the running worker thread.
+   *
+   * Unlike a process-wide @c kill, this targets the worker so another thread
+   * cannot consume the signal. Intended as a wakeup immediately followed by
+   * @c wait() on the same caller. Do not overlap it with destruction or with
+   * another lifecycle operation.
+   *
+   * @param signo Signal number to queue for the worker. Must be greater than 0.
+   * @return @c true if the signal was queued, @c false if the worker is not
+   * running or @c pthread_kill fails.
+   */
+  auto sendSignal(int signo) -> bool;
+
+  /**
    * @brief Return the current or most recently started worker's identifier.
    *
    * The identifier is empty before the first worker starts and remains

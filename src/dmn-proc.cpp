@@ -16,6 +16,7 @@
 
 #include <cassert>
 #include <cerrno>
+#include <csignal>
 #include <cstring>
 #include <functional>
 #include <pthread.h>
@@ -182,6 +183,14 @@ auto Dmn_Proc::wait() -> bool {
   }
 
   return 0 == err;
+}
+
+auto Dmn_Proc::sendSignal(int signo) -> bool {
+  if (signo <= 0 || getState() != State::kRunning) {
+    return false;
+  }
+
+  return pthread_kill(m_th, signo) == 0;
 }
 
 /**

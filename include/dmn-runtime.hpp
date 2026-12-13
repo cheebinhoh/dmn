@@ -79,8 +79,10 @@
  *   corresponding coroutine task) and executes it in the singleton asynchronous
  *   thread context.
  * - enterMainLoop(): enables all priority queues, starts the signal-wait thread
- *   which calls sigwait() and dispatches to registered handlers via async
- *   context, then blocks until exitMainLoop() is called.
+ *   which calls sigtimedwait() and dispatches to registered handlers via async
+ *   context, then blocks until exitMainLoop() is called. exitMainLoop() wakes
+ *   that waiter with a thread-directed signal and joins it before disarming
+ *   the timer.
  * - runPriorToCreateInstance(): masks SIGALRM, SIGINT, SIGTERM,
  *   SIGQUIT and SIGHUP before any threads are created so that all
  *   descendant threads inherit the same signal mask and signals are
@@ -445,7 +447,7 @@ private:
   void setNextTimerAt(TimePoint tp);
 
   std::unique_ptr<Dmn_Proc>
-      m_signalWaitProc{}; ///< Dedicated thread running sigwait().
+      m_signalWaitProc{}; ///< Dedicated thread running sigtimedwait().
   sigset_t m_mask{};      ///< Signal mask applied to all runtime threads.
   std::unordered_map<int, SignalHandlerHook>
       m_signal_handler_hooks{}; ///< Internal (runtime-managed) signal handler
@@ -771,22 +773,21 @@ void Dmn_Runtime_Manager<QueueType>::exitMainLoop() {
   if (!m_main_exit_flag.test_and_set(std::memory_order_release)) {
     m_main_enter_flag.clear(std::memory_order_release);
 
-    // set the last timer, so that signalWaitProc gracefully exit.
-    this->setNextTimer(0, 10000);
-
-    // after setting the main loop enter (false) and exit (true) flags, we just
-    // have to wait for signalWaitProc to gracefully exit as it is triggered
-    // at fixed intervals before we clear the timer.
-    if (m_signalWaitProc) {
+    // Wake the sigwait thread directly. A process-wide SIGALRM can be stolen
+    // by another thread or disarmed by a concurrent exitMainLoop before
+    // sigwait observes it, and this join has no other deadline.
+    if (m_signalWaitProc && m_signalWaitProc->isJoinable()) {
+      (void)m_signalWaitProc->sendSignal(SIGALRM);
       m_signalWaitProc->wait();
       m_signalWaitProc = {};
     }
-  }
 
-  if (m_pimpl) {
-    this->setNextTimer(
-        0, 0); // disable timer, though m_signalWaitProc should already have
-               // done so; if it has crashed, we still disable the timer here.
+    // Disarm only after the waiter has exited. Doing this from a second
+    // caller used to cancel the only wakeup while the first caller was still
+    // blocked in the join.
+    if (m_pimpl) {
+      this->setNextTimer(0, 0);
+    }
   }
 
   m_main_exit_flag.notify_all();
@@ -818,23 +819,39 @@ void Dmn_Runtime_Manager<QueueType>::enterMainLoop() {
 
   m_signalWaitProc = std::make_unique<Dmn_Proc>(
       "DmnRuntimeManager_SignalWait", [this]() -> void {
-        while (true) {
-          int signo{};
-          int err{};
+        // Bound the wait so a lost or disarmed SIGALRM cannot park shutdown
+        // forever. A directed pthread_kill is the fast path.
+        constexpr long kWaitSliceNsec{100000000};
 
-          err = sigwait(&m_mask, &signo);
-          if (err) {
-            throw std::runtime_error("Error in sigwait: " +
-                                     std::system_category().message(err));
+        while (true) {
+          if (m_main_exit_flag.test(std::memory_order_acquire)) {
+            timespec immediate{};
+            siginfo_t drained{};
+            (void)sigtimedwait(&m_mask, &drained, &immediate);
+
+            break;
           }
+
+          timespec timeout{};
+          timeout.tv_nsec = kWaitSliceNsec;
+          siginfo_t info{};
+          const int signo{sigtimedwait(&m_mask, &info, &timeout)};
 
           if (m_main_exit_flag.test(std::memory_order_acquire)) {
             break;
-          } else {
-            this->addExecTask([this, signo]() {
-              this->execSignalHandlerHookInternal(signo);
-            });
           }
+
+          if (signo < 0) {
+            if (errno == EAGAIN || errno == EINTR) {
+              continue;
+            }
+
+            throw std::runtime_error("Error in sigtimedwait: " +
+                                     std::system_category().message(errno));
+          }
+
+          this->addExecTask(
+              [this, signo]() { this->execSignalHandlerHookInternal(signo); });
         }
       });
 

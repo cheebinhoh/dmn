@@ -196,6 +196,10 @@ ADD_TEST_EXECUTABLE(dmn
                       dmn-test-util
 )
 
+# exitMainLoop used to join the signal waiter with no deadline. A lost wakeup
+# parked the whole process until the CI job limit. Fail that binary in a minute.
+set_tests_properties(dmn-test-runtime-state PROPERTIES TIMEOUT 60)
+
 if (ENABLE_DMN_DMESGNET)
   ADD_TEST_EXECUTABLE(dmn
                         dmn-test-dlock-1

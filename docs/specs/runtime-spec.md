@@ -15,9 +15,12 @@ thread, and a platform timer implementation. Its signals are blocked by
 create the runtime through a path that performs this pre-initialization before
 other worker threads are started.
 
-`enterMainLoop()` starts the `sigwait()` thread and blocks the calling thread.
-`exitMainLoop()` sets exit state, arms a short wake timer, joins the signal
-waiter, and disables the timer. Default SIGINT and SIGTERM hooks request loop
+`enterMainLoop()` starts the signal-wait thread and blocks the calling thread.
+`exitMainLoop()` sets exit state, wakes that waiter with a thread-directed
+signal, joins it, and only then disables the timer. The waiter also polls on a
+short timeout, so a stolen or disarmed process-wide `SIGALRM` cannot leave the
+join blocked. A concurrent `exitMainLoop()` must not disarm the timer while the
+first caller is still joining. Default SIGINT and SIGTERM hooks request loop
 exit. External signal hooks execute before internal hooks in the runtime async
 context. Register/clear operations are enqueued asynchronously.
 
