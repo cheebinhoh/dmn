@@ -117,9 +117,18 @@ elseif (NOT DMN_EXPECT_DISCOVERY AND EXISTS "${_bootstrap_header}")
   package_test_error("Discovery-disabled package installed the bootstrap header")
 endif()
 
+set(_auth_header
+    "${_relocated}/${DMN_INSTALL_INCLUDEDIR}/dmn/dmn-discovery-auth.hpp")
+if (DMN_EXPECT_DISCOVERY AND DMN_EXPECT_DMESGNET AND NOT EXISTS "${_auth_header}")
+  package_test_error("Discovery DMesgNet package did not install the auth header")
+elseif ((NOT DMN_EXPECT_DISCOVERY OR NOT DMN_EXPECT_DMESGNET) AND
+        EXISTS "${_auth_header}")
+  package_test_error("Package installed the discovery auth header without its public consumer")
+endif()
+
 file(GLOB _private_discovery_headers
      "${_relocated}/${DMN_INSTALL_INCLUDEDIR}/dmn/dmn-discovery-*.hpp")
-list(REMOVE_ITEM _private_discovery_headers "${_bootstrap_header}")
+list(REMOVE_ITEM _private_discovery_headers "${_bootstrap_header}" "${_auth_header}")
 if (_private_discovery_headers)
   package_test_error("Package installed private discovery headers: ${_private_discovery_headers}")
 endif()
