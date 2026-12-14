@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-core.cpp
  * @brief Private DNS-SD validation and backend construction.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-core.hpp"

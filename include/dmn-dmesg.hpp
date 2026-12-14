@@ -78,10 +78,11 @@
  *   kHandlerConfig_Default.
  *
  * Design notes
- * - Dmn_DMesgHandler keeps per-handler buffers, a mirror of per-topic counters
- *   and conflict state, and a small internal subscriber object. Dmn_DMesg
- *   stores publisher-owned per-handler snapshots alongside its global
- *   per-topic counters and last-published-message cache.
+ * - Dmn_DMesgHandler keeps per-handler buffers and a mirror of per-topic
+ *   counters and conflict state. It is itself the Dmn_Sub; there is no
+ *   separate subscriber object. Dmn_DMesg stores publisher-owned per-handler
+ *   snapshots alongside its global per-topic counters and last-published
+ *   message cache.
  * - Publisher state is serialized by its async context. Public handler state
  *   access and callbacks are serialized by that handler's async context; state
  *   crosses the boundary only as ordered snapshots.
@@ -255,8 +256,8 @@ public:
    * @brief Dmn_DMesgHandler is an IO-style interface for clients to publish
    * and consume dmn::DMesgPb messages. It implements Dmn_Io<DMesgPb>.
    *
-   * The handler composes a small nested subscriber object (Dmn_DMesgHandlerSub)
-   * that integrates with the underlying Dmn_Pub infrastructure. The handler
+   * The handler is the subscriber: it inherits Dmn_Pub::Dmn_Sub and implements
+   * notify() directly. There is no nested Dmn_DMesgHandlerSub. The handler
    * maintains its own filters, async processing callback, per-topic running
    * counters, and a small buffer for arriving messages.
    *

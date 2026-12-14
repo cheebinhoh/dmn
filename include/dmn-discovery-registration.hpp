@@ -7,6 +7,13 @@
  * This model owns no native registration and does not dispatch callbacks.
  * The session owner must serialize access, withdraw native work and drain
  * application callbacks separately.
+ *
+ * Architecture
+ * ------------
+ * Shared private advertisement state above dmn-discovery-core.hpp. The layer
+ * index is in dmn-discovery.hpp. Both platform registration adapters and the
+ * delivery queue use it. It owns no native registration and does not
+ * dispatch application callbacks.
  */
 
 #ifndef DMN_DISCOVERY_REGISTRATION_HPP_

@@ -7,6 +7,14 @@
  * The session itself has no daemon or network implementation. Private
  * adapters may attach worker-owned cancellation hooks and pollers. It is not
  * installed as a public API.
+ *
+ * Architecture
+ * ------------
+ * Shared private orchestration above command admission and callback
+ * dispatch, and below public conversion plus exactly one composition root.
+ * The layer index is in dmn-discovery.hpp. The session owns the state worker
+ * and callback dispatch. It has no daemon and no Avahi or Bonjour types.
+ * Platform adapters attach worker-owned pollers and cancellation hooks.
  */
 
 #ifndef DMN_DISCOVERY_SESSION_HPP_

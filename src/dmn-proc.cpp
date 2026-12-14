@@ -192,11 +192,8 @@ auto Dmn_Proc::sendSignal(int signo) -> bool {
     return false;
   }
 
-  // Zero is the POSIX liveness probe and does not queue a signal.
-  if (signo == 0) {
-    return pthread_kill(m_th, 0) == 0;
-  }
-
+  // pthread_kill(thread, 0) is the probe. Darwin returns ESRCH once the
+  // thread function has exited, even if the thread has not been joined.
   return pthread_kill(m_th, signo) == 0;
 }
 

@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-avahi-record-watch.cpp
  * @brief Owned Avahi SRV/TXT subscriptions for a browse contribution.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-avahi-record-watch.hpp"

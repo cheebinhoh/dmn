@@ -8,6 +8,13 @@
  * queued deltas and uses a reserved notification slot; it remains latched
  * until an explicit reset. The caller serializes access and owns any worker
  * or callback-drain synchronization.
+ *
+ * Architecture
+ * ------------
+ * Shared private orchestration between dmn-discovery-core.hpp and
+ * dmn-discovery-dispatcher.hpp. The layer index is in dmn-discovery.hpp.
+ * It owns ordered data and control queues. It does not know native handles,
+ * workers or application callbacks. The caller serializes access.
  */
 
 #ifndef DMN_DISCOVERY_DELIVERY_HPP_

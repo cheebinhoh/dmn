@@ -3,7 +3,16 @@
  *
  * @file dmn-discovery-avahi-contribution.hpp
  * @brief Worker-owned native operations for one live browse contribution.
+ *
+ * Architecture
+ * ------------
+ * Avahi adapter under the registration-session composition root. The layer
+ * index is in dmn-discovery.hpp. Owns one live browse contribution's
+ * resolver and record watches, and reconciles them through the shared
+ * record model on the state worker. Must not run inside a native callback
+ * or know Dmn_DMesgNet.
  */
+
 #ifndef DMN_DISCOVERY_AVAHI_CONTRIBUTION_HPP_
 #define DMN_DISCOVERY_AVAHI_CONTRIBUTION_HPP_
 

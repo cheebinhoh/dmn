@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-avahi-record-watch.hpp
  * @brief Private, per-contribution Avahi SRV and TXT record watches.
+ *
+ * Architecture
+ * ------------
+ * Avahi adapter under dmn-discovery-avahi-contribution.hpp and above
+ * dmn-discovery-avahi-mapping.hpp. The layer index is in dmn-discovery.hpp.
+ * Owns per-contribution SRV and TXT record browsers. Does not own the Avahi
+ * client or invoke application callbacks.
  */
 
 #ifndef DMN_DISCOVERY_AVAHI_RECORD_WATCH_HPP_

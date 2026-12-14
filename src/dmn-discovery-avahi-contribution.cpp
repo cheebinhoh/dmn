@@ -3,7 +3,11 @@
  *
  * @file dmn-discovery-avahi-contribution.cpp
  * @brief Reconcile Avahi contribution operations with the record model.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
+
 #include "dmn-discovery-avahi-contribution.hpp"
 #include "dmn-discovery-records.hpp"
 

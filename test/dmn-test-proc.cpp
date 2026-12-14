@@ -224,7 +224,7 @@ TEST(DmnProc, ZeroSignalProbesWorkerWithoutQueuing) {
   EXPECT_FALSE(proc.sendSignal(SIGUSR2));
 }
 
-TEST(DmnProc, ZeroSignalRemainsTrueUntilJoin) {
+TEST(DmnProc, ZeroSignalAfterReturnFollowsNativeLifetime) {
   using namespace std::chrono_literals;
 
   std::promise<void> finished;
@@ -233,7 +233,12 @@ TEST(DmnProc, ZeroSignalRemainsTrueUntilJoin) {
 
   ASSERT_TRUE(proc.exec());
   ASSERT_EQ(finishedFuture.wait_for(2s), std::future_status::ready);
+#if !defined(__APPLE__)
+  // Linux keeps a joinable thread signalable until pthread_join. Darwin can
+  // return ESRCH as soon as the thread function has exited, and that exit
+  // races with this observation, so the pre-join result is not asserted there.
   EXPECT_TRUE(proc.sendSignal(0));
+#endif
   EXPECT_TRUE(proc.wait());
   EXPECT_FALSE(proc.sendSignal(0));
 }

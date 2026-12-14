@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-records.cpp
  * @brief Private DNS-SD wire parsing and source reconciliation.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-records.hpp"

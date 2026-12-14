@@ -58,6 +58,58 @@
  * application forwards selected discovery events to it, and its injected
  * transport factory decides whether a peer is merely environment-trusted or
  * cryptographically authenticated.
+ *
+ * Layer index
+ * -----------
+ * Private headers below are not installed. Read this file for the portable
+ * contract, then follow one layer at a time. Each private header names the
+ * file above it and the file below it.
+ *
+ *   application
+ *      |
+ *      +--> dmn-discovery-bootstrap.hpp   TXT and host:port helper; no connect
+ *      +--> dmn-dmesgnet-discovery.hpp    admission only; factory owns transport
+ *      |         |
+ *      |         `--> dmn-discovery-auth.hpp   handshake seam; no DNS-SD types
+ *      |
+ *   dmn-discovery.hpp                     this public boundary
+ *      |
+ *   dmn-discovery-public-conversion.hpp   copies public values to core values
+ *   dmn-discovery-session.hpp             state worker and callback dispatch
+ *      |
+ *      +--> dmn-discovery-command.hpp     bounded commands and poller seam
+ *      +--> dmn-discovery-dispatcher.hpp  one callback thread, drain barriers
+ *      |         |
+ *      |         `--> dmn-discovery-delivery.hpp   ordered queues
+ *      +--> dmn-discovery-records.hpp     observed SRV/TXT/address model
+ *      +--> dmn-discovery-registration.hpp advertisement state, no native I/O
+ *      +--> dmn-discovery-retry.hpp       caller-driven schedule, no threads
+ *      +--> dmn-discovery-slots.hpp       lease count; does not free handles
+ *      |
+ *   dmn-discovery-core.hpp                keys, errors, options, validation
+ *      |
+ *   exactly one composition root, selected in src/dmn-discovery.cpp:
+ *      dmn-discovery-avahi-registration-session.hpp
+ *         dmn-discovery-avahi.hpp            poll and client owner
+ *         dmn-discovery-avahi-browser.hpp
+ *         dmn-discovery-avahi-contribution.hpp
+ *            dmn-discovery-avahi-resolver.hpp
+ *            dmn-discovery-avahi-record-watch.hpp
+ *         dmn-discovery-avahi-registration.hpp
+ *         dmn-discovery-avahi-mapping.hpp and dmn-discovery-avahi-error.hpp
+ *      dmn-discovery-bonjour-sessions.hpp
+ *         dmn-discovery-bonjour-poll.hpp     DNSServiceRef poll and lifetime
+ *         dmn-discovery-bonjour-operation.hpp
+ *         dmn-discovery-bonjour-browser.hpp
+ *         dmn-discovery-bonjour-contribution.hpp
+ *            dmn-discovery-bonjour-record.hpp
+ *            dmn-discovery-bonjour-address.hpp
+ *         dmn-discovery-bonjour-registration.hpp
+ *         dmn-discovery-bonjour-mapping.hpp
+ *
+ * A platform adapter must not include the other platform's headers. Neither
+ * adapter includes Dmn_DMesgNet. Adding a backend means a new composition
+ * root and native adapters, not a change to this public header.
  */
 
 #ifndef DMN_DISCOVERY_HPP_

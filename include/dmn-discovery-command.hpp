@@ -7,6 +7,14 @@
  * Ordinary commands have bounded nonblocking admission. Reset and stop have
  * separately bounded, per-session control slots. Duplicate pending controls
  * share one completion; stop cannot be starved by the ordinary queue.
+ *
+ * Architecture
+ * ------------
+ * Shared private orchestration, above dmn-discovery-core.hpp and below
+ * dmn-discovery-session.hpp. The layer index is in dmn-discovery.hpp.
+ * DiscoveryCommandWorker admits bounded commands. DiscoveryCommandPoller is
+ * the seam implemented by DiscoveryAvahiPoller and DiscoveryBonjourPoller.
+ * This file does not know Avahi, Bonjour or application callbacks.
  */
 
 #ifndef DMN_DISCOVERY_COMMAND_HPP_

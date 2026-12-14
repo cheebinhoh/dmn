@@ -12,6 +12,11 @@
  *
  * This implementation is private and is not installed. Operations other than
  * wake() run on the state worker.
+ *
+ * Layer: macOS poll seam under dmn-discovery-bonjour-sessions.hpp, reached
+ * through dmn-discovery-bonjour-operation.hpp. The full stack is indexed in
+ * dmn-discovery.hpp. There is no Bonjour native header; native calls live
+ * in src/dmn-discovery-bonjour-native.cpp.
  */
 
 #ifndef DMN_DISCOVERY_BONJOUR_POLL_HPP_

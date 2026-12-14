@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-bonjour-record.hpp
  * @brief Private Bonjour SRV and TXT record subscriptions.
+ *
+ * Architecture
+ * ------------
+ * Bonjour adapter under dmn-discovery-bonjour-contribution.hpp and above
+ * dmn-discovery-bonjour-operation.hpp. The layer index is in
+ * dmn-discovery.hpp. Owns one SRV or TXT watch. Endpoint reconciliation
+ * stays in the contribution owner and the shared record model.
  */
 
 #ifndef DMN_DISCOVERY_BONJOUR_RECORD_HPP_

@@ -210,18 +210,19 @@ public:
    * is 0.
    *
    * A positive @p signo is queued for that worker only, so another thread
-   * cannot consume it. Zero does not queue a signal: it asks whether the
-   * worker thread still exists. @c pthread_kill reports that the thread still
-   * exists until it is joined, including after its task has returned. A
-   * negative @p signo is a caller error.
+   * cannot consume it. Zero does not queue a signal: it asks whether that
+   * worker can still be targeted. The probe is true while the task is
+   * running. After the task returns, Linux may still report true until join;
+   * macOS reports false once the thread has exited. Both report false after
+   * join. A negative @p signo is a caller error.
    *
    * Intended as a wakeup immediately followed by @c wait() on the same caller.
    * Do not overlap it with destruction or with another lifecycle operation.
    *
    * @param signo Signal number to queue, or 0 to probe the worker.
-   * @return @c true if a positive signal was queued, or if a zero probe finds
-   * that the worker still exists. @c false if the worker is not running or
-   * the probe or send fails.
+   * @return @c true if a positive signal was queued, or if a zero probe can
+   * still target the worker. @c false if the worker is not running or the
+   * probe or send fails.
    */
   auto sendSignal(int signo) -> bool;
 

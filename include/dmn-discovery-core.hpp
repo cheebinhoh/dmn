@@ -6,6 +6,14 @@
  *
  * This backend-neutral foundation owns no native discovery implementation.
  * Its interfaces are internal and must not be installed as a public API.
+ *
+ * Architecture
+ * ------------
+ * Bottom of the shared private stack. The layer index is in
+ * dmn-discovery.hpp. This file owns backend-neutral keys, errors, options
+ * and validation. It owns no native implementation and is not installed.
+ * Command, delivery, records, registration, retry, slots and both platform
+ * mapping headers sit above it.
  */
 
 #ifndef DMN_DISCOVERY_CORE_HPP_

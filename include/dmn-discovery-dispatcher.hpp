@@ -7,6 +7,13 @@
  * One callback thread serves all sessions. Handles retain their stopped
  * snapshot after client shutdown, but cannot create new work. The state
  * worker and native polling handles are owned separately.
+ *
+ * Architecture
+ * ------------
+ * Shared private orchestration above dmn-discovery-delivery.hpp and below
+ * dmn-discovery-session.hpp. The layer index is in dmn-discovery.hpp. One
+ * callback thread serves every session. Native polling and the state worker
+ * are owned separately and must not run application handlers.
  */
 
 #ifndef DMN_DISCOVERY_DISPATCHER_HPP_

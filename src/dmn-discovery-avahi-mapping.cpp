@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-avahi-mapping.cpp
  * @brief Conversion of native Avahi callback values into owned discovery data.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-avahi-mapping.hpp"

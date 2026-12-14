@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-bonjour-record.cpp
  * @brief Worker-owned Bonjour SRV and TXT record watches.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-bonjour-record.hpp"

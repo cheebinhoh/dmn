@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-public-conversion.cpp
  * @brief Copy private discovery state into platform-neutral owned values.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-public-conversion.hpp"

@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-bonjour-poll.cpp
  * @brief Private Bonjour reference polling and lifetime management.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-bonjour-poll.hpp"

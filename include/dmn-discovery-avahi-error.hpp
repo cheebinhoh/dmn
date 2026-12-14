@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-avahi-error.hpp
  * @brief Preserve Avahi error identities and stable public categories.
+ *
+ * Architecture
+ * ------------
+ * Avahi translation beside dmn-discovery-avahi-mapping.hpp and above
+ * dmn-discovery-core.hpp. The layer index is in dmn-discovery.hpp.
+ * Translates Avahi error codes into DiscoveryError plus a stable native
+ * category. Owns no client.
  */
 
 #ifndef DMN_DISCOVERY_AVAHI_ERROR_HPP_

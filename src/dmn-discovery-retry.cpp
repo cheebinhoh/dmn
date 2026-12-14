@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-retry.cpp
  * @brief Monotonic, bounded retry scheduling for discovery operations.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-retry.hpp"

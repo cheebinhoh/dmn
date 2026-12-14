@@ -12,6 +12,10 @@
  * attach to that worker and translate native callbacks into the shared
  * backend-neutral record/session model. No Avahi callback invokes application
  * code directly.
+ *
+ * Layer: Linux poll seam under
+ * dmn-discovery-avahi-registration-session.hpp. The full stack is indexed
+ * in dmn-discovery.hpp. This file does not know Dmn_DMesgNet.
  */
 
 #ifndef DMN_DISCOVERY_AVAHI_HPP_

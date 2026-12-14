@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-dispatcher.cpp
  * @brief Multi-session callback delivery, failure isolation and drains.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-dispatcher.hpp"

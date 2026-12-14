@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-avahi-mapping.hpp
  * @brief Private, bounded conversion of Avahi discovery values.
+ *
+ * Architecture
+ * ------------
+ * Avahi adapter above dmn-discovery-core.hpp. The layer index is in
+ * dmn-discovery.hpp. Browser, resolver and record-watch adapters use it to
+ * copy native callback values into owned Discovery types. It does not own
+ * native objects. Its implementation also uses the shared record model.
  */
 
 #ifndef DMN_DISCOVERY_AVAHI_MAPPING_HPP_

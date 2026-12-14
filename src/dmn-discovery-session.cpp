@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-session.cpp
  * @brief Private integration of browser state and bounded worker lifetimes.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-session.hpp"

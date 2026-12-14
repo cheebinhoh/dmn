@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-bonjour-contribution.hpp
  * @brief Worker-owned Bonjour record and address reconciliation.
+ *
+ * Architecture
+ * ------------
+ * Bonjour adapter under dmn-discovery-bonjour-sessions.hpp. The layer index
+ * is in dmn-discovery.hpp. Reconciles one browse observation's records and
+ * addresses on the state worker through the shared record model. Must not
+ * be driven inside a native callback or know Dmn_DMesgNet.
  */
 
 #ifndef DMN_DISCOVERY_BONJOUR_CONTRIBUTION_HPP_
