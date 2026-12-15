@@ -47,6 +47,10 @@ snapshot / TXT-decoding machinery.
   service subtypes, unicast DNS-SD, or long-running daemon mode.
 - Persistent discovery history, caching across process runs, or reachability
   probing of discovered endpoints.
+- Continuous `watch`, service-type enumeration, a C ABI, and the appliance
+  board. Those are proposed in
+  [dmn-appliance-presence-spec.md](dmn-appliance-presence-spec.md) and do not
+  change this contract.
 - The Kafka test's broker fixture; examples document prerequisites instead of
   embedding infrastructure.
 

@@ -13,7 +13,10 @@ success condition. The `dmn-bluez` library now provides bounded service
 resolution waits and current GATT service/characteristic discovery through
 `Dmn_GattClient` and `Dmn_BluezGattClient`. The CLI-specific
 `--wait-services-resolved` and GATT service-list behaviors specified below
-remain design requirements and are not implemented.
+remain design requirements and are not implemented. Their private-bus
+application test is scheduled by
+[dmn-appliance-presence-spec.md](dmn-appliance-presence-spec.md); this
+document remains the behavior source.
 
 ## 1. Goal and boundaries
 

@@ -66,6 +66,11 @@ reimplement Avahi over `Dmn_DbusClient`, embed `avahi-core`, or require
 - Guaranteeing every service, every address, a fresh network query, a bounded
   discovery time, cross-subnet discovery or successful remote communication.
 
+A later Linux batch may add an explicit service-type operation and a separate
+appliance window. That work is specified in
+[dmn-appliance-presence-spec.md](dmn-appliance-presence-spec.md). It does not
+weaken the non-goals above and does not make this library a graphical browser.
+
 ### Product deliverable and acceptance boundary
 
 The deliverable is an installable C++ library with which an independent
