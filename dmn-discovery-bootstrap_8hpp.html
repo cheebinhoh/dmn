@@ -93,7 +93,7 @@ $(function(){initNavTree('dmn-discovery-bootstrap_8hpp.html','',''); });
 </div><!--header-->
 <div class="contents">
 
-<p>Discover-then-connect bootstrap helpers on top of the DNS-SD discovery client.  
+<p>Discover-then-extract bootstrap helpers on top of the DNS-SD client.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="dmn-discovery_8hpp_source.html">dmn-discovery.hpp</a>&quot;</code><br />
 <code>#include &lt;chrono&gt;</code><br />
@@ -138,13 +138,13 @@ Functions</h2></td></tr>
 <a class="el" href="dmn-discovery_8hpp.html#a776d9aaaea52dbb8d3bd9adba7461be6">Dmn_DiscoveryValueResult</a>&lt; <a class="el" href="structdmn_1_1Dmn__DiscoveryBootstrapResult.html">Dmn_DiscoveryBootstrapResult</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>dmn::detail::pollFirstDiscoveryBootstrap</b> (const <a class="el" href="structdmn_1_1Dmn__DiscoveryBootstrapRequest.html">Dmn_DiscoveryBootstrapRequest</a> &amp;request, const <a class="el" href="#af11b2ed7f7cdb66cb9b40e4115459c0c">DiscoveryBootstrapPoll</a> &amp;poll, const std::function&lt; void(std::chrono::milliseconds)&gt; &amp;sleep)</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Discover-then-connect bootstrap helpers on top of the DNS-SD discovery client. </p>
+<div class="textblock"><p>Discover-then-extract bootstrap helpers on top of the DNS-SD client. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md26"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md41"></a>
 Overview</h2>
 <p>This header defines the MVP bootstrap layer specified in docs/specs/dmn-discover-bootstrap-spec.md. An agent advertises a service whose TXT record carries bootstrap metadata (for example <span class="tt">bootstrap=broker.example:9092</span>), and a client obtains one validated endpoint through a single bounded helper call instead of composing browse, snapshot polling and TXT decoding itself.</p>
 <p>The helpers are a thin composition over Dmn_DiscoveryClient. They add no new backend, no new threading model, and no trust decision: TXT data is validated for format only, remains untrusted input, and consumers are responsible for content policy (for example requiring TLS).</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md27"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md42"></a>
 Key Responsibilities</h2>
 <ul>
 <li>Validate and encode DNS-SD TXT entries per RFC 6763 section 6.</li>
@@ -152,9 +152,12 @@ Key Responsibilities</h2>
 <li>Validate a <span class="tt">host:port</span> bootstrap endpoint string without resolving it.</li>
 <li>Wait for the first fully resolved candidate of a service type and extract one TXT value, within a mandatory caller-supplied deadline.</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md28"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md43"></a>
 Thread-Safety</h2>
-<p>The pure helpers are reentrant. resolveFirstDiscoveryBootstrap() blocks the calling thread until a match, an error, or the deadline; it never invokes a caller-supplied browser handler. The overload creating an internal client stops its browser and shuts the client down on every exit path. </p>
+<p>The pure helpers are reentrant. resolveFirstDiscoveryBootstrap() blocks the calling thread until a match, an error, or the deadline; it never invokes a caller-supplied browser handler. The overload creating an internal client stops its browser and shuts the client down on every exit path.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md44"></a>
+Architecture</h2>
+<p>This header sits above <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a> and is not part of the native stack. See that header's layer index. It composes the public client only. It does not connect a socket, choose Avahi or Bonjour, or decide trust. </p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Typedef Documentation</h2>
 <a id="af11b2ed7f7cdb66cb9b40e4115459c0c" name="af11b2ed7f7cdb66cb9b40e4115459c0c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af11b2ed7f7cdb66cb9b40e4115459c0c">&#9670;&#160;</a></span>DiscoveryBootstrapPoll</h2>

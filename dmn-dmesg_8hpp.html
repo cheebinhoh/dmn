@@ -135,10 +135,10 @@ const char *const&#160;</td><td class="memItemRight" valign="bottom"><b>dmn::kDM
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>DMESG publisher/subscriber wrapper using Protobuf messages. </p>
 <p>Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md36"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md63"></a>
 Overview</h2>
 <p>This header declares Dmn_DMesg, a publisher built on top of Dmn_Pub that exchanges messages using the generated Protobuf type <span class="tt">dmn::DMesgPb</span> (proto/dmn-dmesg.proto). It also declares Dmn_DMesg::Dmn_DMesgHandler, a light-weight, IO-style handler that client code holds (via std::shared_ptr) to publish and consume DMesgPb messages.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md37"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md64"></a>
 Design pattern</h2>
 <p>Proxy - Dmn_DMesgHandlerProxy provides a lightweight proxy to Dmn_DMesgHandler instances, offering pointer-like access while allowing the publisher to control and own handler lifetime. Composite - Dmn_DMesgNet builds network I/O on top of Dmn_DMesg, which uses the Dmn_Pub/Dmn_Sub publish-subscribe hierarchy.</p>
 <p>Key responsibilities</p><ul>
@@ -175,7 +175,7 @@ Design pattern</h2>
 <li>HandlerConfig keys (Handler_IncludeSys, Handler_NoTopicFilter) are used to control handler behaviour; defaults are provided in kHandlerConfig_Default.</li>
 </ul>
 <p>Design notes</p><ul>
-<li>Dmn_DMesgHandler keeps per-handler buffers, a mirror of per-topic counters and conflict state, and a small internal subscriber object. Dmn_DMesg stores publisher-owned per-handler snapshots alongside its global per-topic counters and last-published-message cache.</li>
+<li>Dmn_DMesgHandler keeps per-handler buffers and a mirror of per-topic counters and conflict state. It is itself the Dmn_Sub; there is no separate subscriber object. Dmn_DMesg stores publisher-owned per-handler snapshots alongside its global per-topic counters and last-published message cache.</li>
 <li>Publisher state is serialized by its async context. Public handler state access and callbacks are serialized by that handler's async context; state crosses the boundary only as ordered snapshots.</li>
 </ul>
 <p>See also</p><ul>

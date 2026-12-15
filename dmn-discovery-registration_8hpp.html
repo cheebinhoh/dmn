@@ -134,7 +134,10 @@ Functions</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private, caller-serialized advertisement state. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>This model owns no native registration and does not dispatch callbacks. The session owner must serialize access, withdraw native work and drain application callbacks separately. </p>
+<p>This model owns no native registration and does not dispatch callbacks. The session owner must serialize access, withdraw native work and drain application callbacks separately.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md51"></a>
+Architecture</h2>
+<p>Shared private advertisement state above <a class="el" href="dmn-discovery-core_8hpp.html" title="Private, backend-neutral DNS-SD validation and lifecycle seam.">dmn-discovery-core.hpp</a>. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. Both platform registration adapters and the delivery queue use it. It owns no native registration and does not dispatch application callbacks. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

@@ -122,7 +122,10 @@ Functions</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private DNS-SD record and endpoint reconciliation model. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>The model preserves per-source ownership and rejects stale address generations. It represents only records observed by its caller; it does not claim a complete network inventory or perform native DNS operations. </p>
+<p>The model preserves per-source ownership and rejects stale address generations. It represents only records observed by its caller; it does not claim a complete network inventory or perform native DNS operations.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md50"></a>
+Architecture</h2>
+<p>Shared private model above <a class="el" href="dmn-discovery-core_8hpp.html" title="Private, backend-neutral DNS-SD validation and lifecycle seam.">dmn-discovery-core.hpp</a>. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. Avahi and Bonjour contribution adapters feed it observed SRV, TXT and address records. It does not perform native DNS and does not claim a complete network inventory. </p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
 <a id="a7a06431001379e0c04475437d4581fcf" name="a7a06431001379e0c04475437d4581fcf"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a7a06431001379e0c04475437d4581fcf">&#9670;&#160;</a></span>parseSrvRecord()</h2>

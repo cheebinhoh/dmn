@@ -159,7 +159,10 @@ Key Responsibilities</h2>
 </ul>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md24"></a>
 Thread-Safety</h2>
-<p>Implementations must document their own synchronization. The coordinator may call a factory, and therefore an authenticator, concurrently with status callbacks. </p>
+<p>Implementations must document their own synchronization. The coordinator may call a factory, and therefore an authenticator, concurrently with status callbacks.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md25"></a>
+Architecture</h2>
+<p>This is not a DNS-SD layer. It includes no discovery, Avahi, or Bonjour header. Dmn_DMesgNetDiscovery, documented in <a class="el" href="dmn-dmesgnet-discovery_8hpp.html" title="Explicit, policy-gated discovery admission for DMesgNet sessions.">dmn-dmesgnet-discovery.hpp</a>, calls a caller-supplied authenticator through this seam after admission. The discovery stack itself is indexed in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. </p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Typedef Documentation</h2>
 <a id="a9a8dad0d6fb20703ef080b978b5b201c" name="a9a8dad0d6fb20703ef080b978b5b201c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9a8dad0d6fb20703ef080b978b5b201c">&#9670;&#160;</a></span>Dmn_DiscoveryAcceptorPskProvider</h2>

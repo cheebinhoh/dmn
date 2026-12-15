@@ -134,7 +134,10 @@ Enumerations</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private browser, state-worker and callback-dispatch integration. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>The session itself has no daemon or network implementation. Private adapters may attach worker-owned cancellation hooks and pollers. It is not installed as a public API. </p>
+<p>The session itself has no daemon or network implementation. Private adapters may attach worker-owned cancellation hooks and pollers. It is not installed as a public API.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md53"></a>
+Architecture</h2>
+<p>Shared private orchestration above command admission and callback dispatch, and below public conversion plus exactly one composition root. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. The session owns the state worker and callback dispatch. It has no daemon and no Avahi or Bonjour types. Platform adapters attach worker-owned pollers and cancellation hooks. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

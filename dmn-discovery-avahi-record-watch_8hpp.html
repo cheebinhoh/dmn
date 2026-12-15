@@ -118,7 +118,10 @@ std::shared_ptr&lt; <a class="el" href="classdmn_1_1detail_1_1DiscoveryAvahiReco
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private, per-contribution Avahi SRV and TXT record watches. </p>
-<p>Copyright © 2026 Chee Bin HOH. All rights reserved. </p>
+<p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md30"></a>
+Architecture</h2>
+<p>Avahi adapter under <a class="el" href="dmn-discovery-avahi-contribution_8hpp.html" title="Worker-owned native operations for one live browse contribution.">dmn-discovery-avahi-contribution.hpp</a> and above <a class="el" href="dmn-discovery-avahi-mapping_8hpp.html" title="Private, bounded conversion of Avahi discovery values.">dmn-discovery-avahi-mapping.hpp</a>. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. Owns per-contribution SRV and TXT record browsers. Does not own the Avahi client or invoke application callbacks. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

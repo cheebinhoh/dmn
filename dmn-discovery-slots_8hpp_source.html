@@ -93,62 +93,62 @@ $(function(){initNavTree('dmn-discovery-slots_8hpp_source.html','',''); });
 </div><!--header-->
 <div class="contents">
 <a href="dmn-discovery-slots_8hpp.html">Go to the documentation of this file.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span></div>
-<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span> </div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="preprocessor">#ifndef DMN_DISCOVERY_SLOTS_HPP_</span></div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="preprocessor">#define DMN_DISCOVERY_SLOTS_HPP_</span></div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span> </div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="preprocessor">#include &quot;<a class="code" href="dmn-discovery-core_8hpp.html">dmn-discovery-core.hpp</a>&quot;</span></div>
-<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span> </div>
-<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="preprocessor">#include &lt;cstddef&gt;</span></div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="preprocessor">#include &lt;expected&gt;</span></div>
-<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="preprocessor">#include &lt;memory&gt;</span></div>
-<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span> </div>
-<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="keyword">namespace </span>dmn::detail {</div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span> </div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="keyword">struct </span><a class="code hl_struct" href="structdmn_1_1detail_1_1DiscoveryNativeSlotState.html">DiscoveryNativeSlotState</a>;</div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span></div>
-<div class="foldopen" id="foldopen00029" data-start="{" data-end="};">
-<div class="line"><a id="l00029" name="l00029"></a><span class="lineno"><a class="line" href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html">   29</a></span><span class="keyword">class </span><a class="code hl_function" href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#aed5e46969c9893f15d2f117b3f40f079">DiscoveryNativeSlots</a> {</div>
-<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="keyword">public</span>:</div>
-<div class="foldopen" id="foldopen00034" data-start="{" data-end="};">
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno"><a class="line" href="classdmn_1_1detail_1_1DiscoveryNativeSlots_1_1Lease.html">   34</a></span>  <span class="keyword">class </span>Lease {</div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>  <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    Lease() = <span class="keywordflow">default</span>;</div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    ~Lease();</div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    Lease(<span class="keyword">const</span> Lease &amp;) = <span class="keyword">delete</span>;</div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    Lease &amp;operator=(<span class="keyword">const</span> Lease &amp;) = <span class="keyword">delete</span>;</div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    Lease(Lease &amp;&amp;other) <span class="keyword">noexcept</span>;</div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    Lease &amp;operator=(Lease &amp;&amp;other) <span class="keyword">noexcept</span>;</div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span></div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="classdmn_1_1detail_1_1DiscoveryNativeSlots_1_1Lease.html#ae35ad8818d3e0be3876b3fca4bbd96d6">release</a>();</div>
-<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span> </div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>  <span class="keyword">private</span>:</div>
-<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    <span class="keyword">friend</span> <span class="keyword">class </span>DiscoveryNativeSlots;</div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <span class="keyword">explicit</span> Lease(std::shared_ptr&lt;DiscoveryNativeSlotState&gt; state);</div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    std::shared_ptr&lt;DiscoveryNativeSlotState&gt; m_state;</div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>  };</div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span> </div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="preprocessor">#ifndef DMN_DISCOVERY_SLOTS_HPP_</span></div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="preprocessor">#define DMN_DISCOVERY_SLOTS_HPP_</span></div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span> </div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="preprocessor">#include &quot;<a class="code" href="dmn-discovery-core_8hpp.html">dmn-discovery-core.hpp</a>&quot;</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span> </div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="preprocessor">#include &lt;cstddef&gt;</span></div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="preprocessor">#include &lt;expected&gt;</span></div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="preprocessor">#include &lt;memory&gt;</span></div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span> </div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="keyword">namespace </span>dmn::detail {</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span> </div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="keyword">struct </span><a class="code hl_struct" href="structdmn_1_1detail_1_1DiscoveryNativeSlotState.html">DiscoveryNativeSlotState</a>;</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span></div>
+<div class="foldopen" id="foldopen00036" data-start="{" data-end="};">
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno"><a class="line" href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html">   36</a></span><span class="keyword">class </span><a class="code hl_function" href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#aed5e46969c9893f15d2f117b3f40f079">DiscoveryNativeSlots</a> {</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="keyword">public</span>:</div>
+<div class="foldopen" id="foldopen00041" data-start="{" data-end="};">
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno"><a class="line" href="classdmn_1_1detail_1_1DiscoveryNativeSlots_1_1Lease.html">   41</a></span>  <span class="keyword">class </span>Lease {</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>  <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>    Lease() = <span class="keywordflow">default</span>;</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>    ~Lease();</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>    Lease(<span class="keyword">const</span> Lease &amp;) = <span class="keyword">delete</span>;</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    Lease &amp;operator=(<span class="keyword">const</span> Lease &amp;) = <span class="keyword">delete</span>;</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    Lease(Lease &amp;&amp;other) <span class="keyword">noexcept</span>;</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    Lease &amp;operator=(Lease &amp;&amp;other) <span class="keyword">noexcept</span>;</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="classdmn_1_1detail_1_1DiscoveryNativeSlots_1_1Lease.html#ae35ad8818d3e0be3876b3fca4bbd96d6">release</a>();</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span> </div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>  <span class="keyword">private</span>:</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    <span class="keyword">friend</span> <span class="keyword">class </span>DiscoveryNativeSlots;</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    <span class="keyword">explicit</span> Lease(std::shared_ptr&lt;DiscoveryNativeSlotState&gt; state);</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    std::shared_ptr&lt;DiscoveryNativeSlotState&gt; m_state;</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>  };</div>
 </div>
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span></div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>  <span class="keyword">explicit</span> <a class="code hl_function" href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#aed5e46969c9893f15d2f117b3f40f079">DiscoveryNativeSlots</a>(std::size_t limit);</div>
 <div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span></div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>  [[nodiscard]] std::expected&lt;Lease, DiscoveryError&gt; <a class="code hl_function" href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#aef2125b6f4373f5f72e9eaa66e8c8a13">reserve</a>();</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>  <span class="keyword">explicit</span> <a class="code hl_function" href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#aed5e46969c9893f15d2f117b3f40f079">DiscoveryNativeSlots</a>(std::size_t limit);</div>
 <div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span></div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>  [[nodiscard]] std::size_t <a class="code hl_function" href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#a9fcaa59e582decb7c69b2514bf9d6cae">inUse</a>() <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span> </div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span><span class="keyword">private</span>:</div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>  std::shared_ptr&lt;DiscoveryNativeSlotState&gt; m_state;</div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>};</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>  [[nodiscard]] std::expected&lt;Lease, DiscoveryError&gt; <a class="code hl_function" href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#aef2125b6f4373f5f72e9eaa66e8c8a13">reserve</a>();</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span></div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>  [[nodiscard]] std::size_t <a class="code hl_function" href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#a9fcaa59e582decb7c69b2514bf9d6cae">inUse</a>() <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span> </div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span><span class="keyword">private</span>:</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>  std::shared_ptr&lt;DiscoveryNativeSlotState&gt; m_state;</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>};</div>
 </div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span> </div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>} <span class="comment">// namespace dmn::detail</span></div>
-<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span> </div>
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span><span class="preprocessor">#endif </span><span class="comment">// DMN_DISCOVERY_SLOTS_HPP_</span></div>
-<div class="ttc" id="aclassdmn_1_1detail_1_1DiscoveryNativeSlots_1_1Lease_html_ae35ad8818d3e0be3876b3fca4bbd96d6"><div class="ttname"><a href="classdmn_1_1detail_1_1DiscoveryNativeSlots_1_1Lease.html#ae35ad8818d3e0be3876b3fca4bbd96d6">dmn::detail::DiscoveryNativeSlots::Lease::release</a></div><div class="ttdeci">void release()</div><div class="ttdoc">Release the slot once; repeated calls have no effect.</div><div class="ttdef"><b>Definition</b> dmn-discovery-slots.cpp:42</div></div>
-<div class="ttc" id="aclassdmn_1_1detail_1_1DiscoveryNativeSlots_html_a9fcaa59e582decb7c69b2514bf9d6cae"><div class="ttname"><a href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#a9fcaa59e582decb7c69b2514bf9d6cae">dmn::detail::DiscoveryNativeSlots::inUse</a></div><div class="ttdeci">std::size_t inUse() const</div><div class="ttdoc">Copy the number of currently owned slots.</div><div class="ttdef"><b>Definition</b> dmn-discovery-slots.cpp:68</div></div>
-<div class="ttc" id="aclassdmn_1_1detail_1_1DiscoveryNativeSlots_html_aed5e46969c9893f15d2f117b3f40f079"><div class="ttname"><a href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#aed5e46969c9893f15d2f117b3f40f079">dmn::detail::DiscoveryNativeSlots::DiscoveryNativeSlots</a></div><div class="ttdeci">DiscoveryNativeSlots(std::size_t limit)</div><div class="ttdoc">Create an allocator with a finite per-browser native quota.</div><div class="ttdef"><b>Definition</b> dmn-discovery-slots.cpp:52</div></div>
-<div class="ttc" id="aclassdmn_1_1detail_1_1DiscoveryNativeSlots_html_aef2125b6f4373f5f72e9eaa66e8c8a13"><div class="ttname"><a href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#aef2125b6f4373f5f72e9eaa66e8c8a13">dmn::detail::DiscoveryNativeSlots::reserve</a></div><div class="ttdeci">std::expected&lt; Lease, DiscoveryError &gt; reserve()</div><div class="ttdoc">Reserve a slot before invoking a native constructor.</div><div class="ttdef"><b>Definition</b> dmn-discovery-slots.cpp:56</div></div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span> </div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>} <span class="comment">// namespace dmn::detail</span></div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span> </div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span><span class="preprocessor">#endif </span><span class="comment">// DMN_DISCOVERY_SLOTS_HPP_</span></div>
+<div class="ttc" id="aclassdmn_1_1detail_1_1DiscoveryNativeSlots_1_1Lease_html_ae35ad8818d3e0be3876b3fca4bbd96d6"><div class="ttname"><a href="classdmn_1_1detail_1_1DiscoveryNativeSlots_1_1Lease.html#ae35ad8818d3e0be3876b3fca4bbd96d6">dmn::detail::DiscoveryNativeSlots::Lease::release</a></div><div class="ttdeci">void release()</div><div class="ttdoc">Release the slot once; repeated calls have no effect.</div><div class="ttdef"><b>Definition</b> dmn-discovery-slots.cpp:45</div></div>
+<div class="ttc" id="aclassdmn_1_1detail_1_1DiscoveryNativeSlots_html_a9fcaa59e582decb7c69b2514bf9d6cae"><div class="ttname"><a href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#a9fcaa59e582decb7c69b2514bf9d6cae">dmn::detail::DiscoveryNativeSlots::inUse</a></div><div class="ttdeci">std::size_t inUse() const</div><div class="ttdoc">Copy the number of currently owned slots.</div><div class="ttdef"><b>Definition</b> dmn-discovery-slots.cpp:71</div></div>
+<div class="ttc" id="aclassdmn_1_1detail_1_1DiscoveryNativeSlots_html_aed5e46969c9893f15d2f117b3f40f079"><div class="ttname"><a href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#aed5e46969c9893f15d2f117b3f40f079">dmn::detail::DiscoveryNativeSlots::DiscoveryNativeSlots</a></div><div class="ttdeci">DiscoveryNativeSlots(std::size_t limit)</div><div class="ttdoc">Create an allocator with a finite per-browser native quota.</div><div class="ttdef"><b>Definition</b> dmn-discovery-slots.cpp:55</div></div>
+<div class="ttc" id="aclassdmn_1_1detail_1_1DiscoveryNativeSlots_html_aef2125b6f4373f5f72e9eaa66e8c8a13"><div class="ttname"><a href="classdmn_1_1detail_1_1DiscoveryNativeSlots.html#aef2125b6f4373f5f72e9eaa66e8c8a13">dmn::detail::DiscoveryNativeSlots::reserve</a></div><div class="ttdeci">std::expected&lt; Lease, DiscoveryError &gt; reserve()</div><div class="ttdoc">Reserve a slot before invoking a native constructor.</div><div class="ttdef"><b>Definition</b> dmn-discovery-slots.cpp:59</div></div>
 <div class="ttc" id="admn-discovery-core_8hpp_html"><div class="ttname"><a href="dmn-discovery-core_8hpp.html">dmn-discovery-core.hpp</a></div><div class="ttdoc">Private, backend-neutral DNS-SD validation and lifecycle seam.</div></div>
-<div class="ttc" id="astructdmn_1_1detail_1_1DiscoveryNativeSlotState_html"><div class="ttname"><a href="structdmn_1_1detail_1_1DiscoveryNativeSlotState.html">dmn::detail::DiscoveryNativeSlotState</a></div><div class="ttdef"><b>Definition</b> dmn-discovery-slots.cpp:15</div></div>
+<div class="ttc" id="astructdmn_1_1detail_1_1DiscoveryNativeSlotState_html"><div class="ttname"><a href="structdmn_1_1detail_1_1DiscoveryNativeSlotState.html">dmn::detail::DiscoveryNativeSlotState</a></div><div class="ttdef"><b>Definition</b> dmn-discovery-slots.cpp:18</div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

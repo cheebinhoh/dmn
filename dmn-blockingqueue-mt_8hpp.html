@@ -137,9 +137,9 @@ Overview</h2>
 Synchronization and semantics</h2>
 <ul>
 <li>A mutex (m_mutex) protects the internal std::deque&lt;T&gt; m_queue and associated counters (m_push_count, m_pop_count).</li>
-<li>Three condition variables are used:<ul>
-<li>m_not_empty_cond: signalled on push; used by the multi-item timed pop pop(count, timeout) to wait until the queue has at least one item or the target number of items.</li>
-<li>m_empty_cond: signalled when the queue becomes empty; used by waitForEmpty() to wait until all outstanding items have been consumed.</li>
+<li>Two condition variables are used:<ul>
+<li>m_not_empty_cond: signaled on push. pop(), popOptional(), and pop(count, timeout) wait on it.</li>
+<li>m_empty_cond: signaled when the queue becomes empty; used by waitForEmpty() to wait until all outstanding items have been consumed.</li>
 </ul>
 </li>
 <li>Counters:<ul>

@@ -250,7 +250,7 @@ Protected Member Functions</h2></td></tr>
 </div><div class="memdoc">
 <b>Initial value:</b><div class="fragment"><div class="line"> </div>
 <div class="line">      std::function&lt;void(<span class="keyword">const</span> <a class="code hl_struct" href="structdmn_1_1Dmn__DMesg_1_1HandlerEvent.html">HandlerEvent</a> &amp;event)&gt;</div>
-<div class="ttc" id="astructdmn_1_1Dmn__DMesg_1_1HandlerEvent_html"><div class="ttname"><a href="structdmn_1_1Dmn__DMesg_1_1HandlerEvent.html">dmn::Dmn_DMesg::HandlerEvent</a></div><div class="ttdoc">A publisher-ordered handler delivery or conflict-state transition.</div><div class="ttdef"><b>Definition</b> dmn-dmesg.hpp:156</div></div>
+<div class="ttc" id="astructdmn_1_1Dmn__DMesg_1_1HandlerEvent_html"><div class="ttname"><a href="structdmn_1_1Dmn__DMesg_1_1HandlerEvent.html">dmn::Dmn_DMesg::HandlerEvent</a></div><div class="ttdoc">A publisher-ordered handler delivery or conflict-state transition.</div><div class="ttdef"><b>Definition</b> dmn-dmesg.hpp:157</div></div>
 </div><!-- fragment -->
 <p>Observer invoked in handler context in publisher event order. </p>
 <p>Implementations should enqueue bounded work and must not block or call back into the publisher. Do not synchronously wait on either async context, re-enter this handler, or close it from within the callback. </p>
@@ -270,7 +270,7 @@ Protected Member Functions</h2></td></tr>
 </div><div class="memdoc">
 <b>Initial value:</b><div class="fragment"><div class="line"> </div>
 <div class="line">      std::function&lt;std::shared_ptr&lt;Dmn_DMesgHandler&gt;(<span class="keyword">const</span> <a class="code hl_struct" href="structdmn_1_1Dmn__DMesg_1_1HandlerSpec.html">HandlerSpec</a> &amp;)&gt;</div>
-<div class="ttc" id="astructdmn_1_1Dmn__DMesg_1_1HandlerSpec_html"><div class="ttname"><a href="structdmn_1_1Dmn__DMesg_1_1HandlerSpec.html">dmn::Dmn_DMesg::HandlerSpec</a></div><div class="ttdoc">Normalized constructor inputs for a standard or derived handler.</div><div class="ttdef"><b>Definition</b> dmn-dmesg.hpp:185</div></div>
+<div class="ttc" id="astructdmn_1_1Dmn__DMesg_1_1HandlerSpec_html"><div class="ttname"><a href="structdmn_1_1Dmn__DMesg_1_1HandlerSpec.html">dmn::Dmn_DMesg::HandlerSpec</a></div><div class="ttdoc">Normalized constructor inputs for a standard or derived handler.</div><div class="ttdef"><b>Definition</b> dmn-dmesg.hpp:186</div></div>
 </div><!-- fragment -->
 <p>Factory for constructing a standard or derived DMesg handler. </p>
 

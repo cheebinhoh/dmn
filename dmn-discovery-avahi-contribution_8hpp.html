@@ -108,7 +108,10 @@ Classes</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Worker-owned native operations for one live browse contribution. </p>
-<p>Copyright © 2026 Chee Bin HOH. All rights reserved. </p>
+<p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md27"></a>
+Architecture</h2>
+<p>Avahi adapter under the registration-session composition root. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. Owns one live browse contribution's resolver and record watches, and reconciles them through the shared record model on the state worker. Must not run inside a native callback or know Dmn_DMesgNet. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

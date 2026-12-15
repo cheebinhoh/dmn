@@ -120,7 +120,7 @@ $(function(){initNavTree('dmn-dmesg_8cpp.html','',''); });
 <p>Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved.</p>
 <p>This file provides the concrete implementation of the DMesg publisher/subscriber system, which exchanges messages using the generated Protobuf type dmn::DMesgPb.</p>
 <p>Key implementation areas:</p><ul>
-<li>Dmn_DMesgHandlerSub::notify(): the hot-path subscriber callback that filters, routes, and buffers or async-delivers arriving DMesgPb messages.</li>
+<li>Dmn_DMesgHandler::notify(): the hot-path subscriber callback that filters, routes, and buffers or async-delivers arriving DMesgPb messages. The handler inherits Dmn_Sub; it does not wrap another subscriber object.</li>
 <li>Dmn_DMesgHandler: manages per-topic running counters, conflict detection, conflict callbacks, and the writeDMesgInternal() path that stamps and publishes outbound messages.</li>
 <li>Dmn_DMesg: the publisher side, including publishInternal() which applies global conflict detection and advances per-topic running counters, and openHandler()/closeHandler() lifecycle management.</li>
 <li>Playback: newly registered handlers receive the last published message for each topic via playbackLastTopicDMesgPbInternal(). </li>

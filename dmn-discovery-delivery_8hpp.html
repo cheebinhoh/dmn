@@ -130,7 +130,10 @@ Enumerations</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private bounded browser event-delivery state. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>Separate data and control queues are merged by sequence. Overflow clears queued deltas and uses a reserved notification slot; it remains latched until an explicit reset. The caller serializes access and owns any worker or callback-drain synchronization. </p>
+<p>Separate data and control queues are merged by sequence. Overflow clears queued deltas and uses a reserved notification slot; it remains latched until an explicit reset. The caller serializes access and owns any worker or callback-drain synchronization.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md47"></a>
+Architecture</h2>
+<p>Shared private orchestration between <a class="el" href="dmn-discovery-core_8hpp.html" title="Private, backend-neutral DNS-SD validation and lifecycle seam.">dmn-discovery-core.hpp</a> and <a class="el" href="dmn-discovery-dispatcher_8hpp.html" title="Private multi-session callback dispatcher and drain barriers.">dmn-discovery-dispatcher.hpp</a>. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. It owns ordered data and control queues. It does not know native handles, workers or application callbacks. The caller serializes access. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

@@ -130,7 +130,10 @@ std::expected&lt; <a class="el" href="structdmn_1_1detail_1_1DiscoveryAddress.ht
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private, bounded conversion of Avahi discovery values. </p>
-<p>Copyright © 2026 Chee Bin HOH. All rights reserved. </p>
+<p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md29"></a>
+Architecture</h2>
+<p>Avahi adapter above <a class="el" href="dmn-discovery-core_8hpp.html" title="Private, backend-neutral DNS-SD validation and lifecycle seam.">dmn-discovery-core.hpp</a>. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. Browser, resolver and record-watch adapters use it to copy native callback values into owned Discovery types. It does not own native objects. Its implementation also uses the shared record model. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

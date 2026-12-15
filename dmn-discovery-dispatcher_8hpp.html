@@ -117,7 +117,10 @@ Classes</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private multi-session callback dispatcher and drain barriers. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>One callback thread serves all sessions. Handles retain their stopped snapshot after client shutdown, but cannot create new work. The state worker and native polling handles are owned separately. </p>
+<p>One callback thread serves all sessions. Handles retain their stopped snapshot after client shutdown, but cannot create new work. The state worker and native polling handles are owned separately.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md48"></a>
+Architecture</h2>
+<p>Shared private orchestration above <a class="el" href="dmn-discovery-delivery_8hpp.html" title="Private bounded browser event-delivery state.">dmn-discovery-delivery.hpp</a> and below <a class="el" href="dmn-discovery-session_8hpp.html" title="Private browser, state-worker and callback-dispatch integration.">dmn-discovery-session.hpp</a>. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. One callback thread serves every session. Native polling and the state worker are owned separately and must not run application handlers. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

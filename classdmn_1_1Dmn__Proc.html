@@ -143,7 +143,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ae7c5f057b7d07029079c64d7276f13a5" id="r_ae7c5f057b7d07029079c64d7276f13a5"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae7c5f057b7d07029079c64d7276f13a5">isJoinable</a> () const -&gt; bool</td></tr>
 <tr class="memdesc:ae7c5f057b7d07029079c64d7276f13a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether an execution still requires joining.  <br /></td></tr>
 <tr class="memitem:a13a2f31e9d8ba39966736ba3da050448" id="r_a13a2f31e9d8ba39966736ba3da050448"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a13a2f31e9d8ba39966736ba3da050448">sendSignal</a> (int signo) -&gt; bool</td></tr>
-<tr class="memdesc:a13a2f31e9d8ba39966736ba3da050448"><td class="mdescLeft">&#160;</td><td class="mdescRight">Deliver <code class="param">signo</code> to the running worker thread.  <br /></td></tr>
+<tr class="memdesc:a13a2f31e9d8ba39966736ba3da050448"><td class="mdescLeft">&#160;</td><td class="mdescRight">Deliver <code class="param">signo</code> to the running worker, or probe it when <code class="param">signo</code> is 0.  <br /></td></tr>
 <tr class="memitem:ab15571667457353d4250e3642670ddb2" id="r_ab15571667457353d4250e3642670ddb2"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab15571667457353d4250e3642670ddb2">getThreadId</a> () const -&gt; <a class="el" href="#aef72c9dc7a5bc8bc96643c5ba655bdb2">ThreadId</a></td></tr>
 <tr class="memdesc:ab15571667457353d4250e3642670ddb2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the current or most recently started worker's identifier.  <br /></td></tr>
 </table><table class="memberdecls">
@@ -550,15 +550,16 @@ Current State enum value (kNew, kReady, kRunning, kUnknown) </dd></dl>
       </table>
 </div><div class="memdoc">
 
-<p>Deliver <code class="param">signo</code> to the running worker thread. </p>
-<p>Unlike a process-wide <code>kill</code>, this targets the worker so another thread cannot consume the signal. Intended as a wakeup immediately followed by <code><a class="el" href="#a1372ff6e753f214b128883327d44a30b" title="Wait (join) for the asynchronous thread to finish.">wait()</a></code> on the same caller. Do not overlap it with destruction or with another lifecycle operation.</p>
+<p>Deliver <code class="param">signo</code> to the running worker, or probe it when <code class="param">signo</code> is 0. </p>
+<p>A positive <code class="param">signo</code> is queued for that worker only, so another thread cannot consume it. Zero does not queue a signal: it asks whether that worker can still be targeted. The probe is true while the task is running. After the task returns, Linux may still report true until join; macOS reports false once the thread has exited. Both report false after join. A negative <code class="param">signo</code> is a caller error.</p>
+<p>Intended as a wakeup immediately followed by <code><a class="el" href="#a1372ff6e753f214b128883327d44a30b" title="Wait (join) for the asynchronous thread to finish.">wait()</a></code> on the same caller. Do not overlap it with destruction or with another lifecycle operation.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">signo</td><td>Signal number to queue for the worker. Must be greater than 0. </td></tr>
+    <tr><td class="paramname">signo</td><td>Signal number to queue, or 0 to probe the worker. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd><code>true</code> if the signal was queued, <code>false</code> if the worker is not running or <code>pthread_kill</code> fails. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd><code>true</code> if a positive signal was queued, or if a zero probe can still target the worker. <code>false</code> if the worker is not running or the probe or send fails. </dd></dl>
 
 </div>
 </div>

@@ -93,7 +93,7 @@ $(function(){initNavTree('structdmn_1_1Dmn__Runtime__Job.html','','structdmn_1_1
 </div><!--header-->
 <div class="contents">
 
-<p>A unit of work that can be scheduled and executed by <code><a class="el" href="classdmn_1_1Dmn__Runtime__Manager.html">Dmn_Runtime_Manager</a></code>.  
+<p>A unit of work scheduled and executed by <code><a class="el" href="classdmn_1_1Dmn__Runtime__Manager.html" title="Singleton runtime for POSIX signal handling and job scheduling.">Dmn_Runtime_Manager</a></code>.  
  <a href="#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="dmn-runtime_8hpp_source.html">dmn-runtime.hpp</a>&gt;</code></p>
@@ -128,12 +128,12 @@ OnErrorFncType&#160;</td><td class="memItemRight" valign="bottom"><b>m_onErrorFn
 <tr class="memdesc:a87d7692bf493860f2bb85003a1c2c1f0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional handler called when <code>m_fnc</code> throws. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>A unit of work that can be scheduled and executed by <code><a class="el" href="classdmn_1_1Dmn__Runtime__Manager.html">Dmn_Runtime_Manager</a></code>. </p>
+<div class="textblock"><p>A unit of work scheduled and executed by <code><a class="el" href="classdmn_1_1Dmn__Runtime__Manager.html" title="Singleton runtime for POSIX signal handling and job scheduling.">Dmn_Runtime_Manager</a></code>. </p>
 <p>Each job carries:</p><ul>
-<li><code>m_priority</code> : Priority level for scheduling (<code>kSched</code>, <code>kHigh</code>, <code>kMedium</code>, or <code>kLow</code>).</li>
-<li><code>m_fnc</code> : Callable that performs the work. It is invoked with the job metadata so the callable can inspect runtime fields.</li>
-<li><code>m_due</code> : Absolute monotonic time point at which the job becomes eligible for execution (used by timed jobs).</li>
-<li><code>m_onErrorFnc</code> : Optional callable invoked when <code>m_fnc</code> throws. </li>
+<li><code>m_priority</code> : <code>kHigh</code>, <code>kMedium</code>, or <code>kLow</code> for client jobs. <code>kSched</code> is an internal sentinel, not a priority accepted by <code>addJob()</code> or <code>addTimedJob()</code>.</li>
+<li><code>m_fnc</code> : Coroutine-returning callable. A <code>void</code> callable passed to <code>addJob()</code> or <code>addTimedJob()</code> is wrapped so it returns <code><a class="el" href="structdmn_1_1Dmn__Runtime__Task.html" title="A small RAII wrapper around coroutine frame for Dmn_Runtime_Job.">Dmn_Runtime_Task</a></code>.</li>
+<li><code>m_due</code> : Absolute <code>steady_clock</code> time at which a timed job becomes eligible. Immediate jobs leave it unset.</li>
+<li><code>m_onErrorFnc</code> : Optional callable invoked when creating or running <code>m_fnc</code> fails. It receives an <code>exception_ptr&amp;</code>. </li>
 </ul>
 </div><hr/>The documentation for this struct was generated from the following file:<ul>
 <li>include/<a class="el" href="dmn-runtime_8hpp_source.html">dmn-runtime.hpp</a></li>

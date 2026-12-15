@@ -246,7 +246,10 @@ Functions</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private, backend-neutral DNS-SD validation and lifecycle seam. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>This backend-neutral foundation owns no native discovery implementation. Its interfaces are internal and must not be installed as a public API. </p>
+<p>This backend-neutral foundation owns no native discovery implementation. Its interfaces are internal and must not be installed as a public API.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md46"></a>
+Architecture</h2>
+<p>Bottom of the shared private stack. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. This file owns backend-neutral keys, errors, options and validation. It owns no native implementation and is not installed. Command, delivery, records, registration, retry, slots and both platform mapping headers sit above it. </p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
 <a id="adf7cc12e0c453f09b06a2f27adf5916f" name="adf7cc12e0c453f09b06a2f27adf5916f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#adf7cc12e0c453f09b06a2f27adf5916f">&#9670;&#160;</a></span>canonicalizeDomain()</h2>

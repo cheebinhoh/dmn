@@ -115,7 +115,10 @@ Classes</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private, caller-driven discovery retry scheduler. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>The scheduler owns no threads or native handles. Its caller supplies monotonic time and starts the operations returned by takeDue(). Errors remain visible while a retry is in flight, until that operation succeeds. </p>
+<p>The scheduler owns no threads or native handles. Its caller supplies monotonic time and starts the operations returned by takeDue(). Errors remain visible while a retry is in flight, until that operation succeeds.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md52"></a>
+Architecture</h2>
+<p>Shared private scheduler above <a class="el" href="dmn-discovery-core_8hpp.html" title="Private, backend-neutral DNS-SD validation and lifecycle seam.">dmn-discovery-core.hpp</a>. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. The caller supplies monotonic time and starts the operations returned by takeDue(). This file owns no threads and no native handles. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

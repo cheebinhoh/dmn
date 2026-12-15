@@ -93,7 +93,7 @@ $(function(){initNavTree('dmn-runtime_8cpp.html','',''); });
 </div><!--header-->
 <div class="contents">
 
-<p>Dmn_Runtime_Manager_Impl of Dmn_Runtime_Manager.  
+<p>Platform timer used by Dmn_Runtime_Manager to deliver SIGALRM.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="dmn-runtime_8hpp_source.html">dmn-runtime.hpp</a>&quot;</code><br />
 <code>#include &lt;cassert&gt;</code><br />
@@ -116,16 +116,16 @@ Classes</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:a5418a6bda5ea952b0bc6ca2b5a21dff2" id="r_a5418a6bda5ea952b0bc6ca2b5a21dff2"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="dmn-runtime_8hpp.html#a5418a6bda5ea952b0bc6ca2b5a21dff2">dmn::detail::Dmn_Runtime_Manager_Impl_create</a> () -&gt; <a class="el" href="structdmn_1_1detail_1_1Dmn__Runtime__Manager__Impl.html">Dmn_Runtime_Manager_Impl</a> *</td></tr>
-<tr class="memdesc:a5418a6bda5ea952b0bc6ca2b5a21dff2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocate and initialize a platform-specific runtime implementation.  <br /></td></tr>
+<tr class="memdesc:a5418a6bda5ea952b0bc6ca2b5a21dff2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocate the platform timer and leave it disarmed.  <br /></td></tr>
 <tr class="memitem:a898c3c8b0d74ffbc4d97bbd27c4e019c" id="r_a898c3c8b0d74ffbc4d97bbd27c4e019c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="dmn-runtime_8hpp.html#a898c3c8b0d74ffbc4d97bbd27c4e019c">dmn::detail::Dmn_Runtime_Manager_Impl_destroy</a> (<a class="el" href="structdmn_1_1detail_1_1Dmn__Runtime__Manager__Impl.html">Dmn_Runtime_Manager_Impl</a> **) noexcept</td></tr>
-<tr class="memdesc:a898c3c8b0d74ffbc4d97bbd27c4e019c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy and deallocate the platform-specific runtime implementation.  <br /></td></tr>
+<tr class="memdesc:a898c3c8b0d74ffbc4d97bbd27c4e019c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Disarm the timer, delete it when one exists, and free the object.  <br /></td></tr>
 <tr class="memitem:a0579788c11b30cefe7d89be4f7ce0206" id="r_a0579788c11b30cefe7d89be4f7ce0206"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="dmn-runtime_8hpp.html#a0579788c11b30cefe7d89be4f7ce0206">dmn::detail::Dmn_Runtime_Manager_Impl_setNextTimerAt</a> (<a class="el" href="structdmn_1_1detail_1_1Dmn__Runtime__Manager__Impl.html">Dmn_Runtime_Manager_Impl</a> *, <a class="el" href="dmn-runtime_8hpp.html#a323cf1341489cd6447fafc703eea82f7">TimePoint</a> tp)</td></tr>
-<tr class="memdesc:a0579788c11b30cefe7d89be4f7ce0206"><td class="mdescLeft">&#160;</td><td class="mdescRight">Arm the SIGALRM timer to fire at an absolute time point.  <br /></td></tr>
+<tr class="memdesc:a0579788c11b30cefe7d89be4f7ce0206"><td class="mdescLeft">&#160;</td><td class="mdescRight">Arm SIGALRM at an absolute <code>steady_clock</code> time point.  <br /></td></tr>
 <tr class="memitem:a817aef22a5c69fcb0359c774eb0c640a" id="r_a817aef22a5c69fcb0359c774eb0c640a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="dmn-runtime_8hpp.html#a817aef22a5c69fcb0359c774eb0c640a">dmn::detail::Dmn_Runtime_Manager_Impl_setNextTimer</a> (<a class="el" href="structdmn_1_1detail_1_1Dmn__Runtime__Manager__Impl.html">Dmn_Runtime_Manager_Impl</a> *, <a class="el" href="dmn-runtime_8hpp.html#aca3a15c51150c5172bece1d849f3803a">SecInt</a> sec, <a class="el" href="dmn-runtime_8hpp.html#afce47631ccd4278ff17004694e07214c">NSecInt</a> nsec)</td></tr>
-<tr class="memdesc:a817aef22a5c69fcb0359c774eb0c640a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Arm the SIGALRM timer to fire after the given duration.  <br /></td></tr>
+<tr class="memdesc:a817aef22a5c69fcb0359c774eb0c640a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Arm SIGALRM after <code class="param">sec</code> seconds and <code class="param">nsec</code> nanoseconds.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Dmn_Runtime_Manager_Impl of Dmn_Runtime_Manager. </p>
+<div class="textblock"><p>Platform timer used by Dmn_Runtime_Manager to deliver SIGALRM. </p>
 <p>Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved. </p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
 <a id="a5418a6bda5ea952b0bc6ca2b5a21dff2" name="a5418a6bda5ea952b0bc6ca2b5a21dff2"></a>
@@ -143,9 +143,23 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Allocate and initialize a platform-specific runtime implementation. </p>
-<p>Create the Dmn_Runtime_Manager_Impl object and its timer details depending on the compile feature set available, and initialize the timer to be 0 (not runnable). Ownership of the returned object is transferred to the caller, who is responsible for calling Dmn_Runtime_Manager_Impl_destroy to free the object.</p>
-<dl class="section return"><dt>Returns</dt><dd>A pointer to the newly created Dmn_Runtime_Manager_Impl implementation object whose timer is initialized to 0 (not runnable). </dd></dl>
+<p>Allocate the platform timer and leave it disarmed. </p>
+<p>Ownership of the returned object transfers to the caller, which must pass it to Dmn_Runtime_Manager_Impl_destroy().</p>
+<dl class="section return"><dt>Returns</dt><dd>Owning pointer to the new implementation.</dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if the platform timer cannot be created or disarmed.</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>Uses timer_create(CLOCK_MONOTONIC) with SIGEV_SIGNAL and SIGALRM when _POSIX_TIMERS is available. Otherwise marks the setitimer backend ready. A zero it_value disarms either backend. Ownership transfers to the caller, which must call Dmn_Runtime_Manager_Impl_destroy().</p>
+<dl class="section return"><dt>Returns</dt><dd>Owning pointer to the new implementation.</dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if timer_create() fails or the initial disarm fails. A failed disarm also destroys the partial object before the throw. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -172,11 +186,11 @@ Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Destroy and deallocate the platform-specific runtime implementation. </p>
-<p>Destroy the implementation's timer details and freeing the object.</p>
+<p>Disarm the timer, delete it when one exists, and free the object. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">impl_ptr</td><td>The pointer to the implementation detail object. </td></tr>
+    <tr><td class="paramname">impl_ptr</td><td>Address of the implementation pointer. On return, the pointed-to pointer is null. Exceptions during disarm are ignored so destruction can finish.</td></tr>
+    <tr><td class="paramname">impl_ptr</td><td>Address of the implementation pointer. Set to null before return. A throw from the disarm is ignored so the object is still freed. </td></tr>
   </table>
   </dd>
 </dl>
@@ -207,15 +221,21 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Arm the SIGALRM timer to fire after the given duration. </p>
-<p>Set the next timer to be fired after next seconds and nanoseconds.</p>
+<p>Arm SIGALRM after <code class="param">sec</code> seconds and <code class="param">nsec</code> nanoseconds. </p>
+<p>A zero value disarms the timer. The implementation pointer must not be null. Where POSIX timers are unavailable, <code class="param">nsec</code> is truncated to microseconds.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">sec</td><td>Whole-second component of the delay. </td></tr>
-    <tr><td class="paramname">nsec</td><td>Nanosecond component of the delay.</td></tr>
-    <tr><td class="paramname">impl</td><td>The implementation detail object that contains timer. </td></tr>
-    <tr><td class="paramname">sec</td><td>Seconds after that timer is triggered. </td></tr>
-    <tr><td class="paramname">nsec</td><td>Nanoseconds after that timer is triggered. </td></tr>
+    <tr><td class="paramname">sec</td><td>Whole seconds until SIGALRM fires. </td></tr>
+    <tr><td class="paramname">nsec</td><td>Additional nanoseconds until SIGALRM fires.</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>A zero value disarms the timer. The interval is one-shot. On the setitimer fallback, <code class="param">nsec</code> is truncated to microseconds.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">impl</td><td>Platform timer state. Must not be null, and its timer must already have been created. </td></tr>
+    <tr><td class="paramname">sec</td><td>Whole seconds until SIGALRM fires. </td></tr>
+    <tr><td class="paramname">nsec</td><td>Additional nanoseconds until SIGALRM fires. </td></tr>
   </table>
   </dd>
 </dl>
@@ -241,13 +261,19 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Arm the SIGALRM timer to fire at an absolute time point. </p>
-<p>Set the next timer to be fired in future time point.</p>
+<p>Arm SIGALRM at an absolute <code>steady_clock</code> time point. </p>
+<p>A null implementation pointer is ignored. A due time that is not in the future is scheduled 10 microseconds ahead so the timer is not disarmed.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">tp</td><td>Absolute monotonic time point at which the alarm should fire.</td></tr>
-    <tr><td class="paramname">impl</td><td>The implementation detail object that contains timer. </td></tr>
-    <tr><td class="paramname">tp</td><td>The future timepoint that timer is triggered. </td></tr>
+    <tr><td class="paramname">tp</td><td>Absolute monotonic time point at which SIGALRM should fire.</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>A null <code class="param">impl</code> is ignored. A due time that is not in the future is armed 10 microseconds ahead. Zero would disarm the timer, so a past due time must not be passed through as a zero interval.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">impl</td><td>Platform timer state. May be null. </td></tr>
+    <tr><td class="paramname">tp</td><td>Absolute monotonic time at which SIGALRM should fire. </td></tr>
   </table>
   </dd>
 </dl>

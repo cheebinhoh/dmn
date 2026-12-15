@@ -112,7 +112,8 @@ Classes</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private Avahi registration/session integration. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>This is the Linux backend composition root. It connects the shared <span class="tt">DiscoverySessionClient</span> lifecycle and callback dispatcher to Avahi's poller, then owns browser, resolver, record-watch and registration objects on that worker. It produces the same backend-neutral events as Bonjour and does not create DMesgNet sessions. </p>
+<p>This is the Linux backend composition root. It connects the shared <span class="tt">DiscoverySessionClient</span> lifecycle and callback dispatcher to Avahi's poller, then owns browser, resolver, record-watch and registration objects on that worker. It produces the same backend-neutral events as Bonjour and does not create DMesgNet sessions.</p>
+<p>Layer: Linux composition root selected by <a class="el" href="dmn-discovery_8cpp.html" title="Public discovery API backed by the selected native session owner.">src/dmn-discovery.cpp</a>. The full stack is indexed in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. The Bonjour counterpart is <a class="el" href="dmn-discovery-bonjour-sessions_8hpp.html" title="Private Bonjour browser and session integration.">dmn-discovery-bonjour-sessions.hpp</a>; the two roots are never both active. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

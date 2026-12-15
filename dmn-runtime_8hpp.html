@@ -132,10 +132,11 @@ $(function(){initNavTree('dmn-runtime_8hpp.html','',''); });
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:dmn_3A_3ADmn_5FRuntime_5FJob" id="r_dmn_3A_3ADmn_5FRuntime_5FJob"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1Dmn__Runtime__Job.html">dmn::Dmn_Runtime_Job</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A unit of work that can be scheduled and executed by <code><a class="el" href="classdmn_1_1Dmn__Runtime__Manager.html">Dmn_Runtime_Manager</a></code>.  <a href="structdmn_1_1Dmn__Runtime__Job.html#details">More...</a><br /></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A unit of work scheduled and executed by <code><a class="el" href="classdmn_1_1Dmn__Runtime__Manager.html" title="Singleton runtime for POSIX signal handling and job scheduling.">Dmn_Runtime_Manager</a></code>.  <a href="structdmn_1_1Dmn__Runtime__Job.html#details">More...</a><br /></td></tr>
 <tr class="memitem:dmn_3A_3ATimedJobComparator" id="r_dmn_3A_3ATimedJobComparator"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1TimedJobComparator.html">dmn::TimedJobComparator</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Strict-weak-ordering comparator for <code><a class="el" href="structdmn_1_1Dmn__Runtime__Job.html" title="A unit of work that can be scheduled and executed by Dmn_Runtime_Manager.">Dmn_Runtime_Job</a></code> used by the timed-job min-heap.  <a href="structdmn_1_1TimedJobComparator.html#details">More...</a><br /></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Strict-weak-ordering comparator for <code><a class="el" href="structdmn_1_1Dmn__Runtime__Job.html" title="A unit of work scheduled and executed by Dmn_Runtime_Manager.">Dmn_Runtime_Job</a></code> used by the timed-job min-heap.  <a href="structdmn_1_1TimedJobComparator.html#details">More...</a><br /></td></tr>
 <tr class="memitem:dmn_3A_3ADmn_5FRuntime_5FManager_3C_20QueueType_20_3E" id="r_dmn_3A_3ADmn_5FRuntime_5FManager_3C_20QueueType_20_3E"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__Runtime__Manager.html">dmn::Dmn_Runtime_Manager&lt; QueueType &gt;</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Singleton runtime for POSIX signal handling and job scheduling.  <a href="classdmn_1_1Dmn__Runtime__Manager.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-concepts" class="groupheader"><a id="concepts" name="concepts"></a>
 Concepts</h2></td></tr>
@@ -162,65 +163,52 @@ using&#160;</td><td class="memItemRight" valign="bottom"><b>dmn::NSecInt</b> = s
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:a5418a6bda5ea952b0bc6ca2b5a21dff2" id="r_a5418a6bda5ea952b0bc6ca2b5a21dff2"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5418a6bda5ea952b0bc6ca2b5a21dff2">dmn::detail::Dmn_Runtime_Manager_Impl_create</a> () -&gt; <a class="el" href="structdmn_1_1detail_1_1Dmn__Runtime__Manager__Impl.html">Dmn_Runtime_Manager_Impl</a> *</td></tr>
-<tr class="memdesc:a5418a6bda5ea952b0bc6ca2b5a21dff2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocate and initialize a platform-specific runtime implementation.  <br /></td></tr>
+<tr class="memdesc:a5418a6bda5ea952b0bc6ca2b5a21dff2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocate the platform timer and leave it disarmed.  <br /></td></tr>
 <tr class="memitem:a898c3c8b0d74ffbc4d97bbd27c4e019c" id="r_a898c3c8b0d74ffbc4d97bbd27c4e019c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a898c3c8b0d74ffbc4d97bbd27c4e019c">dmn::detail::Dmn_Runtime_Manager_Impl_destroy</a> (<a class="el" href="structdmn_1_1detail_1_1Dmn__Runtime__Manager__Impl.html">Dmn_Runtime_Manager_Impl</a> **) noexcept</td></tr>
-<tr class="memdesc:a898c3c8b0d74ffbc4d97bbd27c4e019c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy and deallocate the platform-specific runtime implementation.  <br /></td></tr>
+<tr class="memdesc:a898c3c8b0d74ffbc4d97bbd27c4e019c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Disarm the timer, delete it when one exists, and free the object.  <br /></td></tr>
 <tr class="memitem:a0579788c11b30cefe7d89be4f7ce0206" id="r_a0579788c11b30cefe7d89be4f7ce0206"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0579788c11b30cefe7d89be4f7ce0206">dmn::detail::Dmn_Runtime_Manager_Impl_setNextTimerAt</a> (<a class="el" href="structdmn_1_1detail_1_1Dmn__Runtime__Manager__Impl.html">Dmn_Runtime_Manager_Impl</a> *, <a class="el" href="#a323cf1341489cd6447fafc703eea82f7">TimePoint</a> tp)</td></tr>
-<tr class="memdesc:a0579788c11b30cefe7d89be4f7ce0206"><td class="mdescLeft">&#160;</td><td class="mdescRight">Arm the SIGALRM timer to fire at an absolute time point.  <br /></td></tr>
+<tr class="memdesc:a0579788c11b30cefe7d89be4f7ce0206"><td class="mdescLeft">&#160;</td><td class="mdescRight">Arm SIGALRM at an absolute <code>steady_clock</code> time point.  <br /></td></tr>
 <tr class="memitem:a817aef22a5c69fcb0359c774eb0c640a" id="r_a817aef22a5c69fcb0359c774eb0c640a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a817aef22a5c69fcb0359c774eb0c640a">dmn::detail::Dmn_Runtime_Manager_Impl_setNextTimer</a> (<a class="el" href="structdmn_1_1detail_1_1Dmn__Runtime__Manager__Impl.html">Dmn_Runtime_Manager_Impl</a> *, <a class="el" href="#aca3a15c51150c5172bece1d849f3803a">SecInt</a> sec, <a class="el" href="#afce47631ccd4278ff17004694e07214c">NSecInt</a> nsec)</td></tr>
-<tr class="memdesc:a817aef22a5c69fcb0359c774eb0c640a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Arm the SIGALRM timer to fire after the given duration.  <br /></td></tr>
+<tr class="memdesc:a817aef22a5c69fcb0359c774eb0c640a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Arm SIGALRM after <code class="param">sec</code> seconds and <code class="param">nsec</code> nanoseconds.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Runtime manager for centralized signal handling and asynchronous jobs. </p>
 <p>Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md70"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md97"></a>
 Overview</h2>
-<p>Dmn_Runtime_Manager provides a single, process‑wide runtime responsible for:</p><ul>
-<li>Managing POSIX signal masking, all worker threads inherit a consistent signal configuration and provide interface to add signal handler hook function(s) that are executed safely in a singleton asynchronous thread context.</li>
-<li>Scheduling and executing asynchronous jobs with priority levels (high/medium/low) as well as delayed (timed) jobs with priority level.</li>
-<li>All jobs are scheduled, serialized and executed in a singleton asynchronous thread context by high, medium and then low priority ordering.</li>
-<li>Executing jobs scheduled through addJob() and addTimedJob() sequentially according to priority within a C++ coroutine execution model.</li>
-</ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md71"></a>
+<p>Dmn_Runtime_Manager is a process-wide singleton that blocks a fixed set of POSIX signals, waits for them on a dedicated thread, and runs jobs and signal-handler hooks on one asynchronous thread.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md98"></a>
 Key Responsibilities</h2>
 <ul>
-<li><b>Singleton lifecycle</b>: The runtime inherits from Dmn_Singleton, and Signal masking is applied before any threads are spawned so all descendant threads inherit the same mask.</li>
-<li><b>Signal handling</b>: The runtime blocks SIGALRM, SIGINT, SIGTERM, SIGQUIT, and SIGHUP during initialization. Internal and external handler hook function(s) can be registered and are invoked from a singleton asynchronous thread context rather than directly inside an async‑signal handler.</li>
-<li><b>Job scheduling</b>:<ul>
-<li>Immediate jobs are placed into priority queues.</li>
-<li>Timed jobs are stored in a min‑heap ordered by absolute microsecond timestamps to guarantee earliest‑first execution.</li>
+<li><b>Singleton lifecycle</b>: Inherits Dmn_Singleton. createInstance() calls runPriorToCreateInstance() once, before the object is constructed. Masking in the constructor is too late: the Dmn_Async base may already have started its thread.</li>
+<li><b>Signal handling</b>: The blocked set is SIGALRM, SIGINT, SIGTERM, SIGQUIT, SIGHUP, and SIGUSR1. pthread_sigmask applies it to the thread that first creates the singleton. Threads created afterward inherit the mask. Threads that already exist do not. No API adds a signal to the block set or the wait set, before or after creation. registerSignalHandlerHook() stores a callback only. A hook runs only when the signal-wait thread receives that signal. SIGUSR1 is the shutdown wake and is never dispatched to hooks.</li>
+<li><b>Job scheduling</b>: Immediate jobs go to the high, medium, or low queue. Each executor turn selects at most one job, preferring higher priority over work already in the scheduler. Timed jobs are steady_clock time points in a min-heap. SIGALRM moves due jobs onto an immediate queue.</li>
+<li><b>Waiting</b>: enterMainLoop() blocks the caller until exitMainLoop(). The waiter uses sigwait on Apple and sigtimedwait elsewhere.</li>
 </ul>
-</li>
-<li><b>Efficient waiting</b>: Integrates with Dmn_Async and Dmn_Async_Wait to avoid busy‑waiting when waiting for new jobs or signals.</li>
-</ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md72"></a>
-Thread‑Safety &amp; Signal‑Safety Notes</h2>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md99"></a>
+Thread-Safety and Signal-Safety</h2>
 <ul>
-<li>Signals are masked in runPriorToCreateInstance() before the runtime singleton asynchronous thread context is created. Masking inside the constructor would be too late because the parent class Dmn_Async singleton asynchronous thread context may already exist without any signal mask.</li>
-<li>Singleton initialization is protected by std::call_once and a static std::once_flag to prevent race conditions in Dmn_Singleton.</li>
-<li>Signal handlers avoid performing non‑async‑signal‑safe operations inside the raw signal handler but are handled through a dedicated Dmn_Proc thread as the singleton asynchronous thread context and then the attached signal handler hook function(s) are executed in the thread context.</li>
+<li>SIG_BLOCK is additive on the creating thread, but only the fixed set is copied into the wait mask. Signals blocked earlier stay blocked and are not waited on.</li>
+<li>Singleton initialization uses std::call_once.</li>
+<li>The signal-wait thread consumes the raw signal and posts hook execution to the asynchronous thread. Hooks and jobs do not run inside an async-signal handler.</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md73"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md100"></a>
 Usage Summary</h2>
 <ul>
-<li>Create or obtain the singleton via Dmn_Singleton::createInstance().</li>
-<li>Register signal handler hook function using registerSignalHandlerHook(signo, hook).</li>
-<li>Enqueue immediate work with addJob() or schedule delayed work with addTimedJob().</li>
-<li>Start processing jobs and signal handler hooks with enterMainLoop() and stop with exitMainLoop().</li>
-<li>job, timedJob and signal handler hooks are all processed in the singleton asynchronous thread context.</li>
+<li>Call Dmn_Singleton::createInstance() before spawning other threads.</li>
+<li>Register hooks with registerSignalHandlerHook(). Only SIGALRM, SIGINT, SIGTERM, SIGQUIT, and SIGHUP are observed. SIGUSR1 is not dispatched.</li>
+<li>Enqueue work with addJob() or addTimedJob().</li>
+<li>Call enterMainLoop(), and stop it with exitMainLoop().</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md74"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md101"></a>
 Implementation Notes</h2>
 <ul>
-<li>This header defines the public API, supporting types, and inline templates. The implementation of Dmn_Runtime_Manager_Impl is provided in the corresponding source file(s).</li>
-<li>Constructor: registers default SIGTERM/SIGINT handlers that call exitMainLoop().</li>
-<li>addJob(): enqueue Dmn_Runtime_Job objects into the appropriate priority buffer, the enterMainLoop() method will start the job executor to process enqueued jobs.</li>
-<li>runRuntimeJobExecutor(): dequeues and executes one job per priority level in order (high → medium → low), then schedules itself again if there are more jobs to be executed.</li>
-<li>addRuntimeJobToCoroutineSchedulerContext(): adds runtime job and its coroutine task to the scheduler context, so that it will be picked up and executed by the coroutine scheduler.</li>
-<li>runRuntimeCoroutineScheduler(): retrieves the scheduled job (and corresponding coroutine task) and executes it in the singleton asynchronous thread context.</li>
-<li>enterMainLoop(): enables all priority queues, starts the signal-wait thread and dispatches registered handlers via the async context, then blocks until exitMainLoop() is called. exitMainLoop() wakes that waiter with a thread-directed SIGUSR1 and joins it before disarming the timer.</li>
-<li>runPriorToCreateInstance(): masks SIGALRM, SIGINT, SIGTERM, SIGQUIT, SIGHUP, and SIGUSR1 before any threads are created so that all descendant threads inherit the same signal mask and signals are delivered only to the dedicated signal-wait thread. SIGUSR1 is the shutdown wake and is not available to clients after runtime init.</li>
-<li>SIGALRM timer is set to the next due TimedJob and rearm whenever change is needed. </li>
+<li>The public API and templates are in this header. The platform timer implementation is in <a class="el" href="dmn-runtime_8cpp.html" title="Platform timer used by Dmn_Runtime_Manager to deliver SIGALRM.">src/dmn-runtime.cpp</a>.</li>
+<li>The constructor registers internal SIGTERM and SIGINT hooks that call exitMainLoop(), and a SIGALRM hook that promotes due timed jobs.</li>
+<li>addJob() starts the executor when the main loop is active and the job count was zero. enterMainLoop() starts it when jobs are already pending.</li>
+<li>runRuntimeJobExecutor() posts one execRuntimeJobInternal() turn. A suspended coroutine is resumed on a later turn, not in the same call.</li>
+<li>exitMainLoop() wakes the waiter with thread-directed SIGUSR1, joins it, then disarms the timer.</li>
+<li>The timer is armed for the earliest due job and rearmed when that due time changes. A due time that is not in the future is scheduled 10 microseconds ahead. </li>
 </ul>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
 <a id="a5418a6bda5ea952b0bc6ca2b5a21dff2" name="a5418a6bda5ea952b0bc6ca2b5a21dff2"></a>
@@ -238,9 +226,23 @@ Implementation Notes</h2>
       </table>
 </div><div class="memdoc">
 
-<p>Allocate and initialize a platform-specific runtime implementation. </p>
-<p>Create the Dmn_Runtime_Manager_Impl object and its timer details depending on the compile feature set available, and initialize the timer to be 0 (not runnable). Ownership of the returned object is transferred to the caller, who is responsible for calling Dmn_Runtime_Manager_Impl_destroy to free the object.</p>
-<dl class="section return"><dt>Returns</dt><dd>A pointer to the newly created Dmn_Runtime_Manager_Impl implementation object whose timer is initialized to 0 (not runnable). </dd></dl>
+<p>Allocate the platform timer and leave it disarmed. </p>
+<p>Ownership of the returned object transfers to the caller, which must pass it to Dmn_Runtime_Manager_Impl_destroy().</p>
+<dl class="section return"><dt>Returns</dt><dd>Owning pointer to the new implementation.</dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if the platform timer cannot be created or disarmed.</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>Uses timer_create(CLOCK_MONOTONIC) with SIGEV_SIGNAL and SIGALRM when _POSIX_TIMERS is available. Otherwise marks the setitimer backend ready. A zero it_value disarms either backend. Ownership transfers to the caller, which must call Dmn_Runtime_Manager_Impl_destroy().</p>
+<dl class="section return"><dt>Returns</dt><dd>Owning pointer to the new implementation.</dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if timer_create() fails or the initial disarm fails. A failed disarm also destroys the partial object before the throw. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -267,11 +269,11 @@ Implementation Notes</h2>
 </table>
 </div><div class="memdoc">
 
-<p>Destroy and deallocate the platform-specific runtime implementation. </p>
-<p>Destroy the implementation's timer details and freeing the object.</p>
+<p>Disarm the timer, delete it when one exists, and free the object. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">impl_ptr</td><td>The pointer to the implementation detail object. </td></tr>
+    <tr><td class="paramname">impl_ptr</td><td>Address of the implementation pointer. On return, the pointed-to pointer is null. Exceptions during disarm are ignored so destruction can finish.</td></tr>
+    <tr><td class="paramname">impl_ptr</td><td>Address of the implementation pointer. Set to null before return. A throw from the disarm is ignored so the object is still freed. </td></tr>
   </table>
   </dd>
 </dl>
@@ -302,15 +304,21 @@ Implementation Notes</h2>
       </table>
 </div><div class="memdoc">
 
-<p>Arm the SIGALRM timer to fire after the given duration. </p>
-<p>Set the next timer to be fired after next seconds and nanoseconds.</p>
+<p>Arm SIGALRM after <code class="param">sec</code> seconds and <code class="param">nsec</code> nanoseconds. </p>
+<p>A zero value disarms the timer. The implementation pointer must not be null. Where POSIX timers are unavailable, <code class="param">nsec</code> is truncated to microseconds.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">sec</td><td>Whole-second component of the delay. </td></tr>
-    <tr><td class="paramname">nsec</td><td>Nanosecond component of the delay.</td></tr>
-    <tr><td class="paramname">impl</td><td>The implementation detail object that contains timer. </td></tr>
-    <tr><td class="paramname">sec</td><td>Seconds after that timer is triggered. </td></tr>
-    <tr><td class="paramname">nsec</td><td>Nanoseconds after that timer is triggered. </td></tr>
+    <tr><td class="paramname">sec</td><td>Whole seconds until SIGALRM fires. </td></tr>
+    <tr><td class="paramname">nsec</td><td>Additional nanoseconds until SIGALRM fires.</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>A zero value disarms the timer. The interval is one-shot. On the setitimer fallback, <code class="param">nsec</code> is truncated to microseconds.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">impl</td><td>Platform timer state. Must not be null, and its timer must already have been created. </td></tr>
+    <tr><td class="paramname">sec</td><td>Whole seconds until SIGALRM fires. </td></tr>
+    <tr><td class="paramname">nsec</td><td>Additional nanoseconds until SIGALRM fires. </td></tr>
   </table>
   </dd>
 </dl>
@@ -336,13 +344,19 @@ Implementation Notes</h2>
       </table>
 </div><div class="memdoc">
 
-<p>Arm the SIGALRM timer to fire at an absolute time point. </p>
-<p>Set the next timer to be fired in future time point.</p>
+<p>Arm SIGALRM at an absolute <code>steady_clock</code> time point. </p>
+<p>A null implementation pointer is ignored. A due time that is not in the future is scheduled 10 microseconds ahead so the timer is not disarmed.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">tp</td><td>Absolute monotonic time point at which the alarm should fire.</td></tr>
-    <tr><td class="paramname">impl</td><td>The implementation detail object that contains timer. </td></tr>
-    <tr><td class="paramname">tp</td><td>The future timepoint that timer is triggered. </td></tr>
+    <tr><td class="paramname">tp</td><td>Absolute monotonic time point at which SIGALRM should fire.</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>A null <code class="param">impl</code> is ignored. A due time that is not in the future is armed 10 microseconds ahead. Zero would disarm the timer, so a past due time must not be passed through as a zero interval.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">impl</td><td>Platform timer state. May be null. </td></tr>
+    <tr><td class="paramname">tp</td><td>Absolute monotonic time at which SIGALRM should fire. </td></tr>
   </table>
   </dd>
 </dl>

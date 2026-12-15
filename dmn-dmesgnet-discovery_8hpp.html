@@ -134,12 +134,13 @@ Classes</h2></td></tr>
 <div class="textblock"><p>Explicit, policy-gated discovery admission for DMesgNet sessions. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
 <p>Discovery is never connected to DMesgNet implicitly. The caller starts the coordinator and supplies a session factory; the Phase 9.1 EnvironmentTrusted factory constructs an unauthenticated, framed TCP session. Phase 9.2 authentication, when enabled by the caller-supplied factory, proves possession of a pre-shared key and does not encrypt the DMesgNet stream. Discovery TXT data remains an untrusted key identifier. Every factory receives only validated, owned endpoint data.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md38"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md65"></a>
 Architecture</h2>
 <p>The integration is intentionally a separate layer from both libraries:</p>
 <p>Dmn_DiscoveryClient --&gt; Dmn_DMesgNetDiscovery --&gt; TransportFactory | | | | | +--&gt; Session | <span class="tt">--&gt; bounded peer/retry state
          </span>--&gt; Avahi or Bonjour | v Dmn_DMesgNet | v Dmn_Io&lt;std::string&gt;</p>
-<p>The coordinator validates and admits copied discovery candidates but does not own an mDNS backend, parse application configuration or infer trust from TXT data. The factory owns transport construction and authentication. Phase 9.1 uses the environment-trusted TCP adapter; Phase 9.2 can replace only that factory/session boundary without changing discovery or Dmn_DMesgNet. </p>
+<p>The coordinator validates and admits copied discovery candidates but does not own an mDNS backend, parse application configuration or infer trust from TXT data. The factory owns transport construction and authentication. Phase 9.1 uses the environment-trusted TCP adapter; Phase 9.2 can replace only that factory/session boundary without changing discovery or Dmn_DMesgNet.</p>
+<p>The discovery stack below Dmn_DiscoveryClient is indexed in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. This coordinator does not include those private headers. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

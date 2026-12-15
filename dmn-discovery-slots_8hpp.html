@@ -112,7 +112,10 @@ Classes</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private quota for owned native discovery operations. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>The owner must retain a lease until its native object has actually been freed, including during asynchronous cancellation. This private quota does not itself own or free native objects. The counter state can outlive the allocator safely when an outstanding lease still owns it. </p>
+<p>The owner must retain a lease until its native object has actually been freed, including during asynchronous cancellation. This private quota does not itself own or free native objects. The counter state can outlive the allocator safely when an outstanding lease still owns it.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md54"></a>
+Architecture</h2>
+<p>Shared private quota above <a class="el" href="dmn-discovery-core_8hpp.html" title="Private, backend-neutral DNS-SD validation and lifecycle seam.">dmn-discovery-core.hpp</a>. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. The session implementation acquires a lease for each native operation. The lease does not free that object; the platform adapter must hold it until the native object is actually freed. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

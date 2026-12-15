@@ -113,7 +113,8 @@ Classes</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private Bonjour browser and session integration. </p>
 <p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
-<p>This is the macOS backend composition root. It connects the shared <span class="tt">DiscoverySessionClient</span> lifecycle and callback dispatcher to one <span class="tt">DiscoveryBonjourPoller</span>, then owns browser, registration and contribution objects on that worker. It produces the same backend-neutral events as the Avahi composition root; it does not create DMesgNet sessions. </p>
+<p>This is the macOS backend composition root. It connects the shared <span class="tt">DiscoverySessionClient</span> lifecycle and callback dispatcher to one <span class="tt">DiscoveryBonjourPoller</span>, then owns browser, registration and contribution objects on that worker. It produces the same backend-neutral events as the Avahi composition root; it does not create DMesgNet sessions.</p>
+<p>Layer: macOS composition root selected by <a class="el" href="dmn-discovery_8cpp.html" title="Public discovery API backed by the selected native session owner.">src/dmn-discovery.cpp</a>. The full stack is indexed in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. The Avahi counterpart is <a class="el" href="dmn-discovery-avahi-registration-session_8hpp.html" title="Private Avahi registration/session integration.">dmn-discovery-avahi-registration-session.hpp</a>; the two roots are never both active. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">

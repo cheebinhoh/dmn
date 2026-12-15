@@ -124,7 +124,10 @@ std::expected&lt; std::array&lt; bool, 2 &gt;, <a class="el" href="structdmn_1_1
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Private conversion between owned public and discovery-core values. </p>
-<p>Copyright © 2026 Chee Bin HOH. All rights reserved. </p>
+<p>Copyright © 2026 Chee Bin HOH. All rights reserved.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md49"></a>
+Architecture</h2>
+<p>Boundary between <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a> and <a class="el" href="dmn-discovery-session_8hpp.html" title="Private browser, state-worker and callback-dispatch integration.">dmn-discovery-session.hpp</a>. The layer index is in <a class="el" href="dmn-discovery_8hpp.html" title="Platform-neutral DNS-SD discovery API declarations and owned values.">dmn-discovery.hpp</a>. <a class="el" href="dmn-discovery_8cpp.html" title="Public discovery API backed by the selected native session owner.">src/dmn-discovery.cpp</a> uses these conversions so public types never include a native header. This file copies values; it does not own a backend. </p>
 </div></div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">
