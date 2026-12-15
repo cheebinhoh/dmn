@@ -23,6 +23,13 @@
  * Implementations must document their own synchronization. The coordinator
  * may call a factory, and therefore an authenticator, concurrently with
  * status callbacks.
+ *
+ * Architecture
+ * ------------
+ * This is not a DNS-SD layer. It includes no discovery, Avahi, or Bonjour
+ * header. Dmn_DMesgNetDiscovery, documented in dmn-dmesgnet-discovery.hpp,
+ * calls a caller-supplied authenticator through this seam after admission.
+ * The discovery stack itself is indexed in dmn-discovery.hpp.
  */
 
 #ifndef DMN_DISCOVERY_AUTH_HPP_

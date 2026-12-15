@@ -6,6 +6,13 @@
  *
  * This implementation is private and is not installed. It is composed by the
  * Bonjour session owner selected by the public factory on macOS.
+ *
+ * Architecture
+ * ------------
+ * Bonjour adapter under dmn-discovery-bonjour-sessions.hpp and above
+ * dmn-discovery-bonjour-operation.hpp. The layer index is in
+ * dmn-discovery.hpp. Owns the worker-side service browser. It is not
+ * installed and does not know Dmn_DMesgNet.
  */
 
 #ifndef DMN_DISCOVERY_BONJOUR_BROWSER_HPP_

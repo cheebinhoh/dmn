@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-bonjour-registration.hpp
  * @brief Private Bonjour service registration adapter.
+ *
+ * Architecture
+ * ------------
+ * Bonjour adapter under dmn-discovery-bonjour-sessions.hpp and above
+ * dmn-discovery-bonjour-operation.hpp plus dmn-discovery-registration.hpp.
+ * The layer index is in dmn-discovery.hpp. Owns one registration. Does not
+ * own session drain or create DMesgNet sessions.
  */
 
 #ifndef DMN_DISCOVERY_BONJOUR_REGISTRATION_HPP_

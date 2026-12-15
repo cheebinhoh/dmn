@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-bonjour-address.hpp
  * @brief Private, interface-scoped Bonjour address subscriptions.
+ *
+ * Architecture
+ * ------------
+ * Bonjour adapter under dmn-discovery-bonjour-contribution.hpp and above
+ * dmn-discovery-bonjour-operation.hpp. The layer index is in
+ * dmn-discovery.hpp. Owns one interface-scoped address lookup. Does not
+ * know session delivery or Dmn_DMesgNet.
  */
 
 #ifndef DMN_DISCOVERY_BONJOUR_ADDRESS_HPP_

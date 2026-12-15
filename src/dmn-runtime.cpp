@@ -2,7 +2,7 @@
  * Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved.
  *
  * @file dmn-runtime.cpp
- * @brief Dmn_Runtime_Manager_Impl of Dmn_Runtime_Manager.
+ * @brief Platform timer used by Dmn_Runtime_Manager to deliver SIGALRM.
  */
 
 #include "dmn-runtime.hpp"
@@ -24,7 +24,8 @@ namespace dmn {
 
 namespace detail {
 
-// Platform specific implementation
+// Platform-specific timer state. POSIX timers are used when available;
+// otherwise the process-wide ITIMER_REAL interval timer is used.
 struct Dmn_Runtime_Manager_Impl {
 #ifdef _POSIX_TIMERS
   timer_t m_timerid{};
@@ -35,14 +36,17 @@ struct Dmn_Runtime_Manager_Impl {
 };
 
 /**
- * @brief Create the Dmn_Runtime_Manager_Impl object and its timer details
- * depending on the compile feature set available, and initialize the
- * timer to be 0 (not runnable). Ownership of the returned object is
- * transferred to the caller, who is responsible for calling
- * Dmn_Runtime_Manager_Impl_destroy to free the object.
+ * @brief Allocate the platform timer and leave it disarmed.
  *
- * @return A pointer to the newly created Dmn_Runtime_Manager_Impl
- * implementation object whose timer is initialized to 0 (not runnable).
+ * Uses timer_create(CLOCK_MONOTONIC) with SIGEV_SIGNAL and SIGALRM when
+ * _POSIX_TIMERS is available. Otherwise marks the setitimer backend ready.
+ * A zero it_value disarms either backend. Ownership transfers to the caller,
+ * which must call Dmn_Runtime_Manager_Impl_destroy().
+ *
+ * @return Owning pointer to the new implementation.
+ *
+ * @throws std::runtime_error if timer_create() fails or the initial disarm
+ * fails. A failed disarm also destroys the partial object before the throw.
  */
 auto Dmn_Runtime_Manager_Impl_create() -> Dmn_Runtime_Manager_Impl * {
   auto *impl = new Dmn_Runtime_Manager_Impl;
@@ -50,7 +54,8 @@ auto Dmn_Runtime_Manager_Impl_create() -> Dmn_Runtime_Manager_Impl * {
 #ifdef _POSIX_TIMERS
   struct sigevent sev {};
 
-  // 1. Setup signal delivery
+  // SIGEV_SIGNAL is process-directed. Another thread that has not blocked
+  // SIGALRM can take the expiry before the waiter.
   sev.sigev_notify = SIGEV_SIGNAL;
   sev.sigev_signo = SIGALRM;
   int err{timer_create(CLOCK_MONOTONIC, &sev, &(impl->m_timerid))};
@@ -78,9 +83,10 @@ auto Dmn_Runtime_Manager_Impl_create() -> Dmn_Runtime_Manager_Impl * {
 }
 
 /**
- * @brief Destroy the implementation's timer details and freeing the object.
+ * @brief Disarm the timer, delete it when one exists, and free the object.
  *
- * @param impl_ptr The pointer to the implementation detail object.
+ * @param impl_ptr Address of the implementation pointer. Set to null before
+ * return. A throw from the disarm is ignored so the object is still freed.
  */
 void Dmn_Runtime_Manager_Impl_destroy(
     Dmn_Runtime_Manager_Impl **impl_ptr) noexcept {
@@ -90,13 +96,12 @@ void Dmn_Runtime_Manager_Impl_destroy(
   try {
     Dmn_Runtime_Manager_Impl_setNextTimer(*impl_ptr, 0, 0);
   } catch (...) {
-    // catch and ignore the exception as runtime is shutting down.
-    // catch, so we still proceed to free the object
+    // Destruction must finish even if the platform timer rejects the disarm.
   }
 
 #ifdef _POSIX_TIMERS
   if ((*impl_ptr)->m_timer_created) {
-    // Ignore errors in destructor; cannot throw from noexcept destructor.
+    // timer_delete errors cannot be reported from this noexcept function.
     (void)timer_delete((*impl_ptr)->m_timerid);
   }
 #endif
@@ -108,10 +113,14 @@ void Dmn_Runtime_Manager_Impl_destroy(
 }
 
 /**
- * @brief Set the next timer to be fired in future time point.
+ * @brief Arm SIGALRM at an absolute @c steady_clock time point.
  *
- * @param impl The implementation detail object that contains timer.
- * @param tp The future timepoint that timer is triggered.
+ * A null @p impl is ignored. A due time that is not in the future is armed
+ * 10 microseconds ahead. Zero would disarm the timer, so a past due time
+ * must not be passed through as a zero interval.
+ *
+ * @param impl Platform timer state. May be null.
+ * @param tp Absolute monotonic time at which SIGALRM should fire.
  */
 void Dmn_Runtime_Manager_Impl_setNextTimerAt(Dmn_Runtime_Manager_Impl *impl,
                                              TimePoint tp) {
@@ -121,17 +130,13 @@ void Dmn_Runtime_Manager_Impl_setNextTimerAt(Dmn_Runtime_Manager_Impl *impl,
 
   TimePoint tpNow{std::chrono::steady_clock::now()};
 
-  // 1. Subtract to get the total duration
   auto diff{tp - tpNow};
 
   if (diff <= std::chrono::nanoseconds::zero()) {
-    Dmn_Runtime_Manager_Impl_setNextTimer(
-        impl, 0, 10000); // run it in next 10 microseconds
+    // 10 microseconds, not zero: a zero it_value disarms the timer.
+    Dmn_Runtime_Manager_Impl_setNextTimer(impl, 0, 10000);
   } else {
-    // 2. Extract the whole seconds
     auto secs{std::chrono::duration_cast<std::chrono::seconds>(diff)};
-
-    // 3. Extract the remaining nanoseconds (the "remainder")
     auto nsecs{
         std::chrono::duration_cast<std::chrono::nanoseconds>(diff - secs)};
 
@@ -140,11 +145,15 @@ void Dmn_Runtime_Manager_Impl_setNextTimerAt(Dmn_Runtime_Manager_Impl *impl,
 }
 
 /**
- * @brief Set the next timer to be fired after next seconds and nanoseconds.
+ * @brief Arm SIGALRM after @p sec seconds and @p nsec nanoseconds.
  *
- * @param impl The implementation detail object that contains timer.
- * @param sec Seconds after that timer is triggered.
- * @param nsec Nanoseconds after that timer is triggered.
+ * A zero value disarms the timer. The interval is one-shot. On the
+ * setitimer fallback, @p nsec is truncated to microseconds.
+ *
+ * @param impl Platform timer state. Must not be null, and its timer must
+ * already have been created.
+ * @param sec Whole seconds until SIGALRM fires.
+ * @param nsec Additional nanoseconds until SIGALRM fires.
  */
 void Dmn_Runtime_Manager_Impl_setNextTimer(Dmn_Runtime_Manager_Impl *impl,
                                            SecInt sec, NSecInt nsec) {
@@ -168,6 +177,7 @@ void Dmn_Runtime_Manager_Impl_setNextTimer(Dmn_Runtime_Manager_Impl *impl,
   struct itimerval timer {};
 
   timer.it_value.tv_sec = sec;
+  // setitimer resolution is microseconds, so sub-microsecond values truncate.
   timer.it_value.tv_usec = nsec / 1000;
 
   timer.it_interval.tv_sec = 0;

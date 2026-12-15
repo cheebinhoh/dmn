@@ -3,6 +3,10 @@
  *
  * @file dmn-discovery-bonjour-native.cpp
  * @brief Native DNSService reference operations.
+ *
+ * Layer: macOS native calls used by dmn-discovery-bonjour-poll.hpp. There
+ * is no paired public or private header. The stack is indexed in
+ * include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-bonjour-poll.hpp"

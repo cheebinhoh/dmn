@@ -9,6 +9,10 @@
  * poller, then owns browser, resolver, record-watch and registration objects
  * on that worker. It produces the same backend-neutral events as Bonjour and
  * does not create DMesgNet sessions.
+ *
+ * Layer: Linux composition root selected by src/dmn-discovery.cpp. The
+ * full stack is indexed in dmn-discovery.hpp. The Bonjour counterpart is
+ * dmn-discovery-bonjour-sessions.hpp; the two roots are never both active.
  */
 
 #ifndef DMN_DISCOVERY_AVAHI_REGISTRATION_SESSION_HPP_

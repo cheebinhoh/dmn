@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-bonjour-operation.hpp
  * @brief Private Bonjour callback and reference lifetime helper.
+ *
+ * Architecture
+ * ------------
+ * Bonjour adapter above dmn-discovery-bonjour-poll.hpp. The layer index is
+ * in dmn-discovery.hpp. Browser, address, record and registration adapters
+ * share this callback and reference lifetime helper. It does not know
+ * application callbacks or Dmn_DMesgNet.
  */
 
 #ifndef DMN_DISCOVERY_BONJOUR_OPERATION_HPP_

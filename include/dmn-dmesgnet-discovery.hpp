@@ -34,6 +34,10 @@
  * Phase 9.1 uses the environment-trusted TCP adapter; Phase 9.2 can replace
  * only that factory/session boundary without changing discovery or
  * Dmn_DMesgNet.
+ *
+ * The discovery stack below Dmn_DiscoveryClient is indexed in
+ * dmn-discovery.hpp. This coordinator does not include those private
+ * headers.
  */
 
 #ifndef DMN_DMESGNET_DISCOVERY_HPP_

@@ -6,90 +6,64 @@
  *
  * Overview
  * --------
- * Dmn_Runtime_Manager provides a single, process‑wide runtime responsible for:
- * - Managing POSIX signal masking, all worker threads inherit a consistent
- *   signal configuration and provide interface to add signal handler hook
- *   function(s) that are executed safely in a singleton asynchronous thread
- *   context.
- * - Scheduling and executing asynchronous jobs with priority levels
- *   (high/medium/low) as well as delayed (timed) jobs with priority level.
- * - All jobs are scheduled, serialized and executed in a singleton asynchronous
- *   thread context by high, medium and then low priority ordering.
- * - Executing jobs scheduled through addJob() and addTimedJob() sequentially
- *   according to priority within a C++ coroutine execution model.
+ * Dmn_Runtime_Manager is a process-wide singleton that blocks a fixed set of
+ * POSIX signals, waits for them on a dedicated thread, and runs jobs and
+ * signal-handler hooks on one asynchronous thread.
  *
  * Key Responsibilities
  * --------------------
- * - **Singleton lifecycle**: The runtime inherits from Dmn_Singleton, and
- *   Signal masking is applied before any threads are spawned so all descendant
- *   threads inherit the same mask.
- * - **Signal handling**: The runtime blocks SIGALRM, SIGINT, SIGTERM, SIGQUIT,
- *   and SIGHUP during initialization. Internal and external handler hook
- *   function(s) can be registered and are invoked from a singleton asynchronous
- *   thread context rather than directly inside an async‑signal handler.
- * - **Job scheduling**:
- *   - Immediate jobs are placed into priority queues.
- *   - Timed jobs are stored in a min‑heap ordered by absolute microsecond
- *     timestamps to guarantee earliest‑first execution.
- * - **Efficient waiting**: Integrates with Dmn_Async and Dmn_Async_Wait to
- *   avoid busy‑waiting when waiting for new jobs or signals.
+ * - **Singleton lifecycle**: Inherits Dmn_Singleton. createInstance() calls
+ *   runPriorToCreateInstance() once, before the object is constructed.
+ *   Masking in the constructor is too late: the Dmn_Async base may already
+ *   have started its thread.
+ * - **Signal handling**: The blocked set is SIGALRM, SIGINT, SIGTERM,
+ *   SIGQUIT, SIGHUP, and SIGUSR1. pthread_sigmask applies it to the thread
+ *   that first creates the singleton. Threads created afterward inherit the
+ *   mask. Threads that already exist do not. No API adds a signal to the
+ *   block set or the wait set, before or after creation.
+ *   registerSignalHandlerHook() stores a callback only. A hook runs only
+ *   when the signal-wait thread receives that signal. SIGUSR1 is the
+ *   shutdown wake and is never dispatched to hooks.
+ * - **Job scheduling**: Immediate jobs go to the high, medium, or low queue.
+ *   Each executor turn selects at most one job, preferring higher priority
+ *   over work already in the scheduler. Timed jobs are steady_clock time
+ *   points in a min-heap. SIGALRM moves due jobs onto an immediate queue.
+ * - **Waiting**: enterMainLoop() blocks the caller until exitMainLoop().
+ *   The waiter uses sigwait on Apple and sigtimedwait elsewhere.
  *
- * Thread‑Safety & Signal‑Safety Notes
- * -----------------------------------
- * - Signals are masked in runPriorToCreateInstance() before the runtime
- *   singleton asynchronous thread context is created. Masking inside the
- *   constructor would be too late because the parent class Dmn_Async singleton
- *   asynchronous thread context may already exist without any signal mask.
- * - Singleton initialization is protected by std::call_once and a static
- *   std::once_flag to prevent race conditions in Dmn_Singleton.
- * - Signal handlers avoid performing non‑async‑signal‑safe operations inside
- *   the raw signal handler but are handled through a dedicated Dmn_Proc thread
- *   as the singleton asynchronous thread context and then the attached signal
- *   handler hook function(s) are executed in the thread context.
+ * Thread-Safety and Signal-Safety
+ * --------------------------------
+ * - SIG_BLOCK is additive on the creating thread, but only the fixed set is
+ *   copied into the wait mask. Signals blocked earlier stay blocked and are
+ *   not waited on.
+ * - Singleton initialization uses std::call_once.
+ * - The signal-wait thread consumes the raw signal and posts hook execution
+ *   to the asynchronous thread. Hooks and jobs do not run inside an
+ *   async-signal handler.
  *
  * Usage Summary
  * -------------
- * - Create or obtain the singleton via Dmn_Singleton::createInstance().
- * - Register signal handler hook function using
- *   registerSignalHandlerHook(signo, hook).
- * - Enqueue immediate work with addJob() or schedule delayed work with
- *   addTimedJob().
- * - Start processing jobs and signal handler hooks with enterMainLoop()
- *   and stop with exitMainLoop().
- * - job, timedJob and signal handler hooks are all processed in the singleton
- *   asynchronous thread context.
+ * - Call Dmn_Singleton::createInstance() before spawning other threads.
+ * - Register hooks with registerSignalHandlerHook(). Only SIGALRM, SIGINT,
+ *   SIGTERM, SIGQUIT, and SIGHUP are observed. SIGUSR1 is not dispatched.
+ * - Enqueue work with addJob() or addTimedJob().
+ * - Call enterMainLoop(), and stop it with exitMainLoop().
  *
  * Implementation Notes
  * --------------------
- * - This header defines the public API, supporting types, and inline templates.
- *   The implementation of Dmn_Runtime_Manager_Impl is provided in the
- *   corresponding source file(s).
- * - Constructor: registers default SIGTERM/SIGINT handlers that call
- *   exitMainLoop().
- * - addJob(): enqueue Dmn_Runtime_Job objects into the appropriate priority
- *   buffer, the enterMainLoop() method will start the job executor to process
- *   enqueued jobs.
- * - runRuntimeJobExecutor(): dequeues and executes one job per
- *   priority level in order (high → medium → low), then schedules
- *   itself again if there are more jobs to be executed.
- * - addRuntimeJobToCoroutineSchedulerContext(): adds runtime job and its
- *   coroutine task to the scheduler context, so that it will be picked up and
- *   executed by the coroutine scheduler.
- * - runRuntimeCoroutineScheduler(): retrieves the scheduled job (and
- *   corresponding coroutine task) and executes it in the singleton asynchronous
- *   thread context.
- * - enterMainLoop(): enables all priority queues, starts the signal-wait thread
- *   and dispatches registered handlers via the async context, then blocks
- *   until exitMainLoop() is called. exitMainLoop() wakes that waiter with a
- *   thread-directed SIGUSR1 and joins it before disarming the timer.
- * - runPriorToCreateInstance(): masks SIGALRM, SIGINT, SIGTERM,
- *   SIGQUIT, SIGHUP, and SIGUSR1 before any threads are created so that all
- *   descendant threads inherit the same signal mask and signals are
- *   delivered only to the dedicated signal-wait thread. SIGUSR1 is the
- *   shutdown wake and is not available to clients after runtime init.
- * - SIGALRM timer is set to the next due TimedJob and rearm whenever change
- *   is needed.
-
+ * - The public API and templates are in this header. The platform timer
+ *   implementation is in src/dmn-runtime.cpp.
+ * - The constructor registers internal SIGTERM and SIGINT hooks that call
+ *   exitMainLoop(), and a SIGALRM hook that promotes due timed jobs.
+ * - addJob() starts the executor when the main loop is active and the job
+ *   count was zero. enterMainLoop() starts it when jobs are already pending.
+ * - runRuntimeJobExecutor() posts one execRuntimeJobInternal() turn. A
+ *   suspended coroutine is resumed on a later turn, not in the same call.
+ * - exitMainLoop() wakes the waiter with thread-directed SIGUSR1, joins it,
+ *   then disarms the timer.
+ * - The timer is armed for the earliest due job and rearmed when that due
+ *   time changes. A due time that is not in the future is scheduled 10
+ *   microseconds ahead.
  */
 
 #ifndef DMN_RUNTIME_HPP_
@@ -152,18 +126,20 @@ using SecInt = int64_t;
 using NSecInt = std::chrono::nanoseconds::rep;
 
 /**
- * @brief A unit of work that can be scheduled and executed by
- *        @c Dmn_Runtime_Manager.
+ * @brief A unit of work scheduled and executed by @c Dmn_Runtime_Manager.
  *
  * @details
  * Each job carries:
- *  - @c m_priority : Priority level for scheduling
- *                    (@c kSched, @c kHigh, @c kMedium, or @c kLow).
- *  - @c m_fnc      : Callable that performs the work.  It is invoked with the
- *                    job metadata so the callable can inspect runtime fields.
- *  - @c m_due      : Absolute monotonic time point at which the job becomes
- *                    eligible for execution (used by timed jobs).
- *  - @c m_onErrorFnc : Optional callable invoked when @c m_fnc throws.
+ *  - @c m_priority : @c kHigh, @c kMedium, or @c kLow for client jobs.
+ *                    @c kSched is an internal sentinel, not a priority
+ *                    accepted by @c addJob() or @c addTimedJob().
+ *  - @c m_fnc      : Coroutine-returning callable. A @c void callable passed
+ *                    to @c addJob() or @c addTimedJob() is wrapped so it
+ *                    returns @c Dmn_Runtime_Task.
+ *  - @c m_due      : Absolute @c steady_clock time at which a timed job
+ *                    becomes eligible. Immediate jobs leave it unset.
+ *  - @c m_onErrorFnc : Optional callable invoked when creating or running
+ *                    @c m_fnc fails. It receives an @c exception_ptr&.
  */
 struct Dmn_Runtime_Job {
   using FncType = std::function<void(const Dmn_Runtime_Job &j)>;
@@ -223,66 +199,76 @@ template <typename F>
 concept IsValidJobFnc = IsStrictJobFnc<F, const Dmn_Runtime_Job &>;
 
 namespace detail {
-// Platform specific implementation
+// Platform-specific timer implementation.
 struct Dmn_Runtime_Manager_Impl;
 
 /**
- * @brief Allocate and initialize a platform-specific runtime implementation.
+ * @brief Allocate the platform timer and leave it disarmed.
+ *
+ * Ownership of the returned object transfers to the caller, which must pass
+ * it to Dmn_Runtime_Manager_Impl_destroy().
+ *
+ * @return Owning pointer to the new implementation.
+ *
+ * @throws std::runtime_error if the platform timer cannot be created or
+ * disarmed.
  */
 auto Dmn_Runtime_Manager_Impl_create() -> Dmn_Runtime_Manager_Impl *;
 
 /**
- * @brief Destroy and deallocate the platform-specific runtime implementation.
+ * @brief Disarm the timer, delete it when one exists, and free the object.
+ *
+ * @param impl_ptr Address of the implementation pointer. On return, the
+ * pointed-to pointer is null. Exceptions during disarm are ignored so
+ * destruction can finish.
  */
 void Dmn_Runtime_Manager_Impl_destroy(Dmn_Runtime_Manager_Impl **) noexcept;
 
 /**
- * @brief Arm the SIGALRM timer to fire at an absolute time point.
+ * @brief Arm SIGALRM at an absolute @c steady_clock time point.
  *
- * @param tp Absolute monotonic time point at which the alarm should fire.
+ * A null implementation pointer is ignored. A due time that is not in the
+ * future is scheduled 10 microseconds ahead so the timer is not disarmed.
+ *
+ * @param tp Absolute monotonic time point at which SIGALRM should fire.
  */
 void Dmn_Runtime_Manager_Impl_setNextTimerAt(Dmn_Runtime_Manager_Impl *,
                                              TimePoint tp);
 
 /**
- * @brief Arm the SIGALRM timer to fire after the given duration.
+ * @brief Arm SIGALRM after @p sec seconds and @p nsec nanoseconds.
  *
- * @param sec  Whole-second component of the delay.
- * @param nsec Nanosecond component of the delay.
+ * A zero value disarms the timer. The implementation pointer must not be
+ * null. Where POSIX timers are unavailable, @p nsec is truncated to
+ * microseconds.
+ *
+ * @param sec Whole seconds until SIGALRM fires.
+ * @param nsec Additional nanoseconds until SIGALRM fires.
  */
 void Dmn_Runtime_Manager_Impl_setNextTimer(Dmn_Runtime_Manager_Impl *,
                                            SecInt sec, NSecInt nsec);
 } // namespace detail
 
 /**
- * Dmn_Runtime_Manager
+ * @brief Singleton runtime for POSIX signal handling and job scheduling.
  *
- * A singleton runtime manager that centralizes POSIX signal handling and
- * asynchronous job scheduling/execution. It inherits Dmn_Singleton for
- * singleton lifecycle and privately from Dmn_Async to run an internal
- * runtime asynchronous thread used for processing jobs.
+ * Inherits @c Dmn_Singleton for lifecycle and privately inherits @c Dmn_Async
+ * so jobs and signal hooks run on one internal asynchronous thread.
  *
- * Public API highlights:
- *  - addJob(fnc, priority, onErrorFnc): enqueue a job for immediate execution
- *    in the singleton asynchronous thread context.
- *  - addTimedJob(fnc, duration, priority, onErrorFnc): schedule job to run
- *    after duration in the singleton asynchronous thread context.
- *  - registerSignalHandlerHook(signo, hook): register a handler hook to be
- *    invoked when the given signal is delivered in the singleton asynchronous
- *    thread context.
- *  - clearSignalHandlerHook(signo): clear all registered handler hooks for
- *    the particular signo.
- *  - enterMainLoop() / exitMainLoop(): control when the runtime starts
- *    processing jobs and signal handler hooks in the singleton asynchronous
- *    thread context.
+ * Public API:
+ *  - addJob(): enqueue immediate work on the high, medium, or low queue.
+ *  - addTimedJob(): record an absolute @c steady_clock due time and arm
+ *    SIGALRM for the earliest due job.
+ *  - registerSignalHandlerHook() / clearSignalHandlerHook(): append or clear
+ *    client hooks. Registration does not block a signal or add it to the
+ *    wait set.
+ *  - enterMainLoop() / exitMainLoop(): start the signal waiter and block the
+ *    caller until shutdown is requested.
  *
- * Important behaviour:
- *  - Signals used by the runtime are blocked prior to creating the singleton
- *    so that all threads inherit the same mask. This avoids race conditions
- *    where signals could be delivered to a thread that has not yet registered
- *    or initialized handler state.
- *  - Timed jobs use absolute microsecond timestamps to avoid cumulative drift
- *    from repeated short-duration sleeps.
+ * The runtime blocks SIGALRM, SIGINT, SIGTERM, SIGQUIT, SIGHUP, and SIGUSR1
+ * on the creating thread before construction. Threads created afterward
+ * inherit that mask. Threads that already exist do not, and no API extends
+ * the set. SIGUSR1 wakes the signal waiter and is not delivered to hooks.
  */
 template <template <class> class QueueType = Dmn_BlockingQueue_Mt>
 class Dmn_Runtime_Manager
@@ -302,14 +288,22 @@ public:
   Dmn_Runtime_Manager &operator=(Dmn_Runtime_Manager &&obj) = delete;
 
   /**
-   * @brief Enqueue a job for immediate execution with the given priority.
-   * The runtime will schedule the job onto the appropriate internal
-   * priority queue.
+   * @brief Enqueue a job for immediate execution at @p priority.
    *
-   * @param fnc The callable to be executed, either Dmn_Runtime_Job::FncType or
-   * Dmn_Runtime_Job::TaskFncType.
-   * @param priority The job priority.
-   * @param onErrorFnc The callable for exception thrown inside fnc.
+   * Accepts a callable that takes @c const @c Dmn_Runtime_Job& and returns
+   * either @c void or @c Dmn_Runtime_Task. A @c void callable is wrapped.
+   * If the main loop is active and no immediate job is already pending, this
+   * starts the executor. If the loop is not active, the job waits until
+   * enterMainLoop().
+   *
+   * @param fnc Callable satisfying @c IsValidJobFnc.
+   * @param priority @c kHigh, @c kMedium, or @c kLow. The default is
+   * @c kMedium.
+   * @param onErrorFnc Optional handler for an exception thrown by @p fnc
+   * or by the coroutine it returns.
+   *
+   * @throws std::runtime_error if @p priority is not one of those three
+   * values. @c kSched is rejected.
    */
   template <typename F>
     requires IsValidJobFnc<F>
@@ -319,21 +313,22 @@ public:
       Dmn_Runtime_Job::OnErrorFncType onErrorFnc = {});
 
   /**
-   * @brief Enqueue a job into appropriate queue to be run after the specified
-   * duration.
+   * @brief Schedule a job to become immediate after @p duration.
    *
-   *        Template parameters:
-   *        - Rep, Period: std::chrono::duration parameterization.
+   * The due time is @c steady_clock::now() plus @p duration, captured on the
+   * calling thread. The min-heap insert and timer arm run on the asynchronous
+   * thread. When SIGALRM fires, each due job is submitted through addJob(),
+   * so @p priority must be @c kHigh, @c kMedium, or @c kLow.
    *
-   *        Note: timed jobs are converted to a microseconds since
-   *        boot/monotonic start stored in a min-heap to guarantee
-   *        earliest-first execution.
-   *
-   * @param fnc The callable to be executed, either Dmn_Runtime_Job::FncType or
-   * Dmn_Runtime_Job::TaskFncType.
-   * @param duration The duration after that the fnc is posted for execution.
-   * @param priority The job priority.
-   * @param onErrorFnc The callable for exception thrown inside fnc.
+   * @tparam F Callable satisfying @c IsValidJobFnc.
+   * @tparam Rep Numerator of the duration ratio.
+   * @tparam Period Denominator of the duration ratio.
+   * @param fnc Callable to run once the job is due.
+   * @param duration Delay before the job is eligible.
+   * @param priority Queue used once the job is due. The default is
+   * @c kMedium.
+   * @param onErrorFnc Optional handler for an exception thrown by @p fnc
+   * or by the coroutine it returns.
    */
   template <typename F, class Rep, class Period>
     requires IsValidJobFnc<F>
@@ -343,42 +338,68 @@ public:
       Dmn_Runtime_Job::OnErrorFncType onErrorFnc = {});
 
   /**
-   * @brief Clear all registered handler hooks for the signal number. Note that
-   * only client registered signal handler hooks are clear.
+   * @brief Clear client hooks registered for @p signo.
    *
-   * @param signo The POSIX signal number
+   * Internal hooks, including the default SIGINT, SIGTERM, and SIGALRM
+   * handlers, are left in place. The clear is posted to the asynchronous
+   * thread and does not change the signal mask.
+   *
+   * @param signo POSIX signal number whose client hooks should be cleared.
    */
   void clearSignalHandlerHook(int signo);
 
   /**
-   * @brief Start processing runtime events / jobs. Blocks until exitMainLoop()
-   * is called or the runtime decides to stop (a signal handler hook
-   * calls exitMainLoop).
+   * @brief Start the signal-wait thread and block until exitMainLoop().
+   *
+   * If jobs are already pending, the executor is started before this wait.
+   * Job and hook callbacks still run on the asynchronous thread, not on
+   * the caller. A default SIGINT or SIGTERM hook calls exitMainLoop().
+   *
+   * @throws std::runtime_error if the loop is entered again before exit, or
+   * if the signal-wait thread fails to start. A failed start leaves the
+   * loop marked entered.
    */
   void enterMainLoop();
 
   /**
-   * @brief Request the runtime to stop processing and exit the main loop.
+   * @brief Unblock enterMainLoop() and stop the signal waiter.
    *
-   * May be called from a signal handler hook or from any thread.  After this
-   * call returns, a subsequent call to @c enterMainLoop() will unblock and
-   * return to the caller.
+   * May be called from any thread, including a hook running on the
+   * asynchronous thread. Do not call it from a raw async-signal handler:
+   * it joins the waiter and disarms the timer.
+   *
+   * The first call wakes the waiter with thread-directed SIGUSR1, joins
+   * that thread, then disarms the timer. Later calls only notify waiters.
+   * The enterMainLoop() that is blocked returns after this call. A later
+   * enterMainLoop() starts a new loop.
    */
   void exitMainLoop();
 
   /**
-   * @brief Return true if the caller is running on the singleton async thread.
+   * @brief Return true when the caller is the singleton asynchronous thread.
+   *
+   * Returns false until that thread has published its id. Publication is the
+   * first task posted by the constructor, so a check made before that task
+   * runs is false even on the asynchronous thread.
    */
   auto isRunInAsyncThread() -> bool;
 
   /**
-   * @brief Register a signal handler hook for a particular signal number.
-   * Handlers are invoked by the runtime in a safe context (not from
-   * the raw signal handler) in a singleton asynchronous thread context.
+   * @brief Append a client hook invoked when the waiter receives @p signo.
    *
-   * @param signo The POSIX signal number
-   * @param hook  The signal handler hook function to be called when the
-   * signal is raised.
+   * The hook is stored on the asynchronous thread and runs there, not in a
+   * raw signal handler. This call does not block @p signo and does not add
+   * it to the wait set. Hooks for signals other than SIGALRM, SIGINT,
+   * SIGTERM, SIGQUIT, and SIGHUP are retained but never invoked. SIGUSR1 is
+   * in the wait set, but the waiter consumes it as the shutdown wake and
+   * does not dispatch a hook. SIGKILL and SIGSTOP cannot be caught.
+   *
+   * Client hooks for one signal run in registration order, before the
+   * internal hook for that signal.
+   *
+   * @param signo POSIX signal number.
+   * @param hook Callback invoked with @p signo. The runtime does not catch
+   * exceptions thrown by @p hook.
    */
   void registerSignalHandlerHook(int signo, SignalHandlerHook &&hook);
 
@@ -386,13 +407,22 @@ protected:
   Dmn_Runtime_Manager();
 
   /**
-   * @brief Mask runtime signals (SIGALRM, SIGINT, SIGTERM, SIGQUIT, SIGHUP)
-   * in the calling thread before the singleton instance is created.
+   * @brief Block the fixed runtime signal set on the calling thread.
    *
-   * Must be called once from the main thread before any worker threads are
-   * spawned so that all descendant threads inherit the same signal mask.
-   * Masking inside the constructor would be too late because the parent
-   * Dmn_Async thread may already exist.
+   * Called once by createInstance(), on whichever thread wins
+   * std::call_once, before the singleton is constructed. The set is
+   * SIGALRM, SIGINT, SIGTERM, SIGQUIT, SIGHUP, and SIGUSR1. Callers must
+   * create the instance before spawning threads that should inherit the
+   * mask. Threads that already exist are not updated. Masking in the
+   * constructor would be too late because the Dmn_Async base may already
+   * have started its thread.
+   *
+   * pthread_sigmask(SIG_BLOCK) is additive, so signals already blocked on
+   * this thread stay blocked, but they are not copied into the wait set.
+   * There is no parameter for extending the set. SIGUSR1 is forced to
+   * SIG_DFL so a directed wake is not discarded.
+   *
+   * @throws std::runtime_error if sigaction() or pthread_sigmask() fails.
    */
   static void runPriorToCreateInstance();
 
@@ -412,12 +442,19 @@ private:
   void clearSignalHandlerHookInternal(int signo);
 
   /**
-   * @brief Dequeue and execute one pending job per priority level.
+   * @brief Select at most one queued job, then resume scheduler work.
+   *
+   * Prefers a higher-priority queued job over a job already in the
+   * scheduler. Does not dequeue another job of the same or lower priority
+   * while one is suspended. Must run on the asynchronous thread.
    */
   void execRuntimeJobInternal();
 
   /**
-   * @brief Invoke all registered hooks for @p signo in the async context.
+   * @brief Invoke client hooks for @p signo, then the internal hook.
+   *
+   * Must run on the asynchronous thread. Client hooks run in registration
+   * order. An exception from a hook is not caught here.
    */
   void execSignalHandlerHookInternal(int signo);
 
@@ -427,8 +464,11 @@ private:
   void registerSignalHandlerHookInternal(int signo, SignalHandlerHook &&hook);
 
   /**
-   * @brief Run one iteration of the coroutine scheduler; returns true if work
-   * remains. */
+   * @brief Resume the top scheduled task once.
+   *
+   * @return True when that task completed and was removed. False when it
+   * suspended and remains scheduled for a later executor turn.
+   */
   auto runRuntimeCoroutineScheduler() -> bool;
 
   /**
@@ -437,18 +477,26 @@ private:
   void runRuntimeJobExecutor();
 
   /**
-   * @brief Arm the SIGALRM timer relative to now by @p sec seconds and @p nsec
-   * nanoseconds. */
+   * @brief Arm SIGALRM after @p sec seconds and @p nsec nanoseconds.
+   *
+   * A zero value disarms the timer. Must not be called with a null
+   * implementation pointer.
+   */
   void setNextTimer(SecInt sec, NSecInt nsec);
 
   /**
-   * @brief Arm the SIGALRM timer to fire at the absolute time point @p tp.
+   * @brief Arm SIGALRM at the absolute time point @p tp.
+   *
+   * A due time that is not in the future is scheduled 10 microseconds ahead.
+   * A null implementation pointer is ignored.
    */
   void setNextTimerAt(TimePoint tp);
 
   std::unique_ptr<Dmn_Proc>
       m_signalWaitProc{}; ///< Dedicated thread waiting for runtime signals.
-  sigset_t m_mask{};      ///< Signal mask applied to all runtime threads.
+  sigset_t m_mask{};      ///< Wait set copied from s_processSignalMask. Used
+                          ///< by sigwait or sigtimedwait; not reapplied to
+                          ///< threads.
   std::unordered_map<int, SignalHandlerHook>
       m_signal_handler_hooks{}; ///< Internal (runtime-managed) signal handler
                                 ///< hooks.
@@ -469,17 +517,17 @@ private:
       m_main_enter_flag{}; ///< Set when enterMainLoop() is entered.
   std::atomic_flag
       m_main_exit_flag{}; ///< Set when exitMainLoop() is requested.
-  std::atomic_flag
-      m_sched_enter_flag{}; ///< Set when the coroutine scheduler is active.
+  std::atomic_flag m_sched_enter_flag{}; ///< Not set or read.
   std::atomic_flag m_shutdown_flag{}; ///< Set when shutdown has been initiated.
 
   std::atomic<std::size_t>
-      m_jobs_count{}; ///< Number of pending jobs across all priority queues.
+      m_jobs_count{}; ///< Immediate jobs queued or held by the scheduler.
+                      ///< Timed jobs are counted only after they are due.
 
   std::stack<Dmn_Runtime_Job>
-      m_sched_job{}; ///< Coroutine-scheduler job backlog.
+      m_sched_job{}; ///< Jobs currently driven by the coroutine scheduler.
   std::stack<Dmn_Runtime_Task>
-      m_sched_task{}; ///< Coroutine handles for scheduled jobs.
+      m_sched_task{}; ///< Tasks paired one-to-one with m_sched_job.
 
   detail::Dmn_Runtime_Manager_Impl
       *m_pimpl{}; ///< Platform-specific PIMPL (owned by this object).
@@ -487,13 +535,17 @@ private:
   std::thread::id
       m_asyncThreadId{}; ///< Thread ID of the singleton asynchronous context.
 
-  inline static sigset_t s_processSignalMask{}; ///< Signal mask applied to the
-                                                ///< process before singleton
-                                                ///< creation.
+  inline static sigset_t s_processSignalMask{}; ///< Fixed block and wait set.
+                                                ///< Applied with
+                                                ///< pthread_sigmask to the
+                                                ///< creating thread; not a
+                                                ///< process-wide mask.
 
   // Thread-directed shutdown wake. SIGALRM cannot be used: a process-wide
   // alarm can be disarmed or discarded by SIG_IGN, and macOS has no
-  // sigtimedwait to bound that wait. Every runtime thread blocks this signal.
+  // sigtimedwait to bound that wait. Threads created after the mask is
+  // applied block this signal. The waiter consumes it and does not dispatch
+  // a hook.
   static constexpr int kSignalWaitWakeSignal{SIGUSR1};
 }; // class Dmn_Runtime_Manager
 
@@ -504,8 +556,9 @@ Dmn_Runtime_Manager<QueueType>::Dmn_Runtime_Manager()
       m_mask{Dmn_Runtime_Manager::s_processSignalMask} {
   this->addExecTask([this]() { m_asyncThreadId = std::this_thread::get_id(); });
 
-  // default, these signal handler hooks will be executed in the singleton
-  // asynchronous context right after externally registered signal handler hooks
+  // Internal hooks run on the asynchronous thread after client hooks for the
+  // same signal. SIGTERM and SIGINT request loop exit. SIGALRM promotes due
+  // timed jobs and rearms for the next earliest due time.
   m_signal_handler_hooks[SIGTERM] = [this]([[maybe_unused]] int signo) -> void {
     this->exitMainLoop();
   };
@@ -536,7 +589,7 @@ Dmn_Runtime_Manager<QueueType>::Dmn_Runtime_Manager()
     }
   };
 
-  // create m_pimpl as last step
+  // Create the platform timer last, after the internal hooks are installed.
   m_pimpl = detail::Dmn_Runtime_Manager_Impl_create();
 }
 
@@ -549,18 +602,15 @@ Dmn_Runtime_Manager<QueueType>::~Dmn_Runtime_Manager() noexcept try {
   assert(m_main_exit_flag.test(std::memory_order_acquire));
   assert(!m_main_enter_flag.test(std::memory_order_acquire));
 
-  // it is important that we wait for all Dmn_Runtime_Job and its companion
-  // Dmn_Runtime_Task to be destroyed and unwound from the stack, as the
-  // coroutine frame needs to be deleted prior to the destruction of
-  // Dmn_Runtime_Manager.
-
   if (m_pimpl) {
     detail::Dmn_Runtime_Manager_Impl_destroy(&m_pimpl);
   }
 
+  // Drain queued work only after the timer is released. Each job's coroutine
+  // frame must be destroyed before this object is.
   this->waitForEmpty();
 } catch (...) {
-  // explicit return to resolve exception as destructor must be noexcept
+  // The destructor is noexcept, so a throw during cleanup is swallowed.
   return;
 }
 
@@ -612,7 +662,8 @@ void Dmn_Runtime_Manager<QueueType>::addTimedJob(
                        .m_due = std::chrono::steady_clock::now() + duration,
                        .m_onErrorFnc = std::move(onErrorFnc)};
 
-  // add rjob to m_timedQueue via singleton main asynchronous thread
+  // Insert and arm on the asynchronous thread. The due time was captured
+  // above, on the calling thread.
   this->addExecTask([this, rjob = std::move(rjob)]() {
     assert(isRunInAsyncThread());
 
@@ -625,11 +676,11 @@ void Dmn_Runtime_Manager<QueueType>::addTimedJob(
  * @brief Add the given job to the coroutine scheduler context so it can be
  * picked up and executed as a coroutine task.
  *
- * Must be called from within the singleton asynchronous thread context
- * (asserted via @c isRunInAsyncThread()).
+ * Must be called from the asynchronous thread. If @c m_fnc throws, the
+ * optional error callback runs and the exception is then rethrown. The job
+ * is not left on the scheduler stack in that case.
  *
- * @param job The runtime job to schedule; its @c m_fnc is invoked to produce
- * the coroutine task that will be driven by the scheduler.
+ * @param job Job to schedule. Its @c m_fnc produces the coroutine task.
  */
 template <template <class> class QueueType>
 void Dmn_Runtime_Manager<QueueType>::addRuntimeJobToCoroutineSchedulerContext(
@@ -689,10 +740,10 @@ auto Dmn_Runtime_Manager<QueueType>::createJobTaskFnc(F &&fnc)
 
   if constexpr (std::is_invocable_r_v<Dmn_Runtime_Task, F,
                                       const Dmn_Runtime_Job &>) {
-    // User gave us a coroutine: use it directly
+    // Already returns Dmn_Runtime_Task: store it unchanged.
     taskFnc = std::forward<F>(fnc);
   } else {
-    // User gave us a void function: wrap it
+    // Returns void: wrap it in a coroutine that completes immediately.
     taskFnc = [f = std::forward<F>(fnc)](
                   const Dmn_Runtime_Job &j) mutable -> Dmn_Runtime_Task {
       f(j);
@@ -704,13 +755,18 @@ auto Dmn_Runtime_Manager<QueueType>::createJobTaskFnc(F &&fnc)
 }
 
 /**
- * @brief Dequeue and dispatch one pending job per priority level (high →
- * medium → low) as a coroutine task in the singleton asynchronous
- * thread context.
+ * @brief Select at most one queued job, then drive the scheduler once.
+ *
+ * If the scheduler stack is empty, the highest non-empty queue is used.
+ * A suspended high-priority job blocks every dequeue. A suspended
+ * medium-priority job yields only to a queued high-priority job. A
+ * suspended low-priority job yields to high or medium. This call then
+ * resumes the top scheduled task once. A further suspension is posted as
+ * another executor turn.
  */
 template <template <class> class QueueType>
 void Dmn_Runtime_Manager<QueueType>::execRuntimeJobInternal() {
-  Dmn_Runtime_Job::Priority state{}; // not high, not medium, not low
+  Dmn_Runtime_Job::Priority state{}; // kSched when the scheduler stack is empty
 
   assert(isRunInAsyncThread());
   assert(this->m_sched_job.size() == this->m_sched_task.size());
@@ -770,8 +826,11 @@ void Dmn_Runtime_Manager<QueueType>::execRuntimeJobInternal() {
 }
 
 /**
- * @brief Exit the @c Dmn_Runtime_Manager main loop and return control to the
- * caller of @c enterMainLoop() (typically @c main()).
+ * @brief Unblock enterMainLoop() after joining the signal-wait thread.
+ *
+ * The first caller performs the wake, join, and timer disarm. A concurrent
+ * or later caller does not disarm the timer while that join is still in
+ * progress.
  */
 template <template <class> class QueueType>
 void Dmn_Runtime_Manager<QueueType>::exitMainLoop() {
@@ -804,12 +863,11 @@ void Dmn_Runtime_Manager<QueueType>::exitMainLoop() {
 }
 
 /**
- * @brief Enter the @c Dmn_Runtime_Manager main loop and block until
- *        @c exitMainLoop() is called.
+ * @brief Start the signal-wait thread and block the caller until
+ *        exitMainLoop().
  *
- * This is typically called from @c main() after the runtime has been set up.
- * It starts the signal-wait thread and processes pending jobs until
- * @c exitMainLoop() signals termination.
+ * Pending jobs are started on the asynchronous thread before the wait.
+ * This function does not itself execute job or hook callbacks.
  */
 template <template <class> class QueueType>
 void Dmn_Runtime_Manager<QueueType>::enterMainLoop() {
@@ -905,10 +963,12 @@ void Dmn_Runtime_Manager<QueueType>::enterMainLoop() {
 }
 
 /**
- * @brief Invoke all registered signal handler hooks for @p signo in the
- * singleton asynchronous thread context.
+ * @brief Invoke client hooks for @p signo, then the internal hook.
  *
- * @param signo The POSIX signal number that was raised.
+ * Client hooks run in registration order. Must be called from the
+ * asynchronous thread. Exceptions from a hook are not caught here.
+ *
+ * @param signo POSIX signal number received by the signal-wait thread.
  */
 template <template <class> class QueueType>
 void Dmn_Runtime_Manager<QueueType>::execSignalHandlerHookInternal(int signo) {
@@ -931,8 +991,9 @@ void Dmn_Runtime_Manager<QueueType>::execSignalHandlerHookInternal(int signo) {
  * @brief Return @c true if the caller is running inside the runtime's
  * singleton asynchronous thread context.
  *
- * @return @c true when the calling thread is the runtime's async thread,
- *         @c false otherwise.
+ * @return @c true after the asynchronous thread has published its id and
+ * the caller is that thread. @c false before publication and for every
+ * other thread.
  */
 template <template <class> class QueueType>
 auto Dmn_Runtime_Manager<QueueType>::isRunInAsyncThread() -> bool {
@@ -951,9 +1012,10 @@ void Dmn_Runtime_Manager<QueueType>::registerSignalHandlerHook(
  * @brief Register an external signal handler hook for @p signo (internal
  * helper called within the async thread context).
  *
- * External hook functions are executed before the default internal handlers
- * registered by @c Dmn_Runtime_Manager.  Note that @c SIGKILL and @c SIGSTOP
- * cannot be handled.
+ * Client hooks run before the internal hook for the same signal. Storing a
+ * hook does not change the wait set. @c SIGKILL and @c SIGSTOP cannot be
+ * caught, and a hook for any signal outside the fixed wait set is never
+ * invoked by the runtime.
  *
  * Must be called from within the singleton asynchronous thread context.
  *
@@ -971,8 +1033,9 @@ void Dmn_Runtime_Manager<QueueType>::registerSignalHandlerHookInternal(
 
 template <template <class> class QueueType>
 void Dmn_Runtime_Manager<QueueType>::runPriorToCreateInstance() {
-  // Mask signals before creating any threads so they are blocked
-  // in all subsequently created threads (avoids races).
+  // Replace the static wait set, then block it on this thread. Descendants
+  // inherit the resulting mask. Signals already blocked here stay blocked
+  // but are not added to the wait set.
   sigset_t old_mask{};
   int err{};
 
@@ -1003,14 +1066,12 @@ void Dmn_Runtime_Manager<QueueType>::runPriorToCreateInstance() {
 /**
  * @brief Coroutine task scheduler entry point.
  *
- *        Resumes the top scheduled task until it either completes or reaches
- *        a suspension point. Returns true when the task has finished
- *        execution and has been removed from the scheduler and false when
- *        the task has been suspended and remains scheduled to be resumed later.
+ * Resumes the top scheduled task once. One resume either finishes the task
+ * or suspends it. Returns true when the task has finished and been removed,
+ * and false when it remains scheduled for a later executor turn.
  *
- * @return true if the top task has completed and been removed from the
- * scheduler; false if the task has suspended and remains in the
- * scheduler to be resumed later.
+ * @return True when the top task completed and was removed. False when it
+ * suspended and remains scheduled for a later executor turn.
  */
 template <template <class> class QueueType>
 auto Dmn_Runtime_Manager<QueueType>::runRuntimeCoroutineScheduler() -> bool {
@@ -1027,8 +1088,8 @@ auto Dmn_Runtime_Manager<QueueType>::runRuntimeCoroutineScheduler() -> bool {
 
   try {
     if (task.isValid()) {
-      // runtime jobs must complete before returning to scheduler; suspension is
-      // only used for intra-job yielding and will be resumed immediately.
+      // One resume either finishes the task or suspends it. A suspension is
+      // resumed on a later executor turn, not in this call.
       do {
         task.m_handle.resume();
 
@@ -1056,7 +1117,7 @@ auto Dmn_Runtime_Manager<QueueType>::runRuntimeCoroutineScheduler() -> bool {
         runningJob.m_onErrorFnc(ep);
       }
     } catch (...) {
-      // ignore it.
+      // A throw from the error callback is ignored so this turn can finish.
     }
   }
 
@@ -1069,8 +1130,9 @@ auto Dmn_Runtime_Manager<QueueType>::runRuntimeCoroutineScheduler() -> bool {
 }
 
 /**
- * @brief Schedule a call to @c execRuntimeJobInternal() in the singleton
- * asynchronous thread context.
+ * @brief Post one execRuntimeJobInternal() turn to the asynchronous thread.
+ *
+ * This does not run the job on the caller.
  */
 template <template <class> class QueueType>
 void Dmn_Runtime_Manager<QueueType>::runRuntimeJobExecutor() {
@@ -1080,7 +1142,8 @@ void Dmn_Runtime_Manager<QueueType>::runRuntimeJobExecutor() {
 /**
  * @brief Arm @c SIGALRM to fire at the given absolute @c TimePoint.
  *
- * If @p tp is in the past or present, the alarm is scheduled after 10 µs.
+ * If @p tp is not in the future, the alarm is scheduled 10 microseconds
+ * ahead. A null implementation pointer is ignored by the platform function.
  *
  * @param tp The absolute monotonic time point at which @c SIGALRM should fire.
  */
@@ -1090,10 +1153,13 @@ void Dmn_Runtime_Manager<QueueType>::setNextTimerAt(TimePoint tp) {
 }
 
 /**
- * @brief Arm @c SIGALRM to fire after the specified seconds and nanoseconds.
+ * @brief Arm SIGALRM after @p sec seconds and @p nsec nanoseconds.
  *
- * @param sec  Seconds from now before @c SIGALRM fires.
- * @param nsec Additional nanoseconds (added to @p sec).
+ * A zero value disarms the timer. Where POSIX timers are unavailable, the
+ * platform function truncates @p nsec to microseconds.
+ *
+ * @param sec Whole seconds from now before SIGALRM fires.
+ * @param nsec Additional nanoseconds, added to @p sec.
  */
 template <template <class> class QueueType>
 void Dmn_Runtime_Manager<QueueType>::setNextTimer(SecInt sec, NSecInt nsec) {

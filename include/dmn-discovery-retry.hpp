@@ -7,6 +7,13 @@
  * The scheduler owns no threads or native handles. Its caller supplies
  * monotonic time and starts the operations returned by takeDue(). Errors
  * remain visible while a retry is in flight, until that operation succeeds.
+ *
+ * Architecture
+ * ------------
+ * Shared private scheduler above dmn-discovery-core.hpp. The layer index is
+ * in dmn-discovery.hpp. The caller supplies monotonic time and starts the
+ * operations returned by takeDue(). This file owns no threads and no native
+ * handles.
  */
 
 #ifndef DMN_DISCOVERY_RETRY_HPP_

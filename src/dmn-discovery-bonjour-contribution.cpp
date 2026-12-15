@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-bonjour-contribution.cpp
  * @brief Reconcile Bonjour operations with the shared record model.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-bonjour-contribution.hpp"

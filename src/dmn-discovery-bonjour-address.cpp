@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-bonjour-address.cpp
  * @brief Worker-owned Bonjour address lookups.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-bonjour-address.hpp"

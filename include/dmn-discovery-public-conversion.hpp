@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-public-conversion.hpp
  * @brief Private conversion between owned public and discovery-core values.
+ *
+ * Architecture
+ * ------------
+ * Boundary between dmn-discovery.hpp and dmn-discovery-session.hpp. The
+ * layer index is in dmn-discovery.hpp. src/dmn-discovery.cpp uses these
+ * conversions so public types never include a native header. This file
+ * copies values; it does not own a backend.
  */
 
 #ifndef DMN_DISCOVERY_PUBLIC_CONVERSION_HPP_

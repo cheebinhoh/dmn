@@ -8,6 +8,13 @@
  * freed, including during asynchronous cancellation. This private quota does
  * not itself own or free native objects. The counter state can outlive the
  * allocator safely when an outstanding lease still owns it.
+ *
+ * Architecture
+ * ------------
+ * Shared private quota above dmn-discovery-core.hpp. The layer index is in
+ * dmn-discovery.hpp. The session implementation acquires a lease for each
+ * native operation. The lease does not free that object; the platform
+ * adapter must hold it until the native object is actually freed.
  */
 
 #ifndef DMN_DISCOVERY_SLOTS_HPP_

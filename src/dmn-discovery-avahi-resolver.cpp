@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-avahi-resolver.cpp
  * @brief Owned Avahi service resolution and result conversion.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-avahi-resolver.hpp"

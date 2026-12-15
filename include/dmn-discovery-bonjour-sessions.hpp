@@ -9,6 +9,11 @@
  * `DiscoveryBonjourPoller`, then owns browser, registration and contribution
  * objects on that worker. It produces the same backend-neutral events as the
  * Avahi composition root; it does not create DMesgNet sessions.
+ *
+ * Layer: macOS composition root selected by src/dmn-discovery.cpp. The
+ * full stack is indexed in dmn-discovery.hpp. The Avahi counterpart is
+ * dmn-discovery-avahi-registration-session.hpp; the two roots are never
+ * both active.
  */
 
 #ifndef DMN_DISCOVERY_BONJOUR_SESSIONS_HPP_

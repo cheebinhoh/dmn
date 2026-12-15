@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-avahi.cpp
  * @brief Avahi poll and client ownership on the state worker.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-avahi.hpp"

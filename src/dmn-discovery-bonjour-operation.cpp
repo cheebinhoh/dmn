@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-bonjour-operation.cpp
  * @brief Shared native reference ownership for Bonjour operations.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-bonjour-operation.hpp"

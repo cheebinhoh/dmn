@@ -7,6 +7,13 @@
  * The model preserves per-source ownership and rejects stale address
  * generations. It represents only records observed by its caller; it does not
  * claim a complete network inventory or perform native DNS operations.
+ *
+ * Architecture
+ * ------------
+ * Shared private model above dmn-discovery-core.hpp. The layer index is in
+ * dmn-discovery.hpp. Avahi and Bonjour contribution adapters feed it
+ * observed SRV, TXT and address records. It does not perform native DNS and
+ * does not claim a complete network inventory.
  */
 
 #ifndef DMN_DISCOVERY_RECORDS_HPP_

@@ -18,11 +18,10 @@
  * - A mutex (m_mutex) protects the internal std::deque<T> m_queue and
  *   associated counters (m_push_count, m_pop_count).
  *
- * - Three condition variables are used:
- *   - m_not_empty_cond: signalled on push; used by the multi-item timed pop
- *     pop(count, timeout) to wait until the queue has at least one item or the
- *     target number of items.
- *   - m_empty_cond: signalled when the queue becomes empty; used by
+ * - Two condition variables are used:
+ *   - m_not_empty_cond: signaled on push. pop(), popOptional(), and
+ *     pop(count, timeout) wait on it.
+ *   - m_empty_cond: signaled when the queue becomes empty; used by
  *     waitForEmpty() to wait until all outstanding items have been consumed.
  *
  * - Counters:
@@ -321,7 +320,7 @@ void Dmn_BlockingQueue_Mt<T>::pushImpl(U &&item) {
 
     lock.unlock();
 
-    // Notify multi-pop waiters first (they use m_none_empty_cond).
+    // Wake one pop waiter. Single and multi-item pops share m_not_empty_cond.
     m_not_empty_cond.notify_one();
   }
 #if defined(__GLIBCXX__)

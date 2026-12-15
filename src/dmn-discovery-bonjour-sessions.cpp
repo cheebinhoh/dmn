@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-bonjour-sessions.cpp
  * @brief Reconcile Bonjour browsers and registrations on the session worker.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-bonjour-sessions.hpp"

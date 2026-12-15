@@ -2,8 +2,7 @@
  * Copyright © 2026 Chee Bin HOH. All rights reserved.
  *
  * @file dmn-discovery-bootstrap.hpp
- * @brief Discover-then-connect bootstrap helpers on top of the DNS-SD
- * discovery client.
+ * @brief Discover-then-extract bootstrap helpers on top of the DNS-SD client.
  *
  * Overview
  * --------
@@ -33,6 +32,12 @@
  * calling thread until a match, an error, or the deadline; it never invokes a
  * caller-supplied browser handler. The overload creating an internal client
  * stops its browser and shuts the client down on every exit path.
+ *
+ * Architecture
+ * ------------
+ * This header sits above dmn-discovery.hpp and is not part of the native
+ * stack. See that header's layer index. It composes the public client only.
+ * It does not connect a socket, choose Avahi or Bonjour, or decide trust.
  */
 
 #ifndef DMN_DISCOVERY_BOOTSTRAP_HPP_

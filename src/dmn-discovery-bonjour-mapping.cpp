@@ -3,6 +3,9 @@
  *
  * @file dmn-discovery-bonjour-mapping.cpp
  * @brief Bounded conversion of Bonjour callback values.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-bonjour-mapping.hpp"

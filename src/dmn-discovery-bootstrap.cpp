@@ -4,6 +4,9 @@
  * @file dmn-discovery-bootstrap.cpp
  * @brief Implementation of the discovery bootstrap helpers declared in
  * dmn-discovery-bootstrap.hpp.
+ *
+ * Layer: see the Architecture section of the paired header. The full
+ * stack is indexed in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery-bootstrap.hpp"

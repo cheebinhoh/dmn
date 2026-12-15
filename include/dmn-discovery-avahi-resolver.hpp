@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-avahi-resolver.hpp
  * @brief Private, per-family Avahi service resolution.
+ *
+ * Architecture
+ * ------------
+ * Avahi adapter under dmn-discovery-avahi-contribution.hpp and above
+ * dmn-discovery-avahi-mapping.hpp. The layer index is in dmn-discovery.hpp.
+ * Owns per-family service resolvers. SRV checking stays with the
+ * contribution owner.
  */
 
 #ifndef DMN_DISCOVERY_AVAHI_RESOLVER_HPP_

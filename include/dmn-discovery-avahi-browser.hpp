@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-avahi-browser.hpp
  * @brief Private service-browser ownership on the Avahi worker.
+ *
+ * Architecture
+ * ------------
+ * Avahi adapter under dmn-discovery-avahi-registration-session.hpp and above
+ * dmn-discovery-avahi-mapping.hpp. The layer index is in dmn-discovery.hpp.
+ * Owns one service browser on the state worker. Does not own the Avahi
+ * client and does not call application code.
  */
 
 #ifndef DMN_DISCOVERY_AVAHI_BROWSER_HPP_

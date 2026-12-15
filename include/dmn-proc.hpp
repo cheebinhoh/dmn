@@ -206,16 +206,23 @@ public:
   [[nodiscard]] auto isJoinable() const -> bool;
 
   /**
-   * @brief Deliver @p signo to the running worker thread.
+   * @brief Deliver @p signo to the running worker, or probe it when @p signo
+   * is 0.
    *
-   * Unlike a process-wide @c kill, this targets the worker so another thread
-   * cannot consume the signal. Intended as a wakeup immediately followed by
-   * @c wait() on the same caller. Do not overlap it with destruction or with
-   * another lifecycle operation.
+   * A positive @p signo is queued for that worker only, so another thread
+   * cannot consume it. Zero does not queue a signal: it asks whether that
+   * worker can still be targeted. The probe is true while the task is
+   * running. After the task returns, Linux may still report true until join;
+   * macOS reports false once the thread has exited. Both report false after
+   * join. A negative @p signo is a caller error.
    *
-   * @param signo Signal number to queue for the worker. Must be greater than 0.
-   * @return @c true if the signal was queued, @c false if the worker is not
-   * running or @c pthread_kill fails.
+   * Intended as a wakeup immediately followed by @c wait() on the same caller.
+   * Do not overlap it with destruction or with another lifecycle operation.
+   *
+   * @param signo Signal number to queue, or 0 to probe the worker.
+   * @return @c true if a positive signal was queued, or if a zero probe can
+   * still target the worker. @c false if the worker is not running or the
+   * probe or send fails.
    */
   auto sendSignal(int signo) -> bool;
 

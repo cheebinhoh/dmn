@@ -3,6 +3,13 @@
  *
  * @file dmn-discovery-avahi-registration.hpp
  * @brief Private Avahi entry-group registration ownership.
+ *
+ * Architecture
+ * ------------
+ * Avahi adapter under the registration-session composition root and above
+ * dmn-discovery-registration.hpp. The layer index is in dmn-discovery.hpp.
+ * Owns one entry group. Does not own session lifecycle or create DMesgNet
+ * sessions.
  */
 
 #ifndef DMN_DISCOVERY_AVAHI_REGISTRATION_HPP_

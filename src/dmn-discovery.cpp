@@ -3,6 +3,10 @@
  *
  * @file dmn-discovery.cpp
  * @brief Public discovery API backed by the selected native session owner.
+ *
+ * Layer: public boundary implementation. This file includes exactly one
+ * composition root, Avahi or Bonjour, and never both. The stack is indexed
+ * in include/dmn-discovery.hpp.
  */
 
 #include "dmn-discovery.hpp"

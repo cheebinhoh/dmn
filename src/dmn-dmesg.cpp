@@ -9,9 +9,10 @@
  * generated Protobuf type dmn::DMesgPb.
  *
  * Key implementation areas:
- * - Dmn_DMesgHandlerSub::notify(): the hot-path subscriber callback
- *   that filters, routes, and buffers or async-delivers arriving
- *   DMesgPb messages.
+ * - Dmn_DMesgHandler::notify(): the hot-path subscriber callback that
+ *   filters, routes, and buffers or async-delivers arriving DMesgPb
+ *   messages. The handler inherits Dmn_Sub; it does not wrap another
+ *   subscriber object.
  * - Dmn_DMesgHandler: manages per-topic running counters, conflict
  *   detection, conflict callbacks, and the writeDMesgInternal() path
  *   that stamps and publishes outbound messages.
@@ -141,7 +142,7 @@ Dmn_DMesg::Dmn_DMesgHandler::Dmn_DMesgHandler(std::string_view name,
       m_configs{std::move(configs)} {
   m_buffers = std::make_unique<Dmn_BlockingQueue_Mt<dmn::DMesgPb>>();
 
-  // set the chained of owner for composite Dmn_DMesgHandlerSub object
+  // Apply handler configuration. The handler itself is the subscriber.
   auto iter{m_configs.find(std::string{kHandlerConfig_IncludeSys})};
   if (m_configs.end() != iter) {
     m_include_dmesgpb_sys =

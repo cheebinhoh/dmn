@@ -186,10 +186,14 @@ auto Dmn_Proc::wait() -> bool {
 }
 
 auto Dmn_Proc::sendSignal(int signo) -> bool {
-  if (signo <= 0 || getState() != State::kRunning) {
+  assert(signo >= 0);
+
+  if (signo < 0 || getState() != State::kRunning) {
     return false;
   }
 
+  // pthread_kill(thread, 0) is the probe. Darwin returns ESRCH once the
+  // thread function has exited, even if the thread has not been joined.
   return pthread_kill(m_th, signo) == 0;
 }
 

@@ -3,6 +3,12 @@
  *
  * @file dmn-discovery-bonjour-mapping.hpp
  * @brief Private, bounded conversions for Bonjour callbacks.
+ *
+ * Architecture
+ * ------------
+ * Bonjour translation above dmn-discovery-core.hpp. The layer index is in
+ * dmn-discovery.hpp. Sessions and record adapters use it for bounded
+ * string, interface and error conversion. It does not own a DNSServiceRef.
  */
 
 #ifndef DMN_DISCOVERY_BONJOUR_MAPPING_HPP_
