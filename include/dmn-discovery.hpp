@@ -68,9 +68,9 @@
  *   application
  *      |
  *      +--> dmn-discovery-bootstrap.hpp   TXT and host:port helper; no connect
- *      +--> dmn-dmesgnet-discovery.hpp    admission only; factory owns transport
- *      |         |
- *      |         `--> dmn-discovery-auth.hpp   handshake seam; no DNS-SD types
+ *      +--> dmn-dmesgnet-discovery.hpp    admission only; factory owns
+ * transport |         | |         `--> dmn-discovery-auth.hpp   handshake seam;
+ * no DNS-SD types
  *      |
  *   dmn-discovery.hpp                     this public boundary
  *      |
