@@ -55,10 +55,10 @@ deadline-scheduled items. Scheduled items are ordered by deadline, with equal
 deadlines retaining submission order. A scheduled item is eligible only at or
 after its deadline, but a continuous stream of ordinary writes can defer it
 because ordinary work has priority. When no work is ready, the worker waits on
-a condition variable until an ordinary/scheduled write arrives or the earliest
-scheduled deadline is reached. Every write wakes the worker so an earlier
-deadline or new ordinary item is noticed; spurious wakeups simply cause the
-worker to re-check its queues.
+a condition variable until an ordinary write arrives, a scheduled write becomes
+the new earliest deadline, or that deadline is reached. Ordinary writes always
+wake the worker. A scheduled write wakes it only when the inserted item is the
+new head, so a later deadline does not interrupt a wait for an earlier one.
 
 In scheduled mode, `waitForEmpty()` snapshots accepted ordinary and scheduled
 writes and waits for that snapshot to finish, returning the number accepted in
