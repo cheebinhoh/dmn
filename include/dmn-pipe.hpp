@@ -120,17 +120,25 @@ namespace dmn {
  * scheduled deadline. Calling @c writeAt() when scheduled writes are disabled
  * throws @c std::logic_error.
  * Scheduled items are delivered by the background worker; the synchronous
- * @c read() APIs access only ordinary FIFO writes.
+ * @c read() APIs access only ordinary FIFO writes. An empty processing task
+ * is valid for ordinary writes: items accumulate in the FIFO until the caller
+ * reads them. It is not valid with scheduled writes, because nothing else
+ * drains @c m_scheduled_queue.
  *
  * In scheduled mode, @c waitForEmpty() snapshots accepted writes and waits for
- * that snapshot to finish. Shutdown serializes its transition against writes
- * with the pipe mutex, rejects later writes, and drains accepted work before
- * joining the worker when callbacks complete normally; it can therefore wait
- * until pending deadlines. If a callback throws, the worker stops and remaining
- * accepted work is not drained. The first processing/worker exception is
- * retained; waitForEmpty() wakes and rethrows it instead of waiting for
- * unfinished accounting. Callers must serialize concurrent shutdown calls and
- * ensure the pipe outlives its callers and processing callback.
+ * that snapshot to finish. Both shutdown methods serialize their transition
+ * against writes with the pipe mutex and reject later @c write() and
+ * @c writeAt() calls. @c shutdown() then drains accepted work before joining
+ * the worker when callbacks complete normally, so it can wait until pending
+ * deadlines. @c shutdownDiscardingScheduled() instead destroys scheduled items
+ * that have not started, notifies @c waitForEmpty() immediately, and joins
+ * after any already-running callback and accepted immediate items finish.
+ * Destruction calls @c shutdown(), not the discarding form. If a callback
+ * throws, the worker stops and remaining accepted work is not drained. The
+ * first processing/worker exception is retained; waitForEmpty() wakes and
+ * rethrows it instead of waiting for unfinished accounting. Callers must
+ * serialize concurrent shutdown calls and ensure the pipe outlives its callers
+ * and processing callback.
  *
  * A callback exception ends the background worker. The exception is observable
  * through waitForEmpty(), which rethrows the first processing/worker failure.
@@ -162,13 +170,17 @@ public:
    * scheduled writes are enabled.
    * @param enable_scheduled_writes Opt into deadline-scheduled writes with
    * @c writeAt(). Defaults to @c false, preserving existing behavior. When
-   * enabled, @p fn must be non-empty.
+   * enabled, @p fn must be non-empty: scheduled items are stored separately
+   * from the FIFO, and only the worker started by @p fn removes them.
+   * @c read() cannot see them. With this flag false, an empty @p fn is valid
+   * because @c write() accumulates in the FIFO for a later @c read().
    *
    * In this mode ordinary writes take priority over scheduled writes, and the
    * worker waits until new work arrives or the next scheduled deadline.
    *
    * @throws std::invalid_argument if scheduled writes are enabled without a
-   * processing task.
+   * processing task. That combination would accept unreachable work and leave
+   * shutdown with no worker to drain it.
    * @throws std::runtime_error if a requested background worker cannot be
    * started.
    */
@@ -310,9 +322,12 @@ public:
    * The function waits until all items that were reported inbound at the
    * time of the call have been popped and processed (i.e., `m_count` has
    * advanced to cover them). In scheduled-write mode it snapshots accepted
-   * ordinary and scheduled writes and waits for that snapshot. Shutdown may
-   * cause a waiting call to return before the snapshot has completed. A
-   * processing/worker exception wakes the call and is rethrown.
+   * ordinary and scheduled writes and waits for that snapshot. Either shutdown
+   * method may cause a waiting call to return before the snapshot has
+   * completed. @c shutdownDiscardingScheduled() wakes this wait when it is
+   * called, before the worker joins; the returned count does not mean a
+   * discarded scheduled item ran. A processing/worker exception wakes the call
+   * and is rethrown.
    *
    * Producers must be externally coordinated when callers require the
    * snapshot to include every write in a larger logical operation.
@@ -322,11 +337,35 @@ public:
    */
   auto waitForEmpty() -> uint64_t override;
 
+  /**
+   * @brief Shut down now, discarding scheduled items that have not started.
+   *
+   * Sets the same shutdown flag as @c shutdown(), so later @c write() and
+   * @c writeAt() calls fail. Items still in the scheduled queue are destroyed
+   * without invoking the processing task. @c waitForEmpty() is notified before
+   * the worker is joined, so a waiter does not block until a future deadline.
+   * A callback already running, and immediate FIFO items already accepted,
+   * still run to completion. In ordinary mode there is no scheduled queue to
+   * discard; the call still rejects later writes, wakes @c waitForEmpty(), and
+   * joins any worker.
+   *
+   * This does not change destruction. The destructor calls @c shutdown(), which
+   * keeps waiting for accepted scheduled deadlines. A later call to either
+   * shutdown method is a no-op. Callers must serialize concurrent shutdown
+   * calls, since the underlying @c Dmn_Proc lifecycle is not synchronized.
+   *
+   * @throws std::runtime_error if joining the background worker fails.
+   *
+   * @see shutdown()
+   */
+  void shutdownDiscardingScheduled();
+
 protected:
   /**
    * @brief Return @c true if the shutdown flag has been set on this pipe.
    *
-   * @return @c true when shutdown() has been called, @c false otherwise.
+   * @return @c true when @c shutdown() or @c shutdownDiscardingScheduled() has
+   * been called, @c false otherwise.
    */
   virtual auto isShutdown() -> bool override {
     return m_shutdown_flag.test(std::memory_order_acquire);
@@ -337,13 +376,17 @@ protected:
    *
    * In scheduled mode, sets the atomic shutdown flag while holding @c m_mutex,
    * then notifies and joins the worker before shutting down the underlying
-   * queue so accepted work can drain if callbacks complete normally. Ordinary
-   * mode sets the flag and shuts down the underlying queue first to unblock the
-   * worker. Subsequent calls are no-ops. Callers must serialize concurrent
+   * queue so accepted work can drain if callbacks complete normally. Scheduled
+   * items are not discarded; the join can therefore wait until pending
+   * deadlines. Ordinary mode sets the flag and shuts down the underlying queue
+   * first to unblock the worker. Subsequent calls are no-ops, including a call
+   * after @c shutdownDiscardingScheduled(). Callers must serialize concurrent
    * calls to shutdown(), since the underlying @c Dmn_Proc lifecycle is not
    * synchronized.
    *
    * @throws std::runtime_error if joining the background worker fails.
+   *
+   * @see shutdownDiscardingScheduled()
    */
   virtual void shutdown() override {
     if (isShutdown()) {
@@ -425,7 +468,7 @@ private:
   uint64_t m_submitted_count{}; ///< Accepted writes in scheduled mode.
   std::exception_ptr
       m_processing_exception{};       ///< First processing/worker failure.
-  std::atomic_flag m_shutdown_flag{}; ///< Set when shutdown() is called.
+  std::atomic_flag m_shutdown_flag{}; ///< Set by either shutdown method.
   bool m_hasFn{}; ///< @c true when a background processing task was provided.
   bool m_scheduled_writes_enabled{}; ///< Selects the deadline-aware worker.
 }; // class Dmn_Pipe
@@ -436,6 +479,11 @@ Dmn_Pipe<T, QueueType>::Dmn_Pipe(std::string_view name, Dmn_Pipe::Task fn,
                                  bool enable_scheduled_writes)
     : Dmn_Proc{name}, m_hasFn{nullptr != fn},
       m_scheduled_writes_enabled{enable_scheduled_writes} {
+  // m_scheduled_queue is drained only by scheduledProcessingLoop. Without
+  // fn that loop never starts, and read() pops only the ordinary FIFO, so a
+  // writeAt() item would be accepted and then unreachable. Shutdown also joins
+  // that worker to drain pending deadlines. An empty fn is fine when scheduled
+  // writes are disabled: write() stays on the FIFO until the caller reads it.
   if (m_scheduled_writes_enabled && !fn) {
     throw std::invalid_argument(
         "Dmn_Pipe scheduled writes require a processing task");
@@ -500,6 +548,46 @@ Dmn_Pipe<T, QueueType>::~Dmn_Pipe() noexcept try {
 } catch (...) {
   // explicit return to resolve exception as destructor must be noexcept
   return;
+}
+
+template <typename T, typename QueueType>
+void Dmn_Pipe<T, QueueType>::shutdownDiscardingScheduled() {
+  if (isShutdown()) {
+    return;
+  }
+
+  // Move scheduled items out under the mutex, then destroy them after
+  // releasing it so their destructors cannot deadlock on this pipe.
+  ScheduledQueue discarded{};
+  {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (isShutdown()) {
+      return;
+    }
+
+    discarded.swap(m_scheduled_queue);
+    m_shutdown_flag.test_and_set(std::memory_order_release);
+  }
+
+  discarded.clear();
+
+  // Wake waitForEmpty() before joining. The worker may still be finishing an
+  // admitted callback or an immediate item.
+  m_work_cond.notify_all();
+  m_empty_cond.notify_all();
+
+  if (m_scheduled_writes_enabled) {
+    Dmn_Proc::wait();
+    QueueType::shutdown();
+
+    return;
+  }
+
+  QueueType::shutdown();
+
+  if (m_hasFn) {
+    Dmn_Proc::wait();
+  }
 }
 
 template <typename T, typename QueueType>
