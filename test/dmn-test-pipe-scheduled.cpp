@@ -157,6 +157,40 @@ TEST(DmnPipeScheduledTest, EqualDeadlinesRetainSubmissionOrder) {
   EXPECT_EQ(processed[1], 2);
 }
 
+TEST(DmnPipeScheduledTest, SameDeadlineItemsRunBeforeLaterDeadline) {
+  std::mutex mutex;
+  std::vector<int> processed;
+  Clock::time_point last_same_at{};
+  const auto same_deadline{Clock::now() + std::chrono::milliseconds(40)};
+  const auto later_deadline{same_deadline + std::chrono::milliseconds(200)};
+
+  Pipe pipe{"scheduled",
+            [&mutex, &processed, &last_same_at](int item) {
+              std::lock_guard<std::mutex> lock(mutex);
+
+              processed.push_back(item);
+              if (item == 2) {
+                last_same_at = Clock::now();
+              }
+            },
+            1, 0, kEnableScheduledWrites};
+
+  pipe.writeAt(same_deadline, 1);
+  pipe.writeAt(same_deadline, 2);
+  pipe.writeAt(later_deadline, 3);
+
+  EXPECT_EQ(pipe.waitForEmpty(), 3);
+
+  std::lock_guard<std::mutex> lock(mutex);
+
+  ASSERT_EQ(processed.size(), 3);
+  EXPECT_EQ(processed[0], 1);
+  EXPECT_EQ(processed[1], 2);
+  EXPECT_EQ(processed[2], 3);
+  EXPECT_GE(last_same_at, same_deadline);
+  EXPECT_LT(last_same_at, later_deadline);
+}
+
 template <typename PipeType>
 void expectDiscardingShutdownDropsFutureScheduledItem() {
   std::atomic_int processed{0};

@@ -52,7 +52,8 @@ ordinary FIFO writes.
 
 Ordinary writes remain in the underlying FIFO and are selected before
 deadline-scheduled items. Scheduled items are ordered by deadline, with equal
-deadlines retaining submission order. A scheduled item is eligible only at or
+deadlines retaining submission order. When a deadline is reached, the worker
+processes every item with that same deadline before waiting for a later one. A scheduled item is eligible only at or
 after its deadline, but a continuous stream of ordinary writes can defer it
 because ordinary work has priority. When no work is ready, the worker waits on
 a condition variable until an ordinary write arrives, a scheduled write becomes

@@ -22,7 +22,8 @@
  *   readAndProcess(fn) for the next FIFO item. In scheduled-write mode that
  *   same worker runs scheduledProcessingLoop instead. It calls fn for a waiting
  *   FIFO item first, otherwise for the earliest scheduled item whose deadline
- *   has already passed.
+ *   has already passed. One wake processes every item with that same deadline,
+ *   in submission order, before the worker waits for a later deadline.
  *
  * Scheduled writes are opt-in (enable_scheduled_writes). write() still enters
  * the FIFO. writeAt() copies or moves the item into m_scheduled_queue, a
@@ -155,8 +156,10 @@ namespace dmn {
  * FIFO item. Passing @c enable_scheduled_writes as @c true makes that same
  * worker run @c scheduledProcessingLoop instead. It calls @c fn for a waiting
  * FIFO item first, otherwise for the earliest scheduled item whose deadline
- * has already passed. When no item is ready, the worker sleeps until an
- * ordinary write arrives, a scheduled write becomes the new earliest deadline,
+ * has already passed. One wake processes every item with that same deadline,
+ * in submission order, before waiting for a later deadline. When no item is
+ * ready, the worker sleeps until an ordinary write arrives, a scheduled write
+ * becomes the new earliest deadline,
  * or that deadline is reached. A later or equal-deadline @c writeAt() does not
  * wake a wait already aimed at the current head. Calling @c writeAt() when
  * scheduled writes are disabled throws @c std::logic_error.
@@ -216,10 +219,11 @@ public:
    * @c read() cannot see them. With this flag false, an empty @p fn is valid
    * because @c write() accumulates in the FIFO for a later @c read().
    *
-   * In this mode ordinary writes take priority over scheduled writes. The worker
-   * waits until an ordinary write arrives, a scheduled write becomes the new
-   * earliest deadline, or that deadline is reached. A later or equal-deadline
-   * writeAt() does not wake a wait already aimed at the current head.
+   * In this mode ordinary writes take priority over scheduled writes. The
+   * worker waits until an ordinary write arrives, a scheduled write becomes the
+   * new earliest deadline, or that deadline is reached. A later or
+   * equal-deadline writeAt() does not wake a wait already aimed at the current
+   * head.
    *
    * @throws std::invalid_argument if scheduled writes are enabled without a
    * processing task. That combination would accept unreachable work and leave
@@ -289,14 +293,13 @@ public:
   /**
    * @brief Read the next item from the pipe and invoke the provided task.
    *
-   * Blocks the calling thread until FIFO items are available or the read timeout
-   * expires. This does not start a thread and cannot see @c m_scheduled_queue.
-   * The task is invoked before the internal bookkeeping mutex is acquired to
-   * update the processed-item count (`m_count`) and signal waiting threads.
-   * Items are passed to `fn` using move semantics when possible. If a callback
-   * throws,
-   * the successful prefix is accounted, the exception is retained, and it is
-   * rethrown to the caller.
+   * Blocks the calling thread until FIFO items are available or the read
+   * timeout expires. This does not start a thread and cannot see @c
+   * m_scheduled_queue. The task is invoked before the internal bookkeeping
+   * mutex is acquired to update the processed-item count (`m_count`) and signal
+   * waiting threads. Items are passed to `fn` using move semantics when
+   * possible. If a callback throws, the successful prefix is accounted, the
+   * exception is retained, and it is rethrown to the caller.
    *
    * @param fn The functor to process the next item popped from the pipe
    *
@@ -486,9 +489,12 @@ private:
    * @brief Run the scheduled worker until shutdown and accepted work drain.
    *
    * The caller holds no pipe lock on entry. The loop selects ordinary queue
-   * items before due scheduled items, releases @c m_mutex while invoking @p fn,
-   * and waits on @c m_work_cond when no item is ready. An ordinary write or a
-   * new earliest deadline interrupts that wait. A later or equal-deadline
+   * items before due scheduled items and releases @c m_mutex while invoking
+   * @p fn. When a deadline is due, every item with that same deadline is
+   * processed, in submission order, before the loop waits for a later deadline.
+   * A waiting FIFO item is still taken before the next scheduled item. The loop
+   * waits on @c m_work_cond when no item is ready. An ordinary write or a new
+   * earliest deadline interrupts that wait. A later or equal-deadline
    * @c writeAt() does not. A callback exception propagates to the worker
    * boundary and stops the loop.
    *
@@ -517,9 +523,9 @@ private:
   std::mutex m_mutex{}; ///< Protects scheduled work and processed accounting.
   std::condition_variable
       m_empty_cond{}; ///< Signalled when processed count reaches inbound count.
-  std::condition_variable
-      m_work_cond{}; ///< Wakes for a FIFO write, a new earliest deadline, or shutdown.
-  ScheduledQueue m_scheduled_queue{}; ///< Work ordered by deadline.
+  std::condition_variable m_work_cond{}; ///< Wakes for a FIFO write, a new
+                                         ///< earliest deadline, or shutdown.
+  ScheduledQueue m_scheduled_queue{};    ///< Work ordered by deadline.
   size_t m_count{}; ///< Total number of items processed (popped and handled).
   uint64_t m_submitted_count{}; ///< Accepted writes in scheduled mode.
   std::exception_ptr
@@ -839,8 +845,20 @@ auto Dmn_Pipe<T, QueueType>::waitForEmpty() -> uint64_t {
 
 template <typename T, typename QueueType>
 void Dmn_Pipe<T, QueueType>::scheduledProcessingLoop(const Dmn_Pipe::Task &fn) {
+  auto deliver = [this, &fn](T &&item) {
+    fn(std::move_if_noexcept(item));
+
+    {
+      std::lock_guard<std::mutex> lock(m_mutex);
+      ++m_count;
+    }
+
+    m_empty_cond.notify_all();
+  };
+
   while (true) {
-    std::optional<T> item{};
+    std::optional<T> immediate{};
+    std::optional<std::chrono::steady_clock::time_point> due_deadline{};
 
     {
       std::unique_lock<std::mutex> lock(m_mutex);
@@ -850,45 +868,68 @@ void Dmn_Pipe<T, QueueType>::scheduledProcessingLoop(const Dmn_Pipe::Task &fn) {
           return;
         }
 
-        auto immediate_item{QueueType::popNoWait()};
-        if (immediate_item) {
-          item.emplace(std::move_if_noexcept(*immediate_item));
+        if (auto immediate_item{QueueType::popNoWait()}) {
+          immediate.emplace(std::move_if_noexcept(*immediate_item));
 
           break;
         }
 
-        if (!m_scheduled_queue.empty()) {
-          const auto deadline{m_scheduled_queue.begin()->first};
-          const auto now{std::chrono::steady_clock::now()};
-
-          if (deadline <= now) {
-            item.emplace(std::move(m_scheduled_queue.begin()->second));
-            m_scheduled_queue.erase(m_scheduled_queue.begin());
-
-            break;
+        if (m_scheduled_queue.empty()) {
+          if (isShutdown()) {
+            return;
           }
 
+          m_work_cond.wait(lock);
+
+          continue;
+        }
+
+        const auto deadline{m_scheduled_queue.begin()->first};
+        if (deadline > std::chrono::steady_clock::now()) {
           m_work_cond.wait_until(lock, deadline);
 
           continue;
         }
 
-        if (isShutdown()) {
-          return;
-        }
+        // This deadline is due. Drain every item that shares it before waiting
+        // for a later one. Take them one at a time below so a throwing
+        // callback leaves the rest queued.
+        due_deadline = deadline;
 
-        m_work_cond.wait(lock);
+        break;
       }
     }
 
-    fn(std::move_if_noexcept(*item));
+    if (immediate) {
+      deliver(std::move(*immediate));
 
-    {
-      std::lock_guard<std::mutex> lock(m_mutex);
-      ++m_count;
+      continue;
     }
 
-    m_empty_cond.notify_all();
+    while (due_deadline) {
+      std::optional<T> item{};
+
+      {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_processing_exception) {
+          return;
+        }
+
+        // A FIFO item still wins before the next same-deadline item. It does
+        // not end this deadline group, so the worker does not wait yet.
+        if (auto immediate_item{QueueType::popNoWait()}) {
+          item.emplace(std::move_if_noexcept(*immediate_item));
+        } else if (!m_scheduled_queue.empty() &&
+                   m_scheduled_queue.begin()->first == *due_deadline) {
+          item.emplace(std::move(m_scheduled_queue.begin()->second));
+          m_scheduled_queue.erase(m_scheduled_queue.begin());
+        } else {
+          break;
+        }
+      }
+
+      deliver(std::move(*item));
+    }
   }
 }
 
