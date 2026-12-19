@@ -40,39 +40,58 @@
  * Threading and cancellation
  * --------------------------
  * - In ordinary mode, push/pop synchronization is handled by QueueType. The
- *   pipe mutex protects processed-item accounting (m_count) and the retained
- *   processing exception.
+ *   pipe mutex protects processed-item accounting (m_count), the retained
+ *   processing exception, and the check that rejects write() after that
+ *   exception. The check holds the mutex across the push so a failure cannot
+ *   be published between the check and the enqueue. The worker releases any
+ *   queue lock before it later takes this mutex.
  * - In scheduled-write mode the same mutex also protects m_scheduled_queue,
- *   submitted-item accounting, worker wakeups, and the check that rejects
- *   write() and writeAt() after shutdown. The worker releases the mutex before
- *   invoking the callback.
+ *   submitted-item accounting, worker wakeups, and the checks that reject
+ *   write() and writeAt() after shutdown or a retained processing failure.
+ *   The worker releases the mutex before invoking the callback.
  * - QueueType maintains its own shutdown state independently of this pipe's
  *   shutdown flag. Queue implementations with in-flight guards must base those
  *   guards on their own queue shutdown state. Setting the pipe flag does not
  *   by itself reject the worker's non-blocking FIFO polls.
  * - waitForEmpty() waits until processed accounting covers the items that were
  *   inbound at the call.
- * - A callback exception is retained. It stops the background worker, wakes
- *   waitForEmpty(), and is rethrown from that wait instead of leaving the
- *   caller blocked on unfinished accounting.
+ * - A callback exception is retained and never cleared. It stops the
+ *   background worker. After it is published, write() throws
+ *   std::runtime_error and does not enqueue. writeAt() does the same when
+ *   scheduled writes are enabled; otherwise it still throws std::logic_error.
+ *   That rejection is not the callback exception. waitForEmpty() rethrows the
+ *   original failure on every later call. Scheduled mode wakes that wait
+ *   immediately. Ordinary mode first waits for the FIFO to drain, so a
+ *   leftover item keeps it blocked until read() takes the item or the queue
+ *   is shut down. The failure does not shut down QueueType. read() can still
+ *   drain a leftover FIFO item, but it cannot see an item left in
+ *   m_scheduled_queue. A bulk pop drops items not yet passed to the callback.
+ *   The pipe is not reusable: destroy it and create another.
  *
  * Read / Write semantics
  * ----------------------
  * - write(const T&) copies item into the FIFO. write(T&&) moves it when the
  *   move constructor is noexcept (via QueueType::push). In scheduled-write
  *   mode either write also counts as accepted work and wakes the worker.
+ *   After a processing callback has failed, write() throws std::runtime_error
+ *   instead of enqueueing. That rejection is not the callback exception;
+ *   waitForEmpty() still rethrows the original failure.
  * - writeAt(deadline, item) is valid only when scheduled writes are enabled.
  *   It enqueues into m_scheduled_queue and does not place the item where
  *   read() can pop it. It wakes the worker only when this item becomes the
  *   new head: the queue was empty, or this deadline is earlier than the
  *   previous head. A later or equal deadline does not wake an existing wait.
+ *   After a processing callback has failed, writeAt() throws
+ *   std::runtime_error and does not enqueue. That rejection is not the
+ *   callback exception; waitForEmpty() still rethrows the original failure.
  * - read() blocks the calling thread until the next FIFO item is available and
  *   returns it in an engaged std::optional. Shutdown is not reported as
  *   std::nullopt. If shutdown closes the underlying queue before an item is
  *   available, the blocking pop throws std::runtime_error.
  * - readAndProcess(fn) blocks the calling thread the same way, then invokes fn
  *   with the item (moved where possible) before updating m_count. It does not
- *   start a background thread.
+ *   start a background thread. If fn throws, the successful prefix is
+ *   accounted, the rest of that pop is dropped, and the exception is retained.
  * - read(count, timeout) and readAndProcess(fn, count, timeout) apply only to
  *   the FIFO:
  *     1. If the FIFO already contains >= count items, return or process
@@ -92,7 +111,9 @@
  * popped and processed. In scheduled-write mode it snapshots accepted ordinary
  * and scheduled writes. Either shutdown method can wake a waiter before that
  * snapshot has run. shutdownDiscardingScheduled() does so before joining, and
- * a discarded scheduled item is not a completed callback.
+ * a discarded scheduled item is not a completed callback. A retained
+ * processing exception is rethrown instead. Scheduled mode wakes that wait
+ * immediately. Ordinary mode still waits for the FIFO to drain first.
  *
  * Lifetime
  * --------
@@ -144,7 +165,6 @@ namespace dmn {
 /**
  * @brief FIFO I/O pipe with optional background processing and deadline writes.
  *
- *
  * @tparam T Item type stored in the pipe.
  * @tparam QueueType Queue implementation used for ordinary writes.
  *
@@ -159,10 +179,10 @@ namespace dmn {
  * has already passed. One wake processes every item with that same deadline,
  * in submission order, before waiting for a later deadline. When no item is
  * ready, the worker sleeps until an ordinary write arrives, a scheduled write
- * becomes the new earliest deadline,
- * or that deadline is reached. A later or equal-deadline @c writeAt() does not
- * wake a wait already aimed at the current head. Calling @c writeAt() when
- * scheduled writes are disabled throws @c std::logic_error.
+ * becomes the new earliest deadline, or that deadline is reached. A later or
+ * equal-deadline @c writeAt() does not wake a wait already aimed at the
+ * current head. Calling @c writeAt() when scheduled writes are disabled throws
+ * @c std::logic_error.
  * Scheduled items are delivered by the background worker; the synchronous
  * @c read() APIs access only ordinary FIFO writes. An empty processing task
  * is valid for ordinary writes: items accumulate in the FIFO until the caller
@@ -179,13 +199,22 @@ namespace dmn {
  * after any already-running callback and accepted immediate items finish.
  * Destruction calls @c shutdown(), not the discarding form. If a callback
  * throws, the worker stops and remaining accepted work is not drained. The
- * first processing/worker exception is retained; waitForEmpty() wakes and
- * rethrows it instead of waiting for unfinished accounting. Callers must
- * serialize concurrent shutdown calls and ensure the pipe outlives its callers
- * and processing callback.
+ * first failure is retained. In this mode @c waitForEmpty() wakes immediately
+ * and rethrows it, even if FIFO or scheduled items remain. Later @c write()
+ * and @c writeAt() throw @c std::runtime_error and do not enqueue. Callers
+ * must serialize concurrent shutdown calls and ensure the pipe outlives its
+ * callers and processing callback.
  *
- * A callback exception ends the background worker. The exception is observable
- * through waitForEmpty(), which rethrows the first processing/worker failure.
+ * A callback exception is never cleared. @c waitForEmpty() rethrows that
+ * first failure on every later call. After it is published, @c write() throws
+ * @c std::runtime_error and does not enqueue. @c writeAt() does the same when
+ * scheduled writes are enabled; otherwise it still throws @c std::logic_error.
+ * That rejection is not the callback exception. Ordinary @c waitForEmpty()
+ * first waits for the FIFO to drain, so a leftover item keeps it blocked until
+ * @c read() takes the item or the queue is shut down. The failure does not
+ * shut down the underlying queue. @c read() can still drain a leftover FIFO
+ * item, but it cannot see an item left in @c m_scheduled_queue. A bulk pop
+ * drops items not yet passed to the callback. The pipe is not reusable.
  */
 template <typename T, typename QueueType = Dmn_BlockingQueue_Mt<T>>
 class Dmn_Pipe : public Dmn_Io<T>, private QueueType, private Dmn_Proc {
@@ -219,7 +248,7 @@ public:
    * @c read() cannot see them. With this flag false, an empty @p fn is valid
    * because @c write() accumulates in the FIFO for a later @c read().
    *
-   * In this mode ordinary writes take priority over scheduled writes. The
+   * In scheduled mode, ordinary writes take priority over scheduled writes. The
    * worker waits until an ordinary write arrives, a scheduled write becomes the
    * new earliest deadline, or that deadline is reached. A later or
    * equal-deadline writeAt() does not wake a wait already aimed at the current
@@ -298,8 +327,12 @@ public:
    * m_scheduled_queue. The task is invoked before the internal bookkeeping
    * mutex is acquired to update the processed-item count (`m_count`) and signal
    * waiting threads. Items are passed to `fn` using move semantics when
-   * possible. If a callback throws, the successful prefix is accounted, the
-   * exception is retained, and it is rethrown to the caller.
+   * possible. If a callback throws, the successful prefix is accounted and the
+   * failed item is not. Any later items from that same pop are dropped, not
+   * requeued. The first exception is retained and rethrown to the caller.
+   * Later @c write() throws @c std::runtime_error and does not enqueue. That
+   * rejection is not this exception. @c waitForEmpty() rethrows the retained
+   * failure. The pipe is not reusable.
    *
    * @param fn The functor to process the next item popped from the pipe
    *
@@ -318,6 +351,11 @@ public:
    * and counts as accepted work for @c waitForEmpty().
    *
    * @param item The data item to be copied into the pipe
+   * @throws std::runtime_error if a processing callback has already failed.
+   * That rejection is not the callback exception; @c waitForEmpty() still
+   * rethrows the original failure. In scheduled-write mode, shutdown also
+   * throws @c std::runtime_error. In ordinary mode, shutdown is rejected by
+   * QueueType, which throws its own @c std::runtime_error.
    */
   void write(const T &item) override;
 
@@ -330,6 +368,11 @@ public:
    * as accepted work for @c waitForEmpty().
    *
    * @param item The data item to be moved into the pipe
+   * @throws std::runtime_error if a processing callback has already failed.
+   * That rejection is not the callback exception; @c waitForEmpty() still
+   * rethrows the original failure. In scheduled-write mode, shutdown also
+   * throws @c std::runtime_error. In ordinary mode, shutdown is rejected by
+   * QueueType, which throws its own @c std::runtime_error.
    */
   void write(T &&item) override;
 
@@ -348,7 +391,9 @@ public:
    * @c std::chrono::steady_clock.
    * @param item Item to copy into the scheduled queue.
    * @throws std::logic_error if scheduled writes were not enabled.
-   * @throws std::runtime_error if the pipe is shutting down.
+   * @throws std::runtime_error if the pipe is shutting down or a processing
+   * callback has already failed. The failure rejection is not the callback
+   * exception; @c waitForEmpty() still rethrows the original failure.
    * @throws std::exception or another exception propagated by T's copy
    * constructor or by the scheduled queue's allocator.
    */
@@ -367,7 +412,9 @@ public:
    * @c std::chrono::steady_clock.
    * @param item Item to move into the scheduled queue.
    * @throws std::logic_error if scheduled writes were not enabled.
-   * @throws std::runtime_error if the pipe is shutting down.
+   * @throws std::runtime_error if the pipe is shutting down or a processing
+   * callback has already failed. The failure rejection is not the callback
+   * exception; @c waitForEmpty() still rethrows the original failure.
    * @throws std::exception or another exception propagated by T's move or copy
    * constructor or by the scheduled queue's allocator.
    */
@@ -383,8 +430,13 @@ public:
    * method may cause a waiting call to return before the snapshot has
    * completed. @c shutdownDiscardingScheduled() wakes this wait when it is
    * called, before the worker joins; the returned count does not mean a
-   * discarded scheduled item ran. A processing/worker exception wakes the call
-   * and is rethrown.
+   * discarded scheduled item ran. A processing exception is retained. In
+   * scheduled mode this wait wakes and rethrows it, even if FIFO or scheduled
+   * items remain. In ordinary mode this call first waits for the underlying
+   * queue to drain, so a leftover FIFO item blocks that wait until @c read()
+   * takes it or the queue is shut down; the retained exception is then
+   * rethrown. Later calls rethrow the same exception. The
+   * @c std::runtime_error thrown by a later @c write() is not that exception.
    *
    * Producers must be externally coordinated when callers require the
    * snapshot to include every write in a larger logical operation.
@@ -436,9 +488,13 @@ protected:
    * queue so accepted work can drain if callbacks complete normally. Scheduled
    * items are not discarded; the join can therefore wait until pending
    * deadlines. Ordinary mode sets the flag and shuts down the underlying queue
-   * first to unblock the worker. Subsequent calls are no-ops, including a call
-   * after @c shutdownDiscardingScheduled(). Callers must serialize concurrent
-   * calls to shutdown(), since the underlying @c Dmn_Proc lifecycle is not
+   * first to unblock the worker. If a callback has already failed, the worker
+   * has stopped and remaining accepted work is not drained. Ordinary shutdown
+   * still closes the queue, which unblocks a @c waitForEmpty() blocked on a
+   * leftover FIFO item; that wait then rethrows the retained exception.
+   * Subsequent calls are no-ops, including a call after
+   * @c shutdownDiscardingScheduled(). Callers must serialize concurrent calls
+   * to shutdown(), since the underlying @c Dmn_Proc lifecycle is not
    * synchronized.
    *
    * @throws std::runtime_error if joining the background worker fails.
@@ -496,7 +552,7 @@ private:
    * waits on @c m_work_cond when no item is ready. An ordinary write or a new
    * earliest deadline interrupts that wait. A later or equal-deadline
    * @c writeAt() does not. A callback exception propagates to the worker
-   * boundary and stops the loop.
+   * boundary, is retained, and stops the loop. Later writes are rejected.
    *
    * @param fn Callback invoked for each selected item.
    */
@@ -520,11 +576,27 @@ private:
     return static_cast<bool>(m_processing_exception);
   }
 
-  std::mutex m_mutex{}; ///< Protects scheduled work and processed accounting.
+  /**
+   * @brief Reject admission after a processing callback has failed.
+   *
+   * The caller must hold @c m_mutex. This is a pipe-level terminal state. It
+   * does not shut down QueueType, and it does not replace the callback
+   * exception rethrown by @c waitForEmpty().
+   */
+  void rejectIfFailed(const char *what) {
+    if (m_processing_exception) {
+      throw std::runtime_error(what);
+    }
+  }
+
+  std::mutex m_mutex{}; ///< Protects accounting, the retained exception, and
+                        ///< write admission.
   std::condition_variable
-      m_empty_cond{}; ///< Signalled when processed count reaches inbound count.
+      m_empty_cond{}; ///< Signalled when accounting catches up or a processing
+                      ///< failure is retained.
   std::condition_variable m_work_cond{}; ///< Wakes for a FIFO write, a new
-                                         ///< earliest deadline, or shutdown.
+                                         ///< earliest deadline, shutdown, or a
+                                         ///< retained processing failure.
   ScheduledQueue m_scheduled_queue{};    ///< Work ordered by deadline.
   size_t m_count{}; ///< Total number of items processed (popped and handled).
   uint64_t m_submitted_count{}; ///< Accepted writes in scheduled mode.
@@ -732,6 +804,7 @@ void Dmn_Pipe<T, QueueType>::write(const T &item) {
       throw std::runtime_error("Dmn_Pipe: write attempted on shutdown pipe");
     }
 
+    rejectIfFailed("Dmn_Pipe: write attempted on failed pipe");
     QueueType::push(item);
     ++m_submitted_count;
     m_work_cond.notify_one();
@@ -739,6 +812,10 @@ void Dmn_Pipe<T, QueueType>::write(const T &item) {
     return;
   }
 
+  // Hold the mutex across the check and push. Releasing it first would let a
+  // callback failure be published and still admit this item.
+  std::lock_guard<std::mutex> lock(m_mutex);
+  rejectIfFailed("Dmn_Pipe: write attempted on failed pipe");
   QueueType::push(item);
 }
 
@@ -750,6 +827,7 @@ void Dmn_Pipe<T, QueueType>::write(T &&item) {
       throw std::runtime_error("Dmn_Pipe: write attempted on shutdown pipe");
     }
 
+    rejectIfFailed("Dmn_Pipe: write attempted on failed pipe");
     QueueType::push(std::move_if_noexcept(item));
     ++m_submitted_count;
     m_work_cond.notify_one();
@@ -757,6 +835,10 @@ void Dmn_Pipe<T, QueueType>::write(T &&item) {
     return;
   }
 
+  // Hold the mutex across the check and push. Releasing it first would let a
+  // callback failure be published and still admit this item.
+  std::lock_guard<std::mutex> lock(m_mutex);
+  rejectIfFailed("Dmn_Pipe: write attempted on failed pipe");
   QueueType::push(std::move_if_noexcept(item));
 }
 
@@ -772,6 +854,8 @@ void Dmn_Pipe<T, QueueType>::writeAt(
   if (isShutdown()) {
     throw std::runtime_error("Dmn_Pipe: writeAt attempted on shutdown pipe");
   }
+
+  rejectIfFailed("Dmn_Pipe: writeAt attempted on failed pipe");
 
   // Wake only when this item becomes the earliest deadline. A later insert
   // leaves the worker's existing wait_until aimed at the current head.
@@ -794,6 +878,8 @@ void Dmn_Pipe<T, QueueType>::writeAt(
   if (isShutdown()) {
     throw std::runtime_error("Dmn_Pipe: writeAt attempted on shutdown pipe");
   }
+
+  rejectIfFailed("Dmn_Pipe: writeAt attempted on failed pipe");
 
   // Wake only when this item becomes the earliest deadline. A later insert
   // leaves the worker's existing wait_until aimed at the current head.

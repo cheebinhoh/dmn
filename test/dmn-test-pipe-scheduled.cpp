@@ -421,6 +421,94 @@ TEST(DmnPipeScheduledTest,
   }
 }
 
+TEST(DmnPipeScheduledTest, OrdinaryFailureRejectsLaterWrite) {
+  Pipe pipe{"ordinary-failure",
+            [](int) { throw std::runtime_error("ordinary callback failed"); }};
+  pipe.write(1);
+
+  try {
+    static_cast<void>(pipe.waitForEmpty());
+    FAIL() << "waitForEmpty should rethrow the callback failure";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "ordinary callback failed");
+  }
+
+  int copied{2};
+  try {
+    pipe.write(copied);
+    FAIL() << "write should reject a failed pipe";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "Dmn_Pipe: write attempted on failed pipe");
+  }
+
+  try {
+    pipe.write(3);
+    FAIL() << "move write should reject a failed pipe";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "Dmn_Pipe: write attempted on failed pipe");
+  }
+}
+
+TEST(DmnPipeScheduledTest, ScheduledFailureRejectsLaterWriteAndWriteAt) {
+  Pipe pipe{"scheduled-failure",
+            [](int) { throw std::runtime_error("scheduled callback failed"); },
+            1, 0, kEnableScheduledWrites};
+  pipe.writeAt(Clock::now(), 1);
+
+  try {
+    static_cast<void>(pipe.waitForEmpty());
+    FAIL() << "waitForEmpty should rethrow the callback failure";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "scheduled callback failed");
+  }
+
+  try {
+    pipe.write(2);
+    FAIL() << "write should reject a failed pipe";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "Dmn_Pipe: write attempted on failed pipe");
+  }
+
+  try {
+    pipe.writeAt(Clock::now(), 3);
+    FAIL() << "writeAt should reject a failed pipe";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "Dmn_Pipe: writeAt attempted on failed pipe");
+  }
+}
+
+TEST(DmnPipeScheduledTest,
+     SynchronousFailureRejectsLaterWriteAndLeavesFifoReadable) {
+  Pipe pipe{"synchronous-failure"};
+  pipe.write(1);
+  pipe.write(2);
+
+  EXPECT_THROW(pipe.readAndProcess([](int item) {
+    if (item == 1) {
+      throw std::runtime_error("synchronous callback failed");
+    }
+  }),
+               std::runtime_error);
+
+  const auto leftover{pipe.read()};
+  ASSERT_TRUE(leftover);
+  EXPECT_EQ(*leftover, 2);
+
+  try {
+    pipe.write(3);
+    FAIL() << "write should reject a failed pipe";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "Dmn_Pipe: write attempted on failed pipe");
+  }
+
+  try {
+    static_cast<void>(pipe.waitForEmpty());
+    FAIL() << "waitForEmpty should rethrow the callback failure";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "synchronous callback failed");
+  }
+}
+
 int main(int argc, char *argv[]) {
   ::testing::InitGoogleTest(&argc, argv);
 
