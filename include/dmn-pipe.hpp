@@ -1079,7 +1079,10 @@ void Dmn_Pipe<T, QueueType>::scheduledWorkerLoop(const Dmn_Pipe::Task &fn) {
         if (m_scheduled_queue.empty()) {
           m_work_cond.wait(lock);
         } else {
-          m_work_cond.wait_until(lock, m_scheduled_queue.begin()->first);
+          // Copy before unlocking. wait_until reads the time_point again after
+          // the wait, and shutdown may already have destroyed this node.
+          const auto deadline{m_scheduled_queue.begin()->first};
+          m_work_cond.wait_until(lock, deadline);
         }
       }
     }
