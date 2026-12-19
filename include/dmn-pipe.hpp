@@ -61,10 +61,9 @@
  *   std::runtime_error and does not enqueue. writeAt() does the same when
  *   scheduled writes are enabled; otherwise it still throws std::logic_error.
  *   That rejection is not the callback exception. waitForEmpty() rethrows the
- *   original failure on every later call. Scheduled mode wakes that wait
- *   immediately. Ordinary mode first waits for the FIFO to drain, so a
- *   leftover item keeps it blocked until read() takes the item or the queue
- *   is shut down. The failure does not shut down QueueType. read() can still
+ *   original failure on every later call, including when a FIFO item remains.
+ *   It does not wait for that leftover to be drained. The failure does not
+ *   shut down QueueType. read() can still
  *   drain a leftover FIFO item, but it cannot see an item left in
  *   m_scheduled_queue. A bulk pop drops items not yet passed to the callback.
  *   The pipe is not reusable: destroy it and create another.
@@ -87,8 +86,8 @@
  *   callback exception; waitForEmpty() still rethrows the original failure.
  * - read() blocks the calling thread until the next FIFO item is available and
  *   returns it in an engaged std::optional. Shutdown is not reported as
- *   std::nullopt. If shutdown closes the underlying queue before an item is
- *   available, the blocking pop throws std::runtime_error.
+ *   std::nullopt. If shutdown closes the queue before an item is available,
+ *   read() throws std::runtime_error. That is not a callback exception.
  * - readAndProcess(fn) blocks the calling thread the same way, then invokes fn
  *   with the item (moved where possible) before updating m_count. It does not
  *   start a background thread. If fn throws, the successful prefix is
@@ -113,8 +112,8 @@
  * and scheduled writes. Either shutdown method can wake a waiter before that
  * snapshot has run. shutdownDiscardingScheduled() does so before joining, and
  * a discarded scheduled item is not a completed callback. A retained
- * processing exception is rethrown instead. Scheduled mode wakes that wait
- * immediately. Ordinary mode still waits for the FIFO to drain first.
+ * processing exception is rethrown instead, without waiting for a leftover
+ * FIFO item to be drained.
  *
  * Lifetime
  * --------
@@ -210,9 +209,8 @@ namespace dmn {
  * first failure on every later call. After it is published, @c write() throws
  * @c std::runtime_error and does not enqueue. @c writeAt() does the same when
  * scheduled writes are enabled; otherwise it still throws @c std::logic_error.
- * That rejection is not the callback exception. Ordinary @c waitForEmpty()
- * first waits for the FIFO to drain, so a leftover item keeps it blocked until
- * @c read() takes the item or the queue is shut down. The failure does not
+ * That rejection is not the callback exception. @c waitForEmpty() rethrows it
+ * without waiting for a leftover FIFO item to be drained. The failure does not
  * shut down the underlying queue. @c read() can still drain a leftover FIFO
  * item, but it cannot see an item left in @c m_scheduled_queue. A bulk pop
  * drops items not yet passed to the callback. The pipe is not reusable.
@@ -281,9 +279,9 @@ public:
    *
    * Blocks the calling thread until the next ordinary FIFO item is available.
    * This does not start a thread and cannot see @c m_scheduled_queue. If
-   * shutdown closes the underlying queue before an item is available, the
-   * queue's blocking pop throws. It does not return @c std::nullopt for
-   * shutdown.
+   * shutdown closes the queue before an item is available, this throws. It
+   * does not return @c std::nullopt for shutdown, and the exception is not a
+   * retained callback exception.
    *
    * @return The next item, wrapped in an engaged optional.
    * @throws std::runtime_error if shutdown closes the empty queue while waiting
@@ -433,11 +431,11 @@ public:
    * called, before the worker joins; the returned count does not mean a
    * discarded scheduled item ran. A processing exception is retained. In
    * scheduled mode this wait wakes and rethrows it, even if FIFO or scheduled
-   * items remain. In ordinary mode this call first waits for the underlying
-   * queue to drain, so a leftover FIFO item blocks that wait until @c read()
-   * takes it or the queue is shut down; the retained exception is then
-   * rethrown. Later calls rethrow the same exception. The
-   * @c std::runtime_error thrown by a later @c write() is not that exception.
+   * items remain. Ordinary mode does the same: a leftover FIFO item does not
+   * keep this wait blocked. Later calls rethrow the same exception. A blocked
+   * @c read() is not told about the failure; @c shutdown() closes the queue
+   * and wakes that read with @c std::runtime_error. The rejection thrown by a
+   * later @c write() is not the callback exception.
    *
    * Producers must be externally coordinated when callers require the
    * snapshot to include every write in a larger logical operation.
@@ -491,8 +489,8 @@ protected:
    * deadlines. Ordinary mode sets the flag and shuts down the underlying queue
    * first to unblock the worker. If a callback has already failed, the worker
    * has stopped and remaining accepted work is not drained. Ordinary shutdown
-   * still closes the queue, which unblocks a @c waitForEmpty() blocked on a
-   * leftover FIFO item; that wait then rethrows the retained exception.
+   * still closes the queue, which unblocks a @c read() blocked on an empty
+   * FIFO. That read then throws; it does not observe the callback exception.
    * Subsequent calls are no-ops, including a call after
    * @c shutdownDiscardingScheduled(). Callers must serialize concurrent calls
    * to shutdown(), since the underlying @c Dmn_Proc lifecycle is not
@@ -543,6 +541,20 @@ private:
   using QueueType::push;
 
   /**
+   * @brief Reject an empty read closed by shutdown.
+   *
+   * An already-admitted bulk pop returns an empty result when shutdown wakes
+   * it. @c read() must not report that as @c std::nullopt. A read started
+   * after shutdown is already rejected by the queue. Either case is a queue
+   * @c std::runtime_error, not a retained callback exception.
+   */
+  void rejectEmptyReadClosedByShutdown() {
+    if (isShutdown() || QueueType::isShutdown()) {
+      throw std::runtime_error("pop is interrupted, and return without data");
+    }
+  }
+
+  /**
    * @brief Run the scheduled worker until shutdown and accepted work drain.
    *
    * The caller holds no pipe lock on entry. The loop selects ordinary queue
@@ -559,16 +571,28 @@ private:
    */
   void scheduledProcessingLoop(const Dmn_Pipe::Task &fn);
 
+  void retainProcessingFailure(std::exception_ptr failure) {
+    if (!m_processing_exception) {
+      m_processing_exception = std::move(failure);
+    }
+    m_processing_failed.test_and_set(std::memory_order_release);
+  }
+
+  void wakeProcessingFailureWaiters() {
+    m_empty_cond.notify_all();
+    m_work_cond.notify_all();
+    // The queue wait must observe the failure without being shut down, so a
+    // leftover FIFO item remains readable.
+    QueueType::notifyWaitForEmpty();
+  }
+
   void recordProcessingFailure(std::exception_ptr failure) {
     {
       std::lock_guard<std::mutex> lock(m_mutex);
-      if (!m_processing_exception) {
-        m_processing_exception = std::move(failure);
-      }
+      retainProcessingFailure(std::move(failure));
     }
 
-    m_empty_cond.notify_all();
-    m_work_cond.notify_all();
+    wakeProcessingFailureWaiters();
   }
 
   auto hasProcessingFailure() -> bool {
@@ -590,6 +614,17 @@ private:
     }
   }
 
+  auto abandonWaitForEmpty() -> bool override {
+    return m_processing_failed.test(std::memory_order_acquire);
+  }
+
+  void rethrowProcessingFailure() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (m_processing_exception) {
+      std::rethrow_exception(m_processing_exception);
+    }
+  }
+
   std::mutex m_mutex{}; ///< Protects accounting, the retained exception, and
                         ///< write admission.
   std::condition_variable
@@ -602,8 +637,9 @@ private:
   size_t m_count{}; ///< Total number of items processed (popped and handled).
   uint64_t m_submitted_count{}; ///< Accepted writes in scheduled mode.
   std::exception_ptr
-      m_processing_exception{};       ///< First processing/worker failure.
-  std::atomic_flag m_shutdown_flag{}; ///< Set by either shutdown method.
+      m_processing_exception{};           ///< First processing/worker failure.
+  std::atomic_flag m_processing_failed{}; ///< Set when that failure is stored.
+  std::atomic_flag m_shutdown_flag{};     ///< Set by either shutdown method.
   bool m_hasFn{}; ///< @c true when a background processing task was provided.
   bool m_scheduled_writes_enabled{}; ///< Selects the deadline-aware worker.
 }; // class Dmn_Pipe
@@ -731,6 +767,10 @@ auto Dmn_Pipe<T, QueueType>::read() -> std::optional<T> {
 
   readAndProcess([&data](T &&item) { data = std::move_if_noexcept(item); });
 
+  if (!data) {
+    rejectEmptyReadClosedByShutdown();
+  }
+
   return data;
 }
 
@@ -741,6 +781,10 @@ auto Dmn_Pipe<T, QueueType>::read(size_t count,
 
   readAndProcess([&dataList](T &&item) { dataList.push_back(std::move(item)); },
                  count, timeout);
+
+  if (dataList.empty()) {
+    rejectEmptyReadClosedByShutdown();
+  }
 
   return std::move(dataList);
 }
@@ -775,14 +819,10 @@ auto Dmn_Pipe<T, QueueType>::readAndProcess(Dmn_Pipe::Task fn, size_t count,
     {
       std::lock_guard<std::mutex> lock(m_mutex);
       m_count += processedCount;
-
-      if (!m_processing_exception) {
-        m_processing_exception = failure;
-      }
+      retainProcessingFailure(failure);
     }
 
-    m_empty_cond.notify_all();
-    m_work_cond.notify_all();
+    wakeProcessingFailureWaiters();
 
     throw;
   }
@@ -911,9 +951,17 @@ auto Dmn_Pipe<T, QueueType>::waitForEmpty() -> uint64_t {
     return inbound_count;
   }
 
+  if (m_processing_failed.test(std::memory_order_acquire)) {
+    rethrowProcessingFailure();
+  }
+
   uint64_t inbound_count{};
 
   inbound_count = QueueType::waitForEmpty();
+
+  if (m_processing_failed.test(std::memory_order_acquire)) {
+    rethrowProcessingFailure();
+  }
 
   std::unique_lock<std::mutex> lock(m_mutex);
 

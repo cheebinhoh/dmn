@@ -20,8 +20,9 @@ The pipe combines `Dmn_Io`, a queue implementation, and `Dmn_Proc`. Without a
 processing callback, consumers read synchronously. With a callback supplied to
 the constructor, a background thread repeatedly dequeues up to the configured
 batch count and invokes the callback for each item. Writes enqueue immediately.
-In ordinary mode, `waitForEmpty()` first waits for the underlying queue to
-drain, then waits for processed accounting to catch up. Scheduled mode
+In ordinary mode, `waitForEmpty()` waits for the underlying queue to drain,
+then waits for processed accounting to catch up, unless a processing failure
+is already published. That failure is rethrown immediately. Scheduled mode
 snapshots accepted writes instead; see below.
 
 `readAndProcess()` performs the dequeue and invokes callbacks before updating
@@ -34,15 +35,18 @@ Once that failure is published, `write()` throws `std::runtime_error` and does
 not enqueue. That rejection is not the callback exception. The failure does
 not shut down the underlying queue, so `read()` can still drain a leftover
 FIFO item. `waitForEmpty()` rethrows the original callback exception on every
-later call, but in ordinary mode it first waits for the FIFO to drain. A
-leftover item therefore keeps that wait blocked until `read()` takes it or
-the queue is shut down. The pipe is not reusable.
+later call, including when a FIFO item remains. It does not wait for that
+leftover to be drained. A blocked `read()` is not told about the failure.
+`shutdown()` closes the queue and wakes it. An empty result closed by shutdown
+is `std::runtime_error`, not an empty optional and not the callback exception.
+The pipe is not reusable.
 
 The callback is invoked outside the bookkeeping mutex. Bulk reads delegate to
 the selected queue; the pipe does not re-arm a timeout after an empty return.
-Synchronous reads delegate shutdown admission to the selected queue; for the
-current queue implementations, reading after shutdown throws
-`std::runtime_error` rather than returning an empty optional.
+A timed-out bulk read that finds no item, and no shutdown, still returns
+empty. A read started after shutdown is rejected by the queue. An
+already-admitted blocking read that shutdown wakes with no item is turned into
+the same `std::runtime_error` by the pipe.
 
 ### Opt-in scheduled writes
 

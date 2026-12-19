@@ -7,8 +7,11 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <future>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <utility>
 
 #include "dmn-io.hpp"
@@ -83,6 +86,18 @@ TEST(DmnPipeContract, ShutdownRejectsSubsequentReadAndWrite) {
 
   EXPECT_THROW(static_cast<void>(pipe.read()), std::runtime_error);
   EXPECT_THROW(pipe.write(1), std::runtime_error);
+}
+
+TEST(DmnPipeContract, ShutdownWakesBlockedReadWithRuntimeError) {
+  dmn::Dmn_Pipe<int> pipe{"blocked-read"};
+  auto reader{std::async(std::launch::async, [&pipe] { return pipe.read(); })};
+  std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  dmn::Dmn_Io<int> &interface = pipe;
+  interface.shutdown();
+
+  ASSERT_EQ(reader.wait_for(std::chrono::seconds(1)),
+            std::future_status::ready);
+  EXPECT_THROW(static_cast<void>(reader.get()), std::runtime_error);
 }
 
 int main(int argc, char *argv[]) {

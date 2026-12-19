@@ -177,9 +177,9 @@ public:
    * @brief Wait until the queue becomes empty and return the total number of
    * items that have passed through the queue.
    *
-   * This blocks until the queue is empty and asserts that all pushed items
-   * have been popped (m_pop_count == m_push_count) before returning the
-   * inbound count.
+   * This blocks until the queue is empty, shutdown is set, or
+   * @c abandonWaitForEmpty() is true. The pop/push equality assert applies
+   * only when the queue is empty.
    *
    * @return The total number of items that have been passed through the queue.
    */
@@ -195,6 +195,8 @@ protected:
    * @return @c true when the queue is shut down.
    */
   auto isInflightGuardClosed() -> bool override;
+
+  void notifyWaitForEmpty() override;
 
   /**
    * @brief Internal helper that optionally blocks waiting for an item.
@@ -271,6 +273,10 @@ void Dmn_BlockingQueue_Mt<T>::cleanup_thunk_inflight(void *arg) {
   auto *ticket_sp = static_cast<Inflight_Guard_Ticket *>(arg);
 
   (*ticket_sp).reset();
+}
+
+template <typename T> void Dmn_BlockingQueue_Mt<T>::notifyWaitForEmpty() {
+  m_empty_cond.notify_all();
 }
 
 template <typename T>
@@ -358,10 +364,13 @@ template <typename T> auto Dmn_BlockingQueue_Mt<T>::waitForEmpty() -> uint64_t {
   Dmn_Proc::testcancel();
 
   m_empty_cond.wait(lock, [this] {
-    return m_queue.empty() || this->isInflightGuardClosed();
+    return m_queue.empty() || this->isInflightGuardClosed() ||
+           this->abandonWaitForEmpty();
   });
 
-  assert(m_pop_count == m_push_count);
+  if (m_queue.empty()) {
+    assert(m_pop_count == m_push_count);
+  }
   inbound_count = m_pop_count;
 
   return inbound_count;

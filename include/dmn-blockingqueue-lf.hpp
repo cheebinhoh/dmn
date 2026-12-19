@@ -737,7 +737,7 @@ template <typename T> auto Dmn_BlockingQueue_Lf<T>::waitForEmpty() -> uint64_t {
                         &inflightTicket);
 
   while (m_outstanding_item_count.load(std::memory_order_acquire) > 0 &&
-         !isShutdown()) {
+         !isShutdown() && !this->abandonWaitForEmpty()) {
     dmn::Dmn_Proc::testcancel();
     dmn::Dmn_Proc::yield();
   }

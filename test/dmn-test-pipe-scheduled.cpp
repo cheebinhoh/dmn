@@ -477,6 +477,118 @@ TEST(DmnPipeScheduledTest, ScheduledFailureRejectsLaterWriteAndWriteAt) {
   }
 }
 
+template <typename PipeType>
+void expectWaitForEmptyDoesNotBlockOnLeftover(bool scheduled) {
+  std::mutex mutex;
+  std::condition_variable entered;
+  bool in_callback{false};
+  bool release{false};
+
+  PipeType pipe{"leftover-failure",
+                [&](int item) {
+                  if (item != 1) {
+                    return;
+                  }
+
+                  std::unique_lock<std::mutex> lock(mutex);
+                  in_callback = true;
+                  entered.notify_one();
+                  entered.wait(lock, [&] { return release; });
+                  throw std::runtime_error("callback failed");
+                },
+                1, 0, scheduled};
+  pipe.write(1);
+  pipe.write(2);
+  if (scheduled) {
+    pipe.writeAt(Clock::now() + std::chrono::seconds(30), 3);
+  }
+
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    ASSERT_TRUE(entered.wait_for(lock, std::chrono::seconds(1),
+                                 [&] { return in_callback; }));
+  }
+
+  auto waiter{std::async(std::launch::async,
+                         [&pipe] { static_cast<void>(pipe.waitForEmpty()); })};
+  std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    release = true;
+    entered.notify_one();
+  }
+
+  ASSERT_EQ(waiter.wait_for(std::chrono::seconds(1)),
+            std::future_status::ready);
+  try {
+    waiter.get();
+    FAIL() << "waitForEmpty should rethrow without draining the leftover";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "callback failed");
+  }
+
+  const auto leftover{pipe.read()};
+  ASSERT_TRUE(leftover);
+  EXPECT_EQ(*leftover, 2);
+}
+
+template <typename PipeType> void expectShutdownWakesReadAfterFailure() {
+  PipeType pipe{"reader-failure",
+                [](int) { throw std::runtime_error("callback failed"); }};
+  pipe.write(1);
+
+  try {
+    static_cast<void>(pipe.waitForEmpty());
+    FAIL() << "waitForEmpty should rethrow the callback failure";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "callback failed");
+  }
+
+  auto reader{std::async(std::launch::async, [&pipe] { return pipe.read(); })};
+  std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  dmn::Dmn_Io<int> &interface{pipe};
+  interface.shutdown();
+
+  ASSERT_EQ(reader.wait_for(std::chrono::seconds(1)),
+            std::future_status::ready);
+  try {
+    const auto item{reader.get()};
+    if (item) {
+      FAIL() << "shutdown should not deliver an item from an empty FIFO";
+    }
+    FAIL() << "blocked read should not report shutdown as nullopt";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STRNE(error.what(), "callback failed");
+  }
+}
+
+TEST(DmnPipeScheduledTest, OrdinaryFailureWaitDoesNotBlockOnLeftoverFifo) {
+  expectWaitForEmptyDoesNotBlockOnLeftover<Pipe>(false);
+}
+
+TEST(DmnPipeScheduledTest,
+     OrdinaryFailureWaitDoesNotBlockOnLeftoverFifoWithLockFreeQueue) {
+  expectWaitForEmptyDoesNotBlockOnLeftover<PipeLf>(false);
+}
+
+TEST(DmnPipeScheduledTest, ScheduledFailureWaitDoesNotBlockOnLeftoverFifo) {
+  expectWaitForEmptyDoesNotBlockOnLeftover<Pipe>(true);
+}
+
+TEST(DmnPipeScheduledTest,
+     ScheduledFailureWaitDoesNotBlockOnLeftoverFifoWithLockFreeQueue) {
+  expectWaitForEmptyDoesNotBlockOnLeftover<PipeLf>(true);
+}
+
+TEST(DmnPipeScheduledTest, ShutdownAfterFailureWakesBlockedRead) {
+  expectShutdownWakesReadAfterFailure<Pipe>();
+}
+
+TEST(DmnPipeScheduledTest,
+     ShutdownAfterFailureWakesBlockedReadWithLockFreeQueue) {
+  expectShutdownWakesReadAfterFailure<PipeLf>();
+}
+
 TEST(DmnPipeScheduledTest,
      SynchronousFailureRejectsLaterWriteAndLeavesFifoReadable) {
   Pipe pipe{"synchronous-failure"};
