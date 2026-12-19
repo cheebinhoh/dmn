@@ -50,62 +50,81 @@ the same `std::runtime_error` by the pipe.
 
 ### Opt-in scheduled writes
 
-`Dmn_Pipe` also has an opt-in background-worker constructor mode,
-enabled by passing `true` as the final `enable_scheduled_writes` constructor
-argument, and `writeAt(steady_clock::time_point, item)` overloads. Existing
-constructor calls remain valid and retain their existing behavior because
-scheduled writes default to disabled. In scheduled mode the processing callback
-is required; construction throws if it is missing or the worker cannot start.
-Calling `writeAt()` on a pipe constructed without scheduled writes enabled
-throws `std::logic_error`; use ordinary `write()` for immediate FIFO writes.
-The existing batch-count and pop-timeout arguments apply only to the ordinary
-worker loop and are ignored in scheduled mode. Scheduled items are delivered by
-the background worker; the synchronous `read()` and bulk-read APIs access only
-ordinary FIFO writes.
+`Dmn_Pipe` also has an opt-in constructor mode, enabled by passing `true` as
+the final `enable_scheduled_writes` argument, and
+`writeAt(steady_clock::time_point, item)` overloads. Existing constructor calls
+remain valid and retain their existing behavior because scheduled writes
+default to disabled. Scheduled mode starts one worker even when no processing
+callback is supplied. It does not start a second thread. Construction throws
+if that worker cannot start. An empty callback is valid: due items then
+accumulate in the FIFO until the caller reads them. Calling `writeAt()` on a
+pipe constructed without scheduled writes enabled throws `std::logic_error`;
+use ordinary `write()` for immediate FIFO writes. The batch-count and
+pop-timeout arguments apply only to the ordinary worker loop. In scheduled
+mode the worker takes one FIFO item, or one due scheduled item, at a time and
+waits indefinitely.
 
-Ordinary writes remain in the underlying FIFO and are selected before
-deadline-scheduled items. Scheduled items are ordered by deadline, with equal
-deadlines retaining submission order. When a deadline is reached, the worker
-processes every item with that same deadline before waiting for a later one.
-A scheduled item is eligible only at or after its deadline, but a continuous
-stream of ordinary writes can defer it because ordinary work has priority.
-When no work is ready, the worker waits on
-a condition variable until an ordinary write arrives, a scheduled write becomes
-the new earliest deadline, or that deadline is reached. Ordinary writes always
-wake the worker. A scheduled write wakes it only when the inserted item is the
-new head, so a later deadline does not interrupt a wait for an earlier one.
+`write()` still enters the FIFO. `writeAt()` stores the item in a deadline
+multimap. Equal deadlines keep submission order. With a live callback, the
+worker calls it for a waiting FIFO item before taking a due scheduled item,
+and it passes that due item to the callback directly. That delivery is not an
+insert into the FIFO, so `read()` cannot take the item. A continuous FIFO
+stream can defer an already-due item until the FIFO is empty. Without a
+callback, or after the callback has failed, the worker does not pop the FIFO.
+At the earliest deadline it appends every already-due item to the FIFO, in
+deadline and submission order, while holding the pipe mutex so a concurrent
+`write()` cannot split that set. The append is not processing. `read()` cannot
+see an item before that append. After the append it is an ordinary FIFO item.
+A later `write()` queues behind an item that has already been appended.
+Before the deadline, an ordinary write can still be consumed first.
+
+The worker waits until a scheduled write becomes the new earliest deadline or
+the current deadline is reached. A scheduled write wakes it only when the
+inserted item is the new head, so a later or equal deadline does not interrupt
+a wait for the current head. Ordinary writes also wake it, because writers use
+`notify_all` on the condition variable. That wake does not by itself deliver
+or append a future item.
 
 In scheduled mode, `waitForEmpty()` snapshots accepted ordinary and scheduled
-writes and waits for that snapshot to finish, returning the number accepted in
-the snapshot. Shutdown rejects subsequent writes, drains already accepted
-ordinary work, and runs accepted scheduled items only once due. Consequently,
-shutdown/destruction can wait until the latest pending deadline. `waitForEmpty`
-retains the pre-existing early-return-on-shutdown behavior if shutdown happens
-while another caller is waiting.
+writes and waits until that snapshot has been consumed. Appending an item is
+not consumption, so the wait includes the deadline and the later read or
+callback. It returns the number accepted in the snapshot. `shutdown()` with a
+live processing callback rejects later writes, delivers accepted FIFO items
+and then due scheduled items to the callback, and waits through pending
+deadlines before closing the FIFO. That join can wait until the latest pending
+deadline. Without a processing callback, or after a callback failure, shutdown
+does not wait for a future deadline or an external reader: the worker stops,
+items not yet appended are destroyed, and the FIFO is closed.
+`shutdownDiscardingScheduled()` destroys items not yet taken or appended,
+wakes `waitForEmpty()` immediately, and still finishes a callback already
+running plus FIFO items already accepted, including items already appended.
+Destruction calls `shutdown()`, not the discarding form. `waitForEmpty` still
+returns early if shutdown happens while another caller is waiting.
 
 Scheduled writes and shutdown use the pipe mutex to order the shutdown
 transition against the write check-and-enqueue operation. The atomic shutdown
-flag is set while holding that mutex; the worker is notified after the lock is
-released and drains before the underlying queue is shut down.
+flag is set while holding that mutex. The worker is notified after the lock
+is released. The FIFO is shut down only after that one worker has joined.
 
 The pipe shutdown flag and underlying queue shutdown flag are separate
 lifecycles. The queue's in-flight guard checks its own shutdown state, so
-setting the pipe flag to stop the scheduled worker does not prematurely reject
-the worker's non-blocking queue polls. The underlying queue is shut down after
-the worker joins.
+setting the pipe flag does not prematurely reject a non-blocking FIFO poll.
+The scheduled worker does not block inside a queue pop, so shutdown can wake
+it without closing the FIFO first. With a live callback it takes an
+already-queued FIFO item before a due scheduled item and before observing a
+stop request.
 
-As with the ordinary pipe worker, a processing callback exception ends the
-scheduled worker. The first processing/worker exception is retained.
-`waitForEmpty()` wakes immediately and rethrows it, including when FIFO or
-scheduled items remain. Later calls rethrow the same exception. Later
-`write()` and `writeAt()` throw `std::runtime_error` and do not enqueue; that
-rejection is not the callback exception. Pending accepted work remains
-unprocessed. The failure does not shut down the underlying queue, so `read()`
-can still drain a leftover FIFO item. A scheduled item left in the scheduled
-queue stays there, and `read()` cannot see it. The pipe is not reusable.
-When the scheduled worker cannot be started, construction fails with an
-exception rather than returning an object that would accept work it cannot
-process.
+A processing callback exception stops further calls to that callback. The
+first exception is retained. `waitForEmpty()` wakes immediately and rethrows
+it, including when FIFO or scheduled items remain. Later calls rethrow the
+same exception. Later `write()` and `writeAt()` throw `std::runtime_error`
+and do not enqueue; that rejection is not the callback exception. The failure
+does not shut down the FIFO. The same worker keeps appending already-due
+items, so `read()` can drain a leftover FIFO item and an item appended after
+the failure. A not-yet-due item stays invisible until its deadline or until
+shutdown destroys it. The pipe is not reusable. If the worker cannot be
+started, construction throws rather than returning an object that would
+accept work it cannot deliver or append.
 
 ## `Dmn_Socket`
 

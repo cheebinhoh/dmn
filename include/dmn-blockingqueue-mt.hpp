@@ -345,8 +345,14 @@ void Dmn_BlockingQueue_Mt<T>::pushImpl(U &&item) {
 }
 
 template <typename T> void Dmn_BlockingQueue_Mt<T>::shutdown() {
-  // 1. set shutdown flag
-  Dmn_BlockingQueue<Dmn_BlockingQueue_Mt<T>, T>::shutdown();
+  // Set the flag under m_mutex. pop() and waitForEmpty() check it under that
+  // mutex before waiting. Setting it and notifying without the mutex loses
+  // the wakeup if the waiter has already evaluated the predicate but has not
+  // yet entered the wait, and that waiter still holds an inflight ticket.
+  {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    Dmn_BlockingQueue<Dmn_BlockingQueue_Mt<T>, T>::shutdown();
+  }
 
   // 2. notify all the threads blocking waiting
   m_empty_cond.notify_all();

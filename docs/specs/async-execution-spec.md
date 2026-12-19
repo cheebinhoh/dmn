@@ -71,12 +71,13 @@ zero duration is accepted and immediately eligible. They are submitted to the
 pipe's deadline-scheduled queue only after converting the
 delay and checking the due-time addition. An unrepresentable delay or deadline
 throws `std::overflow_error` before enqueueing; positive fractional clock ticks
-are rounded up so a task is not made eligible early. The queue blocks the worker
-until new work arrives or the earliest deadline; an overdue delayed task cannot
-cause a dequeue/re-enqueue polling loop. Immediate tasks use the ordinary queue
-and retain priority over delayed tasks, which can therefore be overtaken while
-waiting for their deadlines. `waitForEmpty()` waits for the accepted-work
-snapshot to pass through the pipe. Destruction resets the pipe and stops its
+are rounded up so a task is not made eligible early. The pipe's one worker
+waits until new work arrives or the earliest deadline. It does not poll.
+Immediate tasks use the ordinary queue and are taken before a due delayed
+task. The worker calls the delayed task directly; it does not park that task
+in the FIFO, so a later immediate task can still overtake it until the worker
+takes it, including while an earlier immediate task is running.
+`waitForEmpty()` waits for the accepted-work snapshot to pass through the pipe. Destruction resets the pipe and stops its
 worker; because the scheduled pipe drains accepted work when callbacks return
 normally, destruction may wait until pending delayed tasks become due. Delayed
 tasks with equal deadlines retain submission order.
@@ -101,9 +102,11 @@ initialization are used. Later calls return the same `shared_ptr`.
 
 ### `Dmn_Timer`
 
-`Dmn_Timer<T>` owns a scheduled-mode `Dmn_Pipe` and starts its worker during
-construction. The pipe invokes a timer wrapper for each scheduled tick. The
-wrapper invokes the client callback and schedules the next tick one interval
+`Dmn_Timer<T>` owns a scheduled-mode `Dmn_Pipe` and starts that pipe during
+construction. The pipe's one worker calls the timer wrapper directly when a
+tick is due, after any waiting FIFO item. It does not park the tick in the
+FIFO. The wrapper invokes the client callback and schedules the next tick one
+interval
 after callback completion, preserving fixed-delay cadence. A strictly positive
 interval is required; conversion into the steady-clock duration rounds up to
 the next clock tick and throws on an unrepresentable interval or deadline.

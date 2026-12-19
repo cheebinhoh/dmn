@@ -17,7 +17,10 @@
  *   background worker runs those tasks one at a time: immediate tasks in
  *   submission order, and delayed tasks only at or after their steady-clock
  *   deadline. A later immediate task can run while an earlier delayed task is
- *   still waiting. That ordering covers only tasks submitted to this instance.
+ *   still waiting for its deadline. After the deadline, a later immediate task
+ *   can still run first until the worker takes the delayed task. The worker
+ *   calls that task directly; it does not park it in the FIFO. That ordering
+ *   covers only tasks submitted to this instance.
  *   It is not a lock on client state. Reads or writes from the submitting
  *   thread, another thread, a destructor, or a different Dmn_Async are not
  *   synchronized with the worker. Confine that access to tasks on this
@@ -283,9 +286,10 @@ public:
    * execute precisely at the moment the duration elapses (scheduling is not
    * real-time), but execution will occur at or after the specified time.
    * Its handle's @c wait() rethrows exceptions from the task. Immediate tasks
-   * are processed first while a delayed task waits for its deadline.
-   * The worker waits for the deadline rather than repeatedly polling; queued
-   * immediate tasks retain priority over tasks awaiting their deadlines.
+   * are processed first while a delayed task waits for its deadline, and also
+   * before a delayed task whose deadline has passed but which the worker has
+   * not yet taken. The worker waits for the deadline rather than polling. It
+   * calls the delayed task directly and does not park it in the FIFO.
    *
    * @param duration Time to wait before executing the task.
    * @param func The callable task to execute asynchronously.

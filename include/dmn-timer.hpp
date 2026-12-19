@@ -2,7 +2,7 @@
  * Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved.
  *
  * @file dmn-timer.hpp
- * @brief A recurring timer driven by Dmn_Pipe's scheduled-write worker.
+ * @brief A recurring timer driven by a scheduled-write Dmn_Pipe.
  *
  * Dmn_Timer<T> invokes a client callback after each strictly positive
  * steady-clock interval. The next tick is scheduled relative to completion of

@@ -9,6 +9,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <functional>
 #include <future>
 #include <mutex>
@@ -357,10 +358,9 @@ TEST(DmnPipeScheduledTest, WriteAtRequiresScheduledMode) {
   EXPECT_THROW(pipe.writeAt(Clock::now(), 1), std::logic_error);
 }
 
-TEST(DmnPipeScheduledTest, ScheduledModeRequiresProcessingTask) {
-  EXPECT_THROW((Pipe{"scheduled", std::function<void(int &&)>{}, 1, 0,
-                     kEnableScheduledWrites}),
-               std::invalid_argument);
+TEST(DmnPipeScheduledTest, ScheduledModeAllowsEmptyProcessingTask) {
+  EXPECT_NO_THROW((Pipe{"scheduled", std::function<void(int &&)>{}, 1, 0,
+                        kEnableScheduledWrites}));
 }
 
 TEST(DmnPipeScheduledTest, WorksWithLockFreeUnderlyingQueue) {
@@ -619,6 +619,147 @@ TEST(DmnPipeScheduledTest,
   } catch (const std::runtime_error &error) {
     EXPECT_STREQ(error.what(), "synchronous callback failed");
   }
+}
+
+TEST(DmnPipeScheduledTest, ScheduledModeWithoutTaskPromotesForRead) {
+  Pipe pipe{"scheduled-read", {}, 1, 0, kEnableScheduledWrites};
+  const auto deadline{Clock::now() + std::chrono::milliseconds(40)};
+  pipe.writeAt(deadline, 7);
+
+  const auto item{pipe.read()};
+
+  ASSERT_TRUE(item);
+  EXPECT_EQ(*item, 7);
+  EXPECT_GE(Clock::now(), deadline);
+}
+
+TEST(DmnPipeScheduledTest, ReadSeesImmediateWriteBeforeFutureScheduledItem) {
+  Pipe pipe{"scheduled-read", {}, 1, 0, kEnableScheduledWrites};
+  const auto deadline{Clock::now() + std::chrono::milliseconds(400)};
+  pipe.writeAt(deadline, 1);
+  pipe.write(2);
+
+  const auto first{pipe.read()};
+
+  ASSERT_TRUE(first);
+  EXPECT_EQ(*first, 2);
+  EXPECT_LT(Clock::now(), deadline);
+}
+
+TEST(DmnPipeScheduledTest, LaterWriteDoesNotPassPromotedItem) {
+  Pipe pipe{"scheduled-read", {}, 1, 0, kEnableScheduledWrites};
+  const auto deadline{Clock::now() + std::chrono::milliseconds(40)};
+  pipe.writeAt(deadline, 1);
+  std::this_thread::sleep_until(deadline + std::chrono::milliseconds(40));
+  pipe.write(2);
+
+  const auto first{pipe.read()};
+  ASSERT_TRUE(first);
+  EXPECT_EQ(*first, 1);
+
+  const auto second{pipe.read()};
+  ASSERT_TRUE(second);
+  EXPECT_EQ(*second, 2);
+}
+
+TEST(DmnPipeScheduledTest, ShutdownWithoutTaskDoesNotWaitForFutureDeadline) {
+  const auto started{Clock::now()};
+
+  {
+    Pipe pipe{"scheduled-no-fn", {}, 1, 0, kEnableScheduledWrites};
+    pipe.writeAt(Clock::now() + std::chrono::seconds(2), 1);
+  }
+
+  EXPECT_LT(Clock::now() - started, std::chrono::milliseconds(500));
+}
+
+TEST(DmnPipeScheduledTest, DueItemIsNotReadableWhileCallbackIsBusy) {
+  std::mutex mutex;
+  std::condition_variable entered;
+  bool in_callback{false};
+  bool release{false};
+
+  Pipe pipe{"scheduled-direct",
+            [&](int item) {
+              if (item != 1) {
+                return;
+              }
+
+              std::unique_lock<std::mutex> lock(mutex);
+              in_callback = true;
+              entered.notify_one();
+              entered.wait(lock, [&] { return release; });
+            },
+            1, 0, kEnableScheduledWrites};
+  pipe.write(1);
+
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    ASSERT_TRUE(entered.wait_for(lock, std::chrono::seconds(1),
+                                 [&] { return in_callback; }));
+  }
+
+  const auto deadline{Clock::now() + std::chrono::milliseconds(30)};
+  pipe.writeAt(deadline, 2);
+  std::this_thread::sleep_until(deadline + std::chrono::milliseconds(40));
+
+  // The due item stays with the worker until fn returns. read() must not
+  // take it while that callback is still running.
+  const auto stolen{pipe.read(1, 20000)};
+  EXPECT_TRUE(stolen.empty());
+
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    release = true;
+    entered.notify_one();
+  }
+
+  EXPECT_EQ(pipe.waitForEmpty(), 2);
+}
+
+TEST(DmnPipeScheduledTest, DueItemRemainsReadableAfterCallbackFailure) {
+  std::mutex mutex;
+  std::condition_variable entered;
+  bool in_callback{false};
+  bool release{false};
+
+  Pipe pipe{"scheduled-failure-read",
+            [&](int) {
+              std::unique_lock<std::mutex> lock(mutex);
+              in_callback = true;
+              entered.notify_one();
+              entered.wait(lock, [&] { return release; });
+              throw std::runtime_error("callback failed");
+            },
+            1, 0, kEnableScheduledWrites};
+  pipe.write(1);
+
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    ASSERT_TRUE(entered.wait_for(lock, std::chrono::seconds(1),
+                                 [&] { return in_callback; }));
+  }
+
+  const auto deadline{Clock::now() + std::chrono::milliseconds(40)};
+  pipe.writeAt(deadline, 9);
+
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    release = true;
+    entered.notify_one();
+  }
+
+  try {
+    static_cast<void>(pipe.waitForEmpty());
+    FAIL() << "waitForEmpty should rethrow the callback failure";
+  } catch (const std::runtime_error &error) {
+    EXPECT_STREQ(error.what(), "callback failed");
+  }
+
+  const auto item{pipe.read()};
+  ASSERT_TRUE(item);
+  EXPECT_EQ(*item, 9);
+  EXPECT_GE(Clock::now(), deadline);
 }
 
 int main(int argc, char *argv[]) {
