@@ -11,19 +11,20 @@
  * Dmn_Io<T> (the read/write interface), and Dmn_Proc (an optional processing
  * thread). Producers enqueue without waiting for an item to be processed.
  *
- * Ordinary FIFO items are consumed in one of two ways. These are alternatives,
- * not three equivalent read paths:
- * - read() and readAndProcess() block the calling thread until an item is
- *   available, or until a bulk-read timeout. They do not start a thread. A
- *   dedicated reader is a thread the caller starts and then uses for those
- *   blocking calls.
+ * Ordinary FIFO items are consumed in one of two ways:
+ * - The caller blocks in read() or readAndProcess() until an item is available,
+ *   or until a bulk-read timeout. read() is implemented through
+ *   readAndProcess(), so these are one path. They do not start a thread. A
+ *   dedicated reader is only a thread the caller starts and then uses for that
+ *   same blocking call.
  * - If the constructor is given a processing task, the pipe itself starts one
- *   background worker with Dmn_Proc::exec, which repeatedly calls
- *   readAndProcess(fn) for the next FIFO item. In scheduled-write mode that
- *   same worker runs scheduledProcessingLoop instead. It calls fn for a waiting
- *   FIFO item first, otherwise for the earliest scheduled item whose deadline
- *   has already passed. One wake processes every item with that same deadline,
- *   in submission order, before the worker waits for a later deadline.
+ *   background worker with Dmn_Proc::exec. In ordinary mode that worker
+ *   repeatedly calls readAndProcess(fn) for the next FIFO item. In
+ *   scheduled-write mode the same worker runs scheduledProcessingLoop instead.
+ *   It calls fn for a waiting FIFO item first, otherwise for the earliest
+ *   scheduled item whose deadline has already passed. One wake processes every
+ *   item with that same deadline, in submission order, before the worker waits
+ *   for a later deadline. Scheduled delivery is not a third FIFO path.
  *
  * Scheduled writes are opt-in (enable_scheduled_writes). write() still enters
  * the FIFO. writeAt() copies or moves the item into m_scheduled_queue, a
