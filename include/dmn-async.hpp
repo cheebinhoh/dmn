@@ -13,11 +13,15 @@
  * Usage summary
  * -------------
  * - A client can inherit from Dmn_Async or hold an instance of it.
- * - The client passes work as a std::function<void()> to Dmn_Async's
- *   addExecTask* APIs. Immediate tasks are serialized in queue order;
- *   delayed tasks wait for their steady-clock deadline and can be overtaken by
- *   immediate tasks. This serialization applies to submitted work; it does not
- *   synchronize unrelated access to client state.
+ * - The client passes callables to Dmn_Async's addExecTask* APIs. One
+ *   background worker runs those tasks one at a time: immediate tasks in
+ *   submission order, and delayed tasks only at or after their steady-clock
+ *   deadline. A later immediate task can run while an earlier delayed task is
+ *   still waiting. That ordering covers only tasks submitted to this instance.
+ *   It is not a lock on client state. Reads or writes from the submitting
+ *   thread, another thread, a destructor, or a different Dmn_Async are not
+ *   synchronized with the worker. Confine that access to tasks on this
+ *   instance, or protect it with the client's own synchronization.
  * - Delayed submissions reject negative durations and throw
  *   std::overflow_error when the duration or computed deadline cannot be
  *   represented by the steady clock. Zero duration is accepted.

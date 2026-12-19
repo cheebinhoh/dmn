@@ -20,15 +20,24 @@ The pipe combines `Dmn_Io`, a queue implementation, and `Dmn_Proc`. Without a
 processing callback, consumers read synchronously. With a callback supplied to
 the constructor, a background thread repeatedly dequeues up to the configured
 batch count and invokes the callback for each item. Writes enqueue immediately.
-`waitForEmpty()` first waits for the underlying queue to drain, then waits for
-processed accounting to catch up.
+In ordinary mode, `waitForEmpty()` first waits for the underlying queue to
+drain, then waits for processed accounting to catch up. Scheduled mode
+snapshots accepted writes instead; see below.
 
 `readAndProcess()` performs the dequeue and invokes callbacks before updating
 the processed counter. If a callback throws, items whose callbacks completed
 successfully are accounted; the failed item and any remaining items in that
 batch are not. The first processing exception is retained. A background
-callback exception stops the worker, and `waitForEmpty()` wakes and rethrows
-the retained exception rather than waiting for failed work to be accounted.
+callback exception stops the worker. `waitForEmpty()` rethrows the retained
+exception rather than treating the failed work as finished.
+Once that failure is published, `write()` throws `std::runtime_error` and does
+not enqueue. That rejection is not the callback exception. The failure does
+not shut down the underlying queue, so `read()` can still drain a leftover
+FIFO item. `waitForEmpty()` rethrows the original callback exception on every
+later call, but in ordinary mode it first waits for the FIFO to drain. A
+leftover item therefore keeps that wait blocked until `read()` takes it or
+the queue is shut down. The pipe is not reusable.
+
 The callback is invoked outside the bookkeeping mutex. Bulk reads delegate to
 the selected queue; the pipe does not re-arm a timeout after an empty return.
 Synchronous reads delegate shutdown admission to the selected queue; for the
@@ -52,13 +61,15 @@ ordinary FIFO writes.
 
 Ordinary writes remain in the underlying FIFO and are selected before
 deadline-scheduled items. Scheduled items are ordered by deadline, with equal
-deadlines retaining submission order. A scheduled item is eligible only at or
-after its deadline, but a continuous stream of ordinary writes can defer it
-because ordinary work has priority. When no work is ready, the worker waits on
-a condition variable until an ordinary/scheduled write arrives or the earliest
-scheduled deadline is reached. Every write wakes the worker so an earlier
-deadline or new ordinary item is noticed; spurious wakeups simply cause the
-worker to re-check its queues.
+deadlines retaining submission order. When a deadline is reached, the worker
+processes every item with that same deadline before waiting for a later one.
+A scheduled item is eligible only at or after its deadline, but a continuous
+stream of ordinary writes can defer it because ordinary work has priority.
+When no work is ready, the worker waits on
+a condition variable until an ordinary write arrives, a scheduled write becomes
+the new earliest deadline, or that deadline is reached. Ordinary writes always
+wake the worker. A scheduled write wakes it only when the inserted item is the
+new head, so a later deadline does not interrupt a wait for an earlier one.
 
 In scheduled mode, `waitForEmpty()` snapshots accepted ordinary and scheduled
 writes and waits for that snapshot to finish, returning the number accepted in
@@ -80,11 +91,17 @@ the worker's non-blocking queue polls. The underlying queue is shut down after
 the worker joins.
 
 As with the ordinary pipe worker, a processing callback exception ends the
-scheduled worker. The first processing/worker exception is retained, and
-`waitForEmpty()` wakes and rethrows it; pending accepted work remains
-unprocessed. When the scheduled worker cannot be started, construction fails
-with an exception rather than returning an object that would accept work it
-cannot process.
+scheduled worker. The first processing/worker exception is retained.
+`waitForEmpty()` wakes immediately and rethrows it, including when FIFO or
+scheduled items remain. Later calls rethrow the same exception. Later
+`write()` and `writeAt()` throw `std::runtime_error` and do not enqueue; that
+rejection is not the callback exception. Pending accepted work remains
+unprocessed. The failure does not shut down the underlying queue, so `read()`
+can still drain a leftover FIFO item. A scheduled item left in the scheduled
+queue stays there, and `read()` cannot see it. The pipe is not reusable.
+When the scheduled worker cannot be started, construction fails with an
+exception rather than returning an object that would accept work it cannot
+process.
 
 ## `Dmn_Socket`
 
