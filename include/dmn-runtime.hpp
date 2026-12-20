@@ -431,8 +431,9 @@ public:
 
   private:
     struct Result {
-      std::conditional_t<std::is_void_v<R>, std::monostate, std::optional<R>>
-          value {}
+      using Value = std::conditional_t<std::is_void_v<R>, std::monostate,
+                                       std::optional<R>>;
+      Value value{};
       std::exception_ptr error{};
     };
 
