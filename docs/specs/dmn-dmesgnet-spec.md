@@ -151,6 +151,10 @@ acknowledge remote delivery or application.
 `shutdown()` is idempotent and stops the input and timer workers, closes the
 network's internal handlers, drains already submitted work, discards pending
 messages, and attempts a final `Destroyed` heartbeat when output is available.
+If `shutdownUnblocksRead()` is true, the owned input reader is joined and is
+not cancelled. Pipe shutdown returns only after the admitted pop leaves, and
+`read()` then throws; Darwin `pthread_cancel` during that unwind is `SIGTRAP`.
+A transport that leaves `read()` blocked is still cancelled and joined.
 Status reports shutdown start and completion, discarded pending messages, and
 shutdown errors. Completion means local cleanup finished, not that a peer
 received the heartbeat. Callers must not invoke shutdown from the network's
@@ -199,8 +203,10 @@ With both I/O endpoints configured, the transitions are:
   `(initializedTimestamp, identifier)`: an earlier timestamp wins, and equal
   timestamps use the lexicographically smaller identifier. The comparison is
   sender versus local and is not a quorum election.
-- **Shutdown/destruction:** stops input/timer processing and handlers, then
-  directly attempts a final `Destroyed` sys write if output is available.
+- **Shutdown/destruction:** stops input/timer processing and handlers, joining
+  a reader whose transport unblocks `read()` and cancelling one that stays
+  blocked, then directly attempts a final `Destroyed` sys write if output is
+  available.
 
 The thresholds are callback counts, not protocol deadlines: delays, scheduler
 latency, and timer behavior affect elapsed time. The code tracks a timestamp
@@ -254,16 +260,20 @@ The checked-in adapters have different behavior and must be qualified
 individually:
 
 - `Dmn_Pipe` is used to build in-process test forwarding links; it is not a
-  network guarantee.
+  network guarantee. `shutdown()` closes the FIFO before returning.
+  `shutdownUnblocksRead()` is true, and the resumed `read()` throws
+  `std::runtime_error` rather than returning an empty optional. `Dmn_DMesgNet`
+  joins that owned reader. Other callers must join it too; do not
+  `pthread_cancel` it while that exception is unwinding.
 - `Dmn_Socket` uses IPv4 UDP datagrams. It preserves zero-length datagrams,
   validates IPv4/port configuration, and reports receive errors or truncated
   datagrams with `std::system_error`. `Dmn_DMesgNet` discards empty or malformed
   protobuf payloads; it logs and discards oversized datagrams and stops its
   input worker after other socket read failures. The socket adapter is not
   thread-safe, and its inherited `shutdown()` does not interrupt a blocked
-  read. `Dmn_DMesgNet` cancels and joins its owned input worker before releasing
-  the adapter; other callers must stop and join their I/O threads before
-  destroying a socket.
+  read (`shutdownUnblocksRead()` stays false). `Dmn_DMesgNet` therefore cancels
+  and joins its owned socket reader before releasing the adapter; other
+  callers must stop and join their I/O threads before destroying a socket.
 - `Dmn_DMesgNet_Kafka` uses the fixed `Dmn_dmesgnet` topic, a consumer group
   named from the node, and a static producer key. Kafka acknowledgements are
   not translated into per-peer DMesgNet membership or application-apply

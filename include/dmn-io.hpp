@@ -25,6 +25,10 @@
  *  - shutdown(): Provides a hook that concrete I/O subclasses can use to
  *    perform shutdown procedures and free resources that would otherwise leak
  *    (such as a Kafka consumer thread).
+ *  - shutdownUnblocksRead(): False by default. True only when shutdown()
+ *    resumes a blocked read() before it returns. A pipe does this and the
+ *    resumed read() throws. Join that reader; do not pthread_cancel it while
+ *    the exception is unwinding. Darwin reports that abort as SIGTRAP.
  *
  * Thread-safety:
  *  - The interface itself does not mandate any concurrency guarantees. If an
@@ -109,6 +113,19 @@ public:
    * object teardown.
    */
   virtual void shutdown() {}
+
+  /**
+   * @brief Return whether @c shutdown() unblocks a waiting @c read().
+   *
+   * When this is true, a blocked reader resumes before @c shutdown() returns.
+   * A pipe does that by closing the FIFO, and the resumed @c read() throws.
+   * The caller must join that reader instead of cancelling it: Darwin
+   * @c pthread_cancel during that C++ exception is reported as @c SIGTRAP.
+   * Socket shutdown does not unblock a blocked read, so this stays false.
+   *
+   * @return @c true if a waiting @c read() resumes because of @c shutdown().
+   */
+  virtual auto shutdownUnblocksRead() const -> bool { return false; }
 };
 
 } // namespace dmn

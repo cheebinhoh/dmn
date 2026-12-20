@@ -142,6 +142,22 @@ protected:
     return m_shutdown_flag.test(std::memory_order_acquire);
   }
 
+  /**
+   * @brief Return @c true when @c waitForEmpty() should stop with items left.
+   *
+   * The default keeps waiting until the queue is empty or shut down. A wrapper
+   * may override this to report a terminal failure without closing the queue.
+   * The predicate must not take a lock that a concurrent @c push() may hold.
+   */
+  virtual auto abandonWaitForEmpty() -> bool { return false; }
+
+  /**
+   * @brief Wake threads blocked in @c waitForEmpty() so they recheck.
+   *
+   * Queues that poll @c abandonWaitForEmpty() may leave this as a no-op.
+   */
+  virtual void notifyWaitForEmpty() {}
+
   // The following virtual methods are implemented by the subclasses and
   // they form the concrete details for the methods called by clients.
   /**

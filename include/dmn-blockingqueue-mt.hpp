@@ -28,7 +28,15 @@
  *   - m_push_count: incremented on every successful push. This is useful for
  *     accounting how many items have entered the buffer in total.
  *   - m_pop_count: incremented on every successful pop. waitForEmpty() asserts
- *     that m_pop_count == m_push_count when returning.
+ *     m_pop_count == m_push_count only when it returns because the queue is
+ *     empty. Shutdown or abandonWaitForEmpty() can return with items left.
+ *
+ * - shutdown() sets the shutdown flag while holding m_mutex, then notifies
+ *   and waits for admitted operations to leave. push(), pop(), and
+ *   waitForEmpty() register a pthread cleanup handler that unlocks m_mutex
+ *   if cancellation still owns it. Darwin cancellation does not run
+ *   std::unique_lock destructors, so without that handler shutdown() would
+ *   deadlock on the mutex a cancelled waiter abandoned.
  *
  * Blocking and timeout semantics
  * ------------------------------
@@ -165,10 +173,16 @@ public:
   /**
    * @brief Signal all waiting threads to wake up and return.
    *
-   * Sets the m_shutdown_flag and notifies all condition variables so
-   * that threads blocked in pop(), pop(count, timeout), or
-   * waitForEmpty() can observe the shutdown flag and return cleanly.
-   * This method is called by Dmn_Pipe's destructor via the protected
+   * Sets the shutdown flag while holding @c m_mutex, then notifies
+   * @c m_empty_cond and @c m_not_empty_cond, then waits until admitted
+   * in-flight operations leave. The lock closes the lost-wakeup window
+   * where a waiter has already evaluated its predicate but has not yet
+   * entered the wait. Admitted @c push(), @c pop(), and @c waitForEmpty()
+   * calls register a pthread cleanup handler that unlocks @c m_mutex if
+   * cancellation still owns it. That is required on Darwin, where
+   * cancellation does not run @c std::unique_lock destructors.
+   *
+   * This method is called by @c Dmn_Pipe's destructor via the protected
    * interface.
    */
   virtual void shutdown() override;
@@ -177,9 +191,9 @@ public:
    * @brief Wait until the queue becomes empty and return the total number of
    * items that have passed through the queue.
    *
-   * This blocks until the queue is empty and asserts that all pushed items
-   * have been popped (m_pop_count == m_push_count) before returning the
-   * inbound count.
+   * This blocks until the queue is empty, shutdown is set, or
+   * @c abandonWaitForEmpty() is true. The pop/push equality assert applies
+   * only when the queue is empty.
    *
    * @return The total number of items that have been passed through the queue.
    */
@@ -195,6 +209,8 @@ protected:
    * @return @c true when the queue is shut down.
    */
   auto isInflightGuardClosed() -> bool override;
+
+  void notifyWaitForEmpty() override;
 
   /**
    * @brief Internal helper that optionally blocks waiting for an item.
@@ -232,6 +248,22 @@ private:
    * @param arg Pointer to an @c Inflight_Guard_Ticket to reset.
    */
   static void cleanup_thunk_inflight(void *arg);
+
+  /**
+   * @brief Unlock a @c unique_lock abandoned by thread cancellation.
+   *
+   * Registered around every section that holds @c m_mutex across a
+   * cancellation point (@c testcancel(), @c condition_variable::wait, and
+   * @c wait_for). Darwin cancellation does not run C++ destructors. A
+   * waiter blocked in @c pthread_cond_wait re-locks @c m_mutex and then
+   * exits, so @c shutdown() would deadlock on that mutex. The handler
+   * unlocks only when the lock is still owned, so a libstdc++ forced
+   * unwind that already unlocked it is not unlocked twice.
+   *
+   * @param arg Pointer to the @c std::unique_lock<std::mutex> that owns
+   *            @c m_mutex.
+   */
+  static void cleanup_thunk_unlock(void *arg);
 
   template <class U> void pushImpl(U &&item);
 
@@ -274,6 +306,19 @@ void Dmn_BlockingQueue_Mt<T>::cleanup_thunk_inflight(void *arg) {
 }
 
 template <typename T>
+void Dmn_BlockingQueue_Mt<T>::cleanup_thunk_unlock(void *arg) {
+  auto *lock = static_cast<std::unique_lock<std::mutex> *>(arg);
+
+  if (lock != nullptr && lock->owns_lock()) {
+    lock->unlock();
+  }
+}
+
+template <typename T> void Dmn_BlockingQueue_Mt<T>::notifyWaitForEmpty() {
+  m_empty_cond.notify_all();
+}
+
+template <typename T>
 auto Dmn_BlockingQueue_Mt<T>::isInflightGuardClosed() -> bool {
   // The guard tracks this queue's lifecycle, not an enclosing wrapper's.
   return Dmn_BlockingQueue<Dmn_BlockingQueue_Mt<T>, T>::isShutdown();
@@ -312,13 +357,32 @@ void Dmn_BlockingQueue_Mt<T>::pushImpl(U &&item) {
 
   try {
     std::unique_lock<std::mutex> lock(m_mutex);
+    auto locked_failure{std::exception_ptr{}};
 
-    Dmn_Proc::testcancel();
+    DMN_PROC_CLEANUP_PUSH(&Dmn_BlockingQueue_Mt<T>::cleanup_thunk_unlock,
+                          &lock);
 
-    m_queue.emplace_back(std::forward<U>(item));
-    ++m_push_count;
+    try {
+      Dmn_Proc::testcancel();
 
-    lock.unlock();
+      m_queue.emplace_back(std::forward<U>(item));
+      ++m_push_count;
+
+      lock.unlock();
+    }
+#if defined(__GLIBCXX__)
+    catch (const __cxxabiv1::__forced_unwind &) {
+      throw;
+    }
+#endif
+    catch (...) {
+      locked_failure = std::current_exception();
+    }
+
+    DMN_PROC_CLEANUP_POP(0);
+    if (locked_failure) {
+      std::rethrow_exception(locked_failure);
+    }
 
     // Wake one pop waiter. Single and multi-item pops share m_not_empty_cond.
     m_not_empty_cond.notify_one();
@@ -339,8 +403,15 @@ void Dmn_BlockingQueue_Mt<T>::pushImpl(U &&item) {
 }
 
 template <typename T> void Dmn_BlockingQueue_Mt<T>::shutdown() {
-  // 1. set shutdown flag
-  Dmn_BlockingQueue<Dmn_BlockingQueue_Mt<T>, T>::shutdown();
+  // Set the flag under m_mutex. pop() and waitForEmpty() check it under that
+  // mutex before waiting. Setting it and notifying without the mutex loses
+  // the wakeup if the waiter has already evaluated the predicate but has not
+  // yet entered the wait. Those waiters register cleanup_thunk_unlock so a
+  // Darwin cancellation cannot leave this mutex locked.
+  {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    Dmn_BlockingQueue<Dmn_BlockingQueue_Mt<T>, T>::shutdown();
+  }
 
   // 2. notify all the threads blocking waiting
   m_empty_cond.notify_all();
@@ -354,15 +425,36 @@ template <typename T> auto Dmn_BlockingQueue_Mt<T>::waitForEmpty() -> uint64_t {
   uint64_t inbound_count{};
 
   std::unique_lock<std::mutex> lock(m_mutex);
+  auto failure{std::exception_ptr{}};
 
-  Dmn_Proc::testcancel();
+  DMN_PROC_CLEANUP_PUSH(&Dmn_BlockingQueue_Mt<T>::cleanup_thunk_unlock, &lock);
 
-  m_empty_cond.wait(lock, [this] {
-    return m_queue.empty() || this->isInflightGuardClosed();
-  });
+  try {
+    Dmn_Proc::testcancel();
 
-  assert(m_pop_count == m_push_count);
-  inbound_count = m_pop_count;
+    m_empty_cond.wait(lock, [this] {
+      return m_queue.empty() || this->isInflightGuardClosed() ||
+             this->abandonWaitForEmpty();
+    });
+
+    if (m_queue.empty()) {
+      assert(m_pop_count == m_push_count);
+    }
+    inbound_count = m_pop_count;
+  }
+#if defined(__GLIBCXX__)
+  catch (const __cxxabiv1::__forced_unwind &) {
+    throw;
+  }
+#endif
+  catch (...) {
+    failure = std::current_exception();
+  }
+
+  DMN_PROC_CLEANUP_POP(0);
+  if (failure) {
+    std::rethrow_exception(failure);
+  }
 
   return inbound_count;
 }
@@ -379,6 +471,7 @@ auto Dmn_BlockingQueue_Mt<T>::pop(size_t count,
   std::unique_lock<std::mutex> lock(m_mutex);
   auto failure{std::exception_ptr{}};
 
+  DMN_PROC_CLEANUP_PUSH(&Dmn_BlockingQueue_Mt<T>::cleanup_thunk_unlock, &lock);
   DMN_PROC_CLEANUP_PUSH(&Dmn_BlockingQueue_Mt<T>::cleanup_thunk_inflight,
                         &inflightTicket);
 
@@ -434,6 +527,7 @@ auto Dmn_BlockingQueue_Mt<T>::pop(size_t count,
   }
 
   DMN_PROC_CLEANUP_POP(0);
+  DMN_PROC_CLEANUP_POP(0);
   if (failure) {
     std::rethrow_exception(failure);
   }
@@ -450,6 +544,7 @@ auto Dmn_BlockingQueue_Mt<T>::popOptional(bool wait) -> std::optional<T> {
   auto inflightTicket{this->enterInflightGate()};
   auto failure{std::exception_ptr{}};
 
+  DMN_PROC_CLEANUP_PUSH(&Dmn_BlockingQueue_Mt<T>::cleanup_thunk_unlock, &lock);
   DMN_PROC_CLEANUP_PUSH(&Dmn_BlockingQueue_Mt<T>::cleanup_thunk_inflight,
                         &inflightTicket);
 
@@ -495,6 +590,7 @@ auto Dmn_BlockingQueue_Mt<T>::popOptional(bool wait) -> std::optional<T> {
     failure = std::current_exception();
   }
 
+  DMN_PROC_CLEANUP_POP(0);
   DMN_PROC_CLEANUP_POP(0);
   if (failure) {
     std::rethrow_exception(failure);

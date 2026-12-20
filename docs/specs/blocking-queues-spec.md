@@ -34,13 +34,28 @@ and notify a waiter. Single-item pop can block; `popNoWait()` returns
 immediately. Bulk pop takes up to `count`; a positive timeout is in
 microseconds and permits a partial vector when at least one item is available
 at timeout. A zero timeout waits until the requested count is available.
-Shutdown wakes waiters, prevents new in-flight operations, and waits for
-previously admitted operations to leave. `waitForEmpty()` returns total items
-popped after the queue is empty.
+`shutdown()` sets the shutdown flag while holding the queue mutex, then
+notifies both condition variables, then waits for previously admitted
+in-flight operations to leave. Holding the mutex closes the window where a
+waiter has checked its predicate but has not yet entered the wait. `push()`,
+`pop()`, and `waitForEmpty()` register a pthread cleanup handler that unlocks
+that mutex if cancellation still owns it. Darwin cancellation does not run
+`std::unique_lock` destructors; without the handler, `shutdown()` deadlocks
+on the mutex a cancelled waiter abandoned. libstdc++ cancellation throws
+`__forced_unwind` and the `unique_lock` destructor unlocks, so the handler
+unlocks only when the lock is still owned.
+
+`waitForEmpty()` returns the cumulative pop count when the queue is empty,
+shutdown is set, or `abandonWaitForEmpty()` is true. The pop/push equality
+assert applies only when the queue is empty.
 
 An already-admitted `pop(count, timeout)` wakes when shutdown begins and drains
 up to `count` items currently queued, returning a partial batch or an empty
-vector if no items remain. Calls that begin after shutdown are rejected.
+vector if no items remain. Calls that begin after shutdown are rejected. The
+cleanup handler covers cancellation inside `pop()`. It does not cover a C++
+exception thrown after `pop()` returns. `Dmn_Pipe::read()` throws in that
+window; cancel that thread only before the exception starts, or join it
+instead.
 
 ### Lock-free queue
 

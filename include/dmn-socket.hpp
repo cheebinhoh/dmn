@@ -56,9 +56,11 @@ namespace dmn {
  *
  * Lifetime/ownership: The socket file descriptor is owned by the object
  * and closed in the destructor. The inherited Dmn_Io::shutdown() is a no-op
- * and does not interrupt a blocked read. Callers must arrange for every
- * operation to finish and join threads using the socket before destruction;
- * closing the descriptor is not a cross-thread read-cancellation mechanism.
+ * and does not interrupt a blocked read. shutdownUnblocksRead() stays false.
+ * Dmn_DMesgNet therefore cancels its owned socket reader. Other callers must
+ * arrange for every operation to finish and join threads using the socket
+ * before destruction; closing the descriptor is not a cross-thread
+ * read-cancellation mechanism.
  * Copy and move operations are deleted to avoid accidental sharing of the
  * descriptor.
  */
