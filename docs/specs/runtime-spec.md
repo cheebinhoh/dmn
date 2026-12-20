@@ -32,8 +32,23 @@ accept callbacks returning `void` or `Dmn_Runtime_Task`; `void` work is wrapped
 as a coroutine. High, medium, then low priority queues are selected by the
 executor. Timed jobs are ordered by absolute `steady_clock` due time and
 transferred to an immediate priority queue when the timer signal is handled.
-The scheduler drives a coroutine until it completes or suspends; the current
-executor immediately schedules another step for suspended work.
+The scheduler drives a coroutine until it completes or suspends. A yield
+(`co_await std::suspend_always{}`) stays on the runnable stack, and the
+executor immediately schedules another step. A yielded high job still blocks
+every lower dequeue.
+
+`co_await waitFor(fn)` is a wait, not a yield. `fn` runs on a `Dmn_Proc`
+worker. The job is removed from the runnable stack and is not resumed until
+`fn` returns, so a waiting high job does not block medium or low work. `fn`
+may be move-only. It is held by one shared owner, and the worker receives a
+copyable `std::function` wrapper. That avoids `std::move_only_function`, which
+Apple Clang does not provide. The worker posts completion to the asynchronous
+thread and does not resume the coroutine. Completion joins only thread teardown, then the same coroutine
+becomes ready at its original priority. A ready wait is adopted before a newly
+queued job of the same priority. Destroying the runtime joins an in-flight
+worker and drops the parked coroutine without resuming it. The worker is not
+cancelled. A blocking call written directly in the job still stalls the
+runtime thread. `waitFor` must be co_awaited from a job on that thread.
 
 ## Job contract
 
@@ -76,6 +91,6 @@ blocked in worker threads so the dedicated waiter can consume them.
 5. Check and report timer implementation errors and define behavior on
    non-POSIX fallback platforms. Test equal deadlines, past deadlines, large
    durations, and timer shutdown.
-6. Document that a coroutine suspension is immediately resumed by the current
-   scheduler, or redesign awaitable semantics before exposing this as a
-   general-purpose coroutine runtime.
+6. A yield is still resumed immediately. `waitFor` is the only suspension
+   that parks the job. It is not a deadline, a budget, or a preemption point
+   inside a running slice.

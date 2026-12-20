@@ -1132,6 +1132,7 @@ auto Dmn_Pipe<T, QueueType>::deliverItem(const Dmn_Pipe::Task &fn,
 
   {
     std::lock_guard<std::mutex> lock(m_mutex);
+
     ++m_count;
   }
 
@@ -1153,6 +1154,7 @@ void Dmn_Pipe<T, QueueType>::destroyUnmovedScheduledItems() {
 
   {
     std::lock_guard<std::mutex> lock(m_mutex);
+
     discarded.swap(m_scheduled_queue);
   }
 
