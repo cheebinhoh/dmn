@@ -28,7 +28,9 @@ is already published. That failure is rethrown immediately. Scheduled mode
 snapshots accepted writes instead; see below.
 
 `readAndProcess()` performs the dequeue and invokes callbacks before updating
-the processed counter. If a callback throws, items whose callbacks completed
+the processed counter. An empty callback throws `std::logic_error` before the
+pop, so it does not destroy the batch. That is not the constructor's empty
+task, which is valid. If a callback throws, items whose callbacks completed
 successfully are accounted; the failed item and any remaining items in that
 batch are not. The first processing exception is retained. A background
 callback exception stops the worker. `waitForEmpty()` rethrows the retained
@@ -65,22 +67,23 @@ accumulate in the FIFO until the caller reads them. Calling `writeAt()` on a
 pipe constructed without scheduled writes enabled throws `std::logic_error`;
 use ordinary `write()` for immediate FIFO writes. The batch-count and
 pop-timeout arguments apply only to the ordinary worker loop. In scheduled
-mode the worker takes one FIFO item, or one due scheduled item, at a time and
+mode the worker appends every already-due item, then takes one FIFO item, and
 waits indefinitely.
 
 `write()` still enters the FIFO. `writeAt()` stores the item in a deadline
-multimap. Equal deadlines keep submission order. With a live callback, the
-worker calls it for a waiting FIFO item before taking a due scheduled item,
-and it passes that due item to the callback directly. That delivery is not an
-insert into the FIFO, so `read()` cannot take the item. A continuous FIFO
-stream can defer an already-due item until the FIFO is empty. Without a
+multimap. Equal deadlines keep submission order. On each wake the worker
+appends every already-due item to the FIFO tail, in deadline and submission
+order, while holding the pipe mutex. A concurrent `write()` cannot split that
+set or jump ahead of it. This happens whether or not a callback is live, so a
+continuous FIFO stream cannot defer an already-due item once that wake has
+appended it. Items already queued, and items written while the callback is
+running, stay ahead until the next wake. With a live callback the worker then
+takes one FIFO item. `read()` can take an appended item too. Without a
 callback, or after the callback has failed, the worker does not pop the FIFO.
-At the earliest deadline it appends every already-due item to the FIFO, in
-deadline and submission order, while holding the pipe mutex so a concurrent
-`write()` cannot split that set. The append is not processing. `read()` cannot
-see an item before that append. After the append it is an ordinary FIFO item.
-A later `write()` queues behind an item that has already been appended.
-Before the deadline, an ordinary write can still be consumed first.
+The append is not processing. `read()` cannot see an item before that append.
+After the append it is an ordinary FIFO item. A later `write()` queues behind
+an item that has already been appended. Before the deadline, an ordinary write
+can still be consumed first.
 
 The worker waits until a scheduled write becomes the new earliest deadline or
 the current deadline is reached. A scheduled write wakes it only when the
@@ -92,9 +95,12 @@ or append a future item.
 In scheduled mode, `waitForEmpty()` snapshots accepted ordinary and scheduled
 writes and waits until that snapshot has been consumed. Appending an item is
 not consumption, so the wait includes the deadline and the later read or
-callback. It returns the number accepted in the snapshot. `shutdown()` with a
-live processing callback rejects later writes, delivers accepted FIFO items
-and then due scheduled items to the callback, and waits through pending
+callback. It returns the inbound count captured for that snapshot. Shutdown
+can wake the wait before the count has been processed, so the return value is
+not proof that every item ran. Ordinary `shutdown()` notifies the accounting
+wait after setting its flag and before joining. `shutdown()` with a
+live processing callback rejects later writes, appends due items as their
+deadlines arrive, delivers the FIFO to the callback, and waits through pending
 deadlines before closing the FIFO. That join can wait until the latest pending
 deadline. Without a processing callback, or after a callback failure, shutdown
 does not wait for a future deadline or an external reader: the worker stops,

@@ -192,6 +192,120 @@ TEST(DmnPipeScheduledTest, SameDeadlineItemsRunBeforeLaterDeadline) {
   EXPECT_LT(last_same_at, later_deadline);
 }
 
+TEST(DmnPipeScheduledTest, DueItemIsAppendedBeforeALaterWrite) {
+  std::mutex mutex;
+  std::condition_variable cv;
+  int phase{0};
+  std::vector<int> processed;
+
+  Pipe pipe{"due-joins-fifo",
+            [&](int item) {
+              std::unique_lock<std::mutex> lock(mutex);
+              processed.push_back(item);
+              if (item == 1) {
+                phase = 1;
+                cv.notify_all();
+                cv.wait(lock, [&] { return phase >= 2; });
+              } else if (item == 3) {
+                phase = 3;
+                cv.notify_all();
+                cv.wait(lock, [&] { return phase >= 4; });
+              }
+            },
+            1, 0, kEnableScheduledWrites};
+
+  pipe.write(1);
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    cv.wait(lock, [&] { return phase >= 1; });
+  }
+
+  pipe.writeAt(Clock::now(), 2);
+  pipe.write(3);
+
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    phase = 2;
+  }
+  cv.notify_all();
+
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    cv.wait(lock, [&] { return phase >= 3; });
+  }
+
+  pipe.write(4);
+
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    phase = 4;
+  }
+  cv.notify_all();
+
+  EXPECT_EQ(pipe.waitForEmpty(), 4);
+
+  std::lock_guard<std::mutex> lock(mutex);
+  ASSERT_EQ(processed, (std::vector<int>{1, 3, 2, 4}));
+}
+
+TEST(DmnPipeScheduledTest, ReadCanTakeAppendedDueItemWhileCallbackIsLive) {
+  std::mutex mutex;
+  std::condition_variable cv;
+  int phase{0};
+  std::vector<int> processed;
+
+  Pipe pipe{"due-readable",
+            [&](int item) {
+              std::unique_lock<std::mutex> lock(mutex);
+              processed.push_back(item);
+              if (item == 1) {
+                phase = 1;
+                cv.notify_all();
+                cv.wait(lock, [&] { return phase >= 2; });
+              } else if (item == 3) {
+                phase = 3;
+                cv.notify_all();
+                cv.wait(lock, [&] { return phase >= 4; });
+              }
+            },
+            1, 0, kEnableScheduledWrites};
+
+  pipe.write(1);
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    cv.wait(lock, [&] { return phase >= 1; });
+  }
+
+  pipe.writeAt(Clock::now(), 2);
+  pipe.write(3);
+
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    phase = 2;
+  }
+  cv.notify_all();
+
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    cv.wait(lock, [&] { return phase >= 3; });
+  }
+
+  const auto item{pipe.read()};
+
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    phase = 4;
+  }
+  cv.notify_all();
+
+  ASSERT_TRUE(item.has_value());
+  EXPECT_EQ(*item, 2);
+  EXPECT_EQ(pipe.waitForEmpty(), 3);
+
+  std::lock_guard<std::mutex> lock(mutex);
+  ASSERT_EQ(processed, (std::vector<int>{1, 3}));
+}
+
 template <typename PipeType>
 void expectDiscardingShutdownDropsFutureScheduledItem() {
   std::atomic_int processed{0};
