@@ -47,6 +47,8 @@
  * - Register hooks with registerSignalHandlerHook(). Only SIGALRM, SIGINT,
  *   SIGTERM, SIGQUIT, and SIGHUP are observed. SIGUSR1 is not dispatched.
  * - Enqueue work with addJob() or addTimedJob().
+ * - From a job coroutine, co_await waitFor(fn) to run a blocking fn on a
+ *   worker while other jobs use the runtime thread.
  * - Call enterMainLoop(), and stop it with exitMainLoop().
  *
  * Implementation Notes
@@ -58,7 +60,10 @@
  * - addJob() starts the executor when the main loop is active and the job
  *   count was zero. enterMainLoop() starts it when jobs are already pending.
  * - runRuntimeJobExecutor() posts one execRuntimeJobInternal() turn. A
- *   suspended coroutine is resumed on a later turn, not in the same call.
+ *   yield (co_await std::suspend_always{}) is resumed on a later turn, not
+ *   in the same call. co_await waitFor(fn) is different: fn runs on a
+ *   Dmn_Proc, the job leaves the runnable stack, and other jobs run until
+ *   fn finishes.
  * - exitMainLoop() wakes the waiter with thread-directed SIGUSR1, joins it,
  *   then disarms the timer.
  * - The timer is armed for the earliest due job and rearmed when that due
@@ -77,6 +82,7 @@
 #include "dmn-proc.hpp"
 #include "dmn-singleton.hpp"
 
+#include <array>
 #include <atomic>
 #include <cassert>
 #include <cerrno>
@@ -87,10 +93,12 @@
 #include <cstdint>
 #include <cstring>
 #include <ctime>
+#include <deque>
 #include <exception>
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <pthread.h>
 #include <queue>
 #include <stack>
@@ -101,6 +109,7 @@
 #include <type_traits>
 #include <unordered_map>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace dmn {
@@ -338,6 +347,145 @@ public:
       Dmn_Runtime_Job::OnErrorFncType onErrorFnc = {});
 
   /**
+   * @brief Awaitable that runs a blocking callable off the runtime thread.
+   *
+   * Produced by @c waitFor(). The callable is not started in
+   * @c await_suspend. That function only marks the coroutine as waiting and
+   * arms the work. The scheduler, after @c resume() returns, parks the job
+   * and then starts a @c Dmn_Proc. Starting it earlier would let completion
+   * race the park.
+   *
+   * @tparam R Return type of the callable.
+   * @tparam F Callable type. Invoked with no arguments on the worker.
+   */
+  template <typename R, typename F> class WaitForAwaiter {
+  public:
+    /**
+     * @brief Bind the awaitable to the runtime that will park the job.
+     *
+     * @param runtime Runtime whose asynchronous thread is executing the job.
+     * @param fn Callable to run on a worker. Moved from.
+     */
+    WaitForAwaiter(Dmn_Runtime_Manager *runtime, F &&fn)
+        : m_runtime{runtime}, m_fn{std::move(fn)} {}
+
+    /**
+     * @brief Always suspend. The callable is never run inline.
+     *
+     * Running it here would block the runtime thread, which is the case this
+     * awaitable exists to avoid.
+     */
+    auto await_ready() const noexcept -> bool { return false; }
+
+    /**
+     * @brief Mark the job waiting and arm @p fn. Do not start the worker.
+     *
+     * @param handle Coroutine the scheduler is resuming. Must be a runtime
+     * job running on the asynchronous thread.
+     *
+     * @throws std::logic_error if this is not the runtime asynchronous thread.
+     * The job is then not parked. @c co_await reports the exception.
+     */
+    void await_suspend(
+        std::coroutine_handle<Dmn_Runtime_Task::promise_type> handle) {
+      if (m_runtime == nullptr || !m_runtime->isRunInAsyncThread()) {
+        throw std::logic_error(
+            "waitFor must be co_awaited from a job on the runtime thread");
+      }
+
+      handle.promise().m_suspendKind =
+          Dmn_Runtime_Task::promise_type::SuspendKind::kWait;
+      auto result{m_result};
+      m_runtime->armWait([fn = std::move(m_fn), result]() mutable {
+        try {
+          if constexpr (std::is_void_v<R>) {
+            std::move(fn)();
+          } else {
+            result->value = std::move(fn)();
+          }
+        } catch (...) {
+          result->error = std::current_exception();
+        }
+      });
+    }
+
+    /**
+     * @brief Return the callable's result, or rethrow its exception.
+     *
+     * Called on the runtime thread after the worker has finished and the
+     * scheduler has resumed this job. The result is published before the
+     * completion is posted, so it is visible here.
+     *
+     * @return The value returned by the callable. Nothing when @c R is void.
+     * @throws Whatever the callable threw, unchanged.
+     */
+    auto await_resume() -> R {
+      if (m_result->error) {
+        std::rethrow_exception(m_result->error);
+      }
+
+      if constexpr (!std::is_void_v<R>) {
+        return std::move(*m_result->value);
+      }
+    }
+
+  private:
+    struct Result {
+      std::conditional_t<std::is_void_v<R>, std::monostate, std::optional<R>>
+          value {}
+      std::exception_ptr error{};
+    };
+
+    Dmn_Runtime_Manager *m_runtime{}; ///< Runtime that parks and resumes.
+    F m_fn{};                         ///< Blocking work. Not run on the
+                                      ///< runtime thread.
+    std::shared_ptr<Result> m_result{
+        std::make_shared<Result>()}; ///< Filled by the worker before resume.
+  };
+
+  /**
+   * @brief Run @p fn on a worker and suspend this job until it finishes.
+   *
+   * This is the cooperative wait. Use it from a job that returned
+   * @c Dmn_Runtime_Task:
+   * @code
+   * co_await runtime->waitFor([] {
+   *   // pipe read, lock, or other blocking call
+   *   return 1;
+   * });
+   * @endcode
+   *
+   * @p fn runs on a @c Dmn_Proc, not on the runtime thread. The job is taken
+   * off the runnable stack, so a waiting high job does not block medium or
+   * low work. A later turn resumes the same coroutine at its original
+   * priority when @p fn returns. The worker does not resume the coroutine.
+   *
+   * This is not a yield. @c co_await @c std::suspend_always{} stays runnable
+   * and is posted again at once. A blocking call written directly in the job
+   * still stalls every priority. Put that call in @p fn.
+   *
+   * Do not call @c waitFor from a signal hook or from outside a job. Do not
+   * @c addExecTaskWithWait or join a @c Dmn_Proc from the job itself: the
+   * waiter and the scheduler are the same thread.
+   *
+   * Destroying the runtime joins an in-flight worker and drops the parked
+   * coroutine without resuming it. The worker is joined, not cancelled, so a
+   * pipe @c read() that throws is not combined with @c pthread_cancel.
+   *
+   * @tparam F Callable invoked with no arguments on the worker.
+   * @param fn Blocking work. Moved into the awaitable.
+   * @return Awaitable whose @c co_await result is @p fn's return value.
+   *
+   * @throws std::logic_error from @c co_await if this is not the runtime
+   * thread. An exception thrown by @p fn is rethrown at the @c co_await.
+   */
+  template <typename F> auto waitFor(F &&fn) {
+    using R = std::invoke_result_t<std::decay_t<F>>;
+
+    return WaitForAwaiter<R, std::decay_t<F>>{this, std::forward<F>(fn)};
+  }
+
+  /**
    * @brief Clear client hooks registered for @p signo.
    *
    * Internal hooks, including the default SIGINT, SIGTERM, and SIGALRM
@@ -446,7 +594,8 @@ private:
    *
    * Prefers a higher-priority queued job over a job already in the
    * scheduler. Does not dequeue another job of the same or lower priority
-   * while one is suspended. Must run on the asynchronous thread.
+   * while one is yielded. A job parked in waitFor is not yielded: it is not
+   * on the stack, so lower jobs may run. Must run on the asynchronous thread.
    */
   void execRuntimeJobInternal();
 
@@ -470,6 +619,70 @@ private:
    * suspended and remains scheduled for a later executor turn.
    */
   auto runRuntimeCoroutineScheduler() -> bool;
+
+  /**
+   * @brief Record a waitFor callable. Do not start its worker.
+   *
+   * Called from await_suspend on the asynchronous thread, still inside
+   * resume(). The scheduler starts the worker only after the job has been
+   * removed from the runnable stack.
+   *
+   * @param work Type-erased callable that publishes its result before return.
+   */
+  void armWait(std::move_only_function<void()> work);
+
+  /**
+   * @brief Park the top job and start the armed wait worker.
+   *
+   * The job stays in m_jobs_count. It is not runnable, so a waiting high job
+   * no longer blocks a medium or low dequeue. The worker is joined, not
+   * cancelled, when the runtime is destroyed.
+   */
+  void parkWaitingJob();
+
+  /**
+   * @brief Post completion of wait @p id back onto the asynchronous thread.
+   *
+   * The worker calls this after the callable has published its result. The
+   * completion joins thread teardown only, then makes the parked job ready
+   * at its original priority. It does not resume the coroutine itself.
+   *
+   * @param id Identifier assigned when the job was parked.
+   */
+  void completeWait(std::uint64_t id);
+
+  /**
+   * @brief Move a ready wait of @p priority onto the scheduler stack.
+   *
+   * Does not call the job's original function. The parked coroutine is
+   * resumed by the following scheduler turn.
+   *
+   * @param priority Priority queue to take from.
+   * @return True when a ready wait was adopted.
+   */
+  auto adoptReadyWait(Dmn_Runtime_Job::Priority priority) -> bool;
+
+  /**
+   * @brief Whether a job other than a still-blocked wait can run.
+   *
+   * True when the stack, a ready-wait deque, or a not-yet-parked queued job
+   * has work. A parked wait is counted in m_jobs_count and m_waitingCount,
+   * so it does not by itself keep the executor spinning.
+   */
+  auto hasRunnableWorkBesidesWaits() -> bool;
+
+  /**
+   * @brief Whether the top coroutine suspended in waitFor.
+   */
+  auto isTopWaiting() -> bool;
+
+  /**
+   * @brief Join parked wait workers and drop their coroutines.
+   *
+   * Used from the destructor. Workers are joined, not cancelled. A parked
+   * coroutine is not resumed.
+   */
+  void abandonParkedWaits();
 
   /**
    * @brief Entry point for the job executor coroutine loop.
@@ -528,6 +741,33 @@ private:
       m_sched_job{}; ///< Jobs currently driven by the coroutine scheduler.
   std::stack<Dmn_Runtime_Task>
       m_sched_task{}; ///< Tasks paired one-to-one with m_sched_job.
+
+  /**
+   * @brief One job removed from the runnable stack for a waitFor call.
+   *
+   * The task owns the coroutine frame. Destroying this object without
+   * resuming the task destroys that frame. The worker is joined before
+   * that happens.
+   */
+  struct ParkedWait {
+    Dmn_Runtime_Job job{};   ///< Priority used when it becomes ready.
+    Dmn_Runtime_Task task{}; ///< Suspended coroutine. Not resumed
+                             ///< by the worker.
+    std::unique_ptr<Dmn_Proc> worker{}; ///< Thread running the blocking call.
+  };
+
+  std::mutex m_waitMutex{}; ///< Guards the parked-wait map and ready deques.
+  std::unordered_map<std::uint64_t, ParkedWait>
+      m_parkedWaits{}; ///< Jobs blocked in waitFor, keyed by id.
+  std::array<std::deque<std::uint64_t>, 4>
+      m_readyWaits{}; ///< Completed waits waiting to be adopted, by priority.
+  std::optional<std::move_only_function<void()>>
+      m_pendingWait{}; ///< Armed by await_suspend, consumed by parkWaitingJob.
+  std::uint64_t m_nextWaitId{};     ///< Next parked-wait identifier.
+  std::size_t m_waitingCount{};     ///< Parked waits whose callable has not
+                                    ///< finished. Not a reason to repost.
+  std::atomic<bool> m_waitClosed{}; ///< Set in the destructor. In-flight
+                                    ///< waits are joined and not resumed.
 
   detail::Dmn_Runtime_Manager_Impl
       *m_pimpl{}; ///< Platform-specific PIMPL (owned by this object).
@@ -596,8 +836,10 @@ Dmn_Runtime_Manager<QueueType>::Dmn_Runtime_Manager()
 template <template <class> class QueueType>
 Dmn_Runtime_Manager<QueueType>::~Dmn_Runtime_Manager() noexcept try {
   m_shutdown_flag.test_and_set(std::memory_order_release);
+  m_waitClosed.store(true, std::memory_order_release);
 
   exitMainLoop();
+  abandonParkedWaits();
 
   assert(m_main_exit_flag.test(std::memory_order_acquire));
   assert(!m_main_enter_flag.test(std::memory_order_acquire));
@@ -607,8 +849,10 @@ Dmn_Runtime_Manager<QueueType>::~Dmn_Runtime_Manager() noexcept try {
   }
 
   // Drain queued work only after the timer is released. Each job's coroutine
-  // frame must be destroyed before this object is.
+  // frame must be destroyed before this object is. A wait started while
+  // draining is joined and dropped, not resumed.
   this->waitForEmpty();
+  abandonParkedWaits();
 } catch (...) {
   // The destructor is noexcept, so a throw during cleanup is swallowed.
   return;
@@ -758,11 +1002,14 @@ auto Dmn_Runtime_Manager<QueueType>::createJobTaskFnc(F &&fnc)
  * @brief Select at most one queued job, then drive the scheduler once.
  *
  * If the scheduler stack is empty, the highest non-empty queue is used.
- * A suspended high-priority job blocks every dequeue. A suspended
+ * A yielded high-priority job blocks every dequeue. A yielded
  * medium-priority job yields only to a queued high-priority job. A
- * suspended low-priority job yields to high or medium. This call then
- * resumes the top scheduled task once. A further suspension is posted as
- * another executor turn.
+ * yielded low-priority job yields to high or medium. A job suspended in
+ * waitFor is not on this stack, so it does not block those dequeues.
+ * A ready wait is adopted before a newly queued job of the same priority.
+ * This call then resumes the top scheduled task once. A yield is posted as
+ * another executor turn. A wait is parked instead, and another turn is
+ * posted only when some other job is runnable.
  */
 template <template <class> class QueueType>
 void Dmn_Runtime_Manager<QueueType>::execRuntimeJobInternal() {
@@ -777,20 +1024,26 @@ void Dmn_Runtime_Manager<QueueType>::execRuntimeJobInternal() {
 
   try {
     if (state != Dmn_Runtime_Job::Priority::kHigh) {
-      auto item{m_highQueue.popNoWait()};
-
-      if (item) {
-        this->addRuntimeJobToCoroutineSchedulerContext(std::move(*item));
-      } else if (state != Dmn_Runtime_Job::Priority::kMedium) {
-        item = m_mediumQueue.popNoWait();
+      if (!this->adoptReadyWait(Dmn_Runtime_Job::Priority::kHigh)) {
+        auto item{m_highQueue.popNoWait()};
 
         if (item) {
           this->addRuntimeJobToCoroutineSchedulerContext(std::move(*item));
-        } else if (state != Dmn_Runtime_Job::Priority::kLow) {
+        } else if (state != Dmn_Runtime_Job::Priority::kMedium) {
+          if (!this->adoptReadyWait(Dmn_Runtime_Job::Priority::kMedium)) {
+            item = m_mediumQueue.popNoWait();
 
-          item = m_lowQueue.popNoWait();
-          if (item) {
-            this->addRuntimeJobToCoroutineSchedulerContext(std::move(*item));
+            if (item) {
+              this->addRuntimeJobToCoroutineSchedulerContext(std::move(*item));
+            } else if (state != Dmn_Runtime_Job::Priority::kLow) {
+              if (!this->adoptReadyWait(Dmn_Runtime_Job::Priority::kLow)) {
+                item = m_lowQueue.popNoWait();
+                if (item) {
+                  this->addRuntimeJobToCoroutineSchedulerContext(
+                      std::move(*item));
+                }
+              }
+            }
           }
         }
       }
@@ -803,7 +1056,13 @@ void Dmn_Runtime_Manager<QueueType>::execRuntimeJobInternal() {
     if (jobsCountInScheduler > 0) {
       bool done{this->runRuntimeCoroutineScheduler()};
 
-      if (!done) {
+      if (!done && this->isTopWaiting()) {
+        this->parkWaitingJob();
+
+        if (this->hasRunnableWorkBesidesWaits()) {
+          this->runRuntimeJobExecutor();
+        }
+      } else if (!done) {
         assert(!this->m_sched_job.empty());
         assert(!this->m_sched_task.empty());
         assert(this->m_sched_job.size() == jobsCountInScheduler);
@@ -1103,8 +1362,8 @@ auto Dmn_Runtime_Manager<QueueType>::runRuntimeCoroutineScheduler() -> bool {
         } else {
           assert(!this->m_sched_job.empty());
           assert(!this->m_sched_task.empty());
-
           complete = false;
+
           break;
         }
       } while (true);
@@ -1127,6 +1386,204 @@ auto Dmn_Runtime_Manager<QueueType>::runRuntimeCoroutineScheduler() -> bool {
   }
 
   return complete;
+}
+
+template <template <class> class QueueType>
+void Dmn_Runtime_Manager<QueueType>::armWait(
+    std::move_only_function<void()> work) {
+  assert(isRunInAsyncThread());
+  assert(!m_pendingWait.has_value());
+
+  m_pendingWait = std::move(work);
+}
+
+template <template <class> class QueueType>
+void Dmn_Runtime_Manager<QueueType>::parkWaitingJob() {
+  assert(isRunInAsyncThread());
+  assert(m_pendingWait.has_value());
+  assert(!m_sched_task.empty());
+  assert(!m_sched_job.empty());
+
+  auto work{std::move(*m_pendingWait)};
+  m_pendingWait.reset();
+
+  auto task{std::move(m_sched_task.top())};
+  auto job{std::move(m_sched_job.top())};
+  m_sched_task.pop();
+  m_sched_job.pop();
+
+  if (task.isValid()) {
+    task.m_handle.promise().m_suspendKind =
+        Dmn_Runtime_Task::promise_type::SuspendKind::kNone;
+  }
+
+  if (m_waitClosed.load(std::memory_order_acquire)) {
+    this->m_jobs_count.fetch_sub(1, std::memory_order_acq_rel);
+
+    return;
+  }
+
+  const auto id{++m_nextWaitId};
+
+  {
+    std::lock_guard lock{m_waitMutex};
+
+    auto [it, inserted]{m_parkedWaits.try_emplace(id)};
+    assert(inserted);
+    it->second.job = std::move(job);
+    it->second.task = std::move(task);
+    ++m_waitingCount;
+
+    // Dmn_Proc stores a std::function, so the task must be copyable. The
+    // wait body itself stays move-only inside the shared holder.
+    auto workHolder{
+        std::make_shared<std::move_only_function<void()>>(std::move(work))};
+    it->second.worker = std::make_unique<Dmn_Proc>(
+        "DmnRuntimeWait",
+        [this, id, workHolder]() {
+          (*workHolder)();
+          this->completeWait(id);
+        },
+        Dmn_Proc::ExceptionPolicy::kCaptureAndRethrowFromWait);
+
+    if (!it->second.worker->exec()) {
+      m_parkedWaits.erase(it);
+      --m_waitingCount;
+
+      throw std::runtime_error("waitFor worker failed to start");
+    }
+  }
+}
+
+template <template <class> class QueueType>
+void Dmn_Runtime_Manager<QueueType>::completeWait(std::uint64_t id) {
+  if (m_waitClosed.load(std::memory_order_acquire)) {
+    return;
+  }
+
+  this->addExecTask([this, id]() {
+    if (m_waitClosed.load(std::memory_order_acquire)) {
+      return;
+    }
+
+    std::unique_ptr<Dmn_Proc> worker{};
+
+    {
+      std::lock_guard lock{m_waitMutex};
+
+      auto it{m_parkedWaits.find(id)};
+      if (it == m_parkedWaits.end()) {
+        return;
+      }
+
+      worker = std::move(it->second.worker);
+      const auto index{static_cast<std::size_t>(it->second.job.m_priority)};
+      m_readyWaits.at(index).push_back(id);
+      if (m_waitingCount > 0) {
+        --m_waitingCount;
+      }
+    }
+
+    // The callable has already returned. This join is thread teardown, not
+    // the blocking call. Destroying a still-joinable Dmn_Proc would cancel.
+    if (worker && worker->isJoinable()) {
+      try {
+        static_cast<void>(worker->wait());
+      } catch (...) {
+        // The callable's exception is already stored for await_resume.
+      }
+    }
+
+    if (!m_waitClosed.load(std::memory_order_acquire)) {
+      this->runRuntimeJobExecutor();
+    }
+  });
+}
+
+template <template <class> class QueueType>
+auto Dmn_Runtime_Manager<QueueType>::adoptReadyWait(
+    Dmn_Runtime_Job::Priority priority) -> bool {
+  assert(isRunInAsyncThread());
+
+  std::lock_guard lock{m_waitMutex};
+  auto &ready{m_readyWaits.at(static_cast<std::size_t>(priority))};
+  if (ready.empty()) {
+    return false;
+  }
+
+  const auto id{ready.front()};
+  ready.pop_front();
+  auto node{m_parkedWaits.extract(id)};
+  if (!node) {
+    return false;
+  }
+
+  m_sched_task.push(std::move(node.mapped().task));
+  m_sched_job.push(std::move(node.mapped().job));
+
+  return true;
+}
+
+template <template <class> class QueueType>
+auto Dmn_Runtime_Manager<QueueType>::hasRunnableWorkBesidesWaits() -> bool {
+  if (!m_sched_job.empty()) {
+    return true;
+  }
+
+  std::lock_guard lock{m_waitMutex};
+  for (const auto &ready : m_readyWaits) {
+    if (!ready.empty()) {
+      return true;
+    }
+  }
+
+  return m_jobs_count.load(std::memory_order_acquire) > m_waitingCount;
+}
+
+template <template <class> class QueueType>
+auto Dmn_Runtime_Manager<QueueType>::isTopWaiting() -> bool {
+  if (m_sched_task.empty() || !m_sched_task.top().isValid()) {
+    return false;
+  }
+
+  return m_sched_task.top().m_handle.promise().m_suspendKind ==
+         Dmn_Runtime_Task::promise_type::SuspendKind::kWait;
+}
+
+template <template <class> class QueueType>
+void Dmn_Runtime_Manager<QueueType>::abandonParkedWaits() {
+  std::vector<std::unique_ptr<Dmn_Proc>> workers{};
+
+  {
+    std::lock_guard lock{m_waitMutex};
+    m_waitClosed.store(true, std::memory_order_release);
+
+    for (auto &entry : m_parkedWaits) {
+      if (entry.second.worker) {
+        workers.push_back(std::move(entry.second.worker));
+      }
+    }
+  }
+
+  for (auto &worker : workers) {
+    if (worker && worker->isJoinable()) {
+      try {
+        static_cast<void>(worker->wait());
+      } catch (...) {
+        // Shutdown drops the parked coroutine. The worker must still be joined.
+      }
+    }
+  }
+
+  std::lock_guard lock{m_waitMutex};
+  m_parkedWaits.clear();
+
+  for (auto &ready : m_readyWaits) {
+    ready.clear();
+  }
+
+  m_waitingCount = 0;
+  m_pendingWait.reset();
 }
 
 /**

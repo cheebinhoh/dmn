@@ -10,6 +10,7 @@
 #define DMN_RUNTIME_TASK_HPP_
 
 #include <coroutine>
+#include <cstdint>
 #include <exception>
 #include <utility>
 
@@ -80,10 +81,28 @@ struct Dmn_Runtime_Task {
      */
     void return_void() {}
 
+    /**
+     * @brief Why the coroutine last suspended.
+     *
+     * @c kNone is the normal yield. @c co_await @c std::suspend_always{} leaves
+     * this value, and the scheduler posts another turn immediately. That is a
+     * yield, not a wait: the job stays runnable and a suspended high job still
+     * blocks every lower dequeue.
+     *
+     * @c kWait is set only by @c Dmn_Runtime_Manager::waitFor(). The scheduler
+     * then removes the job from the runnable stack and does not resume it
+     * until the blocking callable finishes on a @c Dmn_Proc worker. Other
+     * ready jobs run during that gap. The kind is cleared when the job is
+     * parked, so a later yield is not mistaken for another wait.
+     */
+    enum class SuspendKind : std::uint8_t { kNone, kWait };
+
     std::coroutine_handle<>
         m_continuation; ///< Handle of the awaiting coroutine (continuation).
     std::exception_ptr
         m_except{}; ///< Stores any exception thrown by the coroutine body.
+    SuspendKind m_suspendKind{
+        SuspendKind::kNone}; ///< Set by an awaitable before suspension.
   };
 
   /**
@@ -161,6 +180,11 @@ struct Dmn_Runtime_Task {
   }
 
   /**
+   * @brief Construct an empty task. It does not own a coroutine frame.
+   */
+  Dmn_Runtime_Task() noexcept = default;
+
+  /**
    * @brief Construct a task that takes ownership of the given coroutine handle.
    *
    * @param h Coroutine handle to take ownership of.
@@ -207,7 +231,7 @@ struct Dmn_Runtime_Task {
    */
   [[nodiscard]] bool isValid() const { return m_handle ? true : false; }
 
-  std::coroutine_handle<promise_type> m_handle;
+  std::coroutine_handle<promise_type> m_handle{};
 };
 
 } // namespace dmn
