@@ -396,7 +396,11 @@ public:
       handle.promise().m_suspendKind =
           Dmn_Runtime_Task::promise_type::SuspendKind::kWait;
       auto result{m_result};
-      m_runtime->armWait([fn = std::move(m_fn), result]() mutable {
+      // The invocation may be move-only. Dmn_Proc stores std::function, which
+      // requires a copyable target. Apple Clang also has no
+      // std::move_only_function. One shared owner keeps the body move-only
+      // while the wrapper passed to the worker stays copyable.
+      auto body{[fn = std::move(m_fn), result]() mutable {
         try {
           if constexpr (std::is_void_v<R>) {
             std::move(fn)();
@@ -406,7 +410,9 @@ public:
         } catch (...) {
           result->error = std::current_exception();
         }
-      });
+      }};
+      auto invocation{std::make_shared<decltype(body)>(std::move(body))};
+      m_runtime->armWait([invocation]() { (*invocation)(); });
     }
 
     /**
@@ -630,7 +636,7 @@ private:
    *
    * @param work Type-erased callable that publishes its result before return.
    */
-  void armWait(std::move_only_function<void()> work);
+  void armWait(std::function<void()> work);
 
   /**
    * @brief Park the top job and start the armed wait worker.
@@ -762,8 +768,9 @@ private:
       m_parkedWaits{}; ///< Jobs blocked in waitFor, keyed by id.
   std::array<std::deque<std::uint64_t>, 4>
       m_readyWaits{}; ///< Completed waits waiting to be adopted, by priority.
-  std::optional<std::move_only_function<void()>>
+  std::optional<std::function<void()>>
       m_pendingWait{}; ///< Armed by await_suspend, consumed by parkWaitingJob.
+                       ///< Copyable wrapper around the move-only wait body.
   std::uint64_t m_nextWaitId{};     ///< Next parked-wait identifier.
   std::size_t m_waitingCount{};     ///< Parked waits whose callable has not
                                     ///< finished. Not a reason to repost.
@@ -1390,8 +1397,7 @@ auto Dmn_Runtime_Manager<QueueType>::runRuntimeCoroutineScheduler() -> bool {
 }
 
 template <template <class> class QueueType>
-void Dmn_Runtime_Manager<QueueType>::armWait(
-    std::move_only_function<void()> work) {
+void Dmn_Runtime_Manager<QueueType>::armWait(std::function<void()> work) {
   assert(isRunInAsyncThread());
   assert(!m_pendingWait.has_value());
 
@@ -1435,14 +1441,11 @@ void Dmn_Runtime_Manager<QueueType>::parkWaitingJob() {
     it->second.task = std::move(task);
     ++m_waitingCount;
 
-    // Dmn_Proc stores a std::function, so the task must be copyable. The
-    // wait body itself stays move-only inside the shared holder.
-    auto workHolder{
-        std::make_shared<std::move_only_function<void()>>(std::move(work))};
+    // work is already a copyable wrapper. Dmn_Proc stores std::function.
     it->second.worker = std::make_unique<Dmn_Proc>(
         "DmnRuntimeWait",
-        [this, id, workHolder]() {
-          (*workHolder)();
+        [this, id, work = std::move(work)]() {
+          work();
           this->completeWait(id);
         },
         Dmn_Proc::ExceptionPolicy::kCaptureAndRethrowFromWait);

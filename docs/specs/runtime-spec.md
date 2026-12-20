@@ -39,9 +39,11 @@ every lower dequeue.
 
 `co_await waitFor(fn)` is a wait, not a yield. `fn` runs on a `Dmn_Proc`
 worker. The job is removed from the runnable stack and is not resumed until
-`fn` returns, so a waiting high job does not block medium or low work. The
-worker posts completion to the asynchronous thread and does not resume the
-coroutine. Completion joins only thread teardown, then the same coroutine
+`fn` returns, so a waiting high job does not block medium or low work. `fn`
+may be move-only. It is held by one shared owner, and the worker receives a
+copyable `std::function` wrapper. That avoids `std::move_only_function`, which
+Apple Clang does not provide. The worker posts completion to the asynchronous
+thread and does not resume the coroutine. Completion joins only thread teardown, then the same coroutine
 becomes ready at its original priority. A ready wait is adopted before a newly
 queued job of the same priority. Destroying the runtime joins an in-flight
 worker and drops the parked coroutine without resuming it. The worker is not
