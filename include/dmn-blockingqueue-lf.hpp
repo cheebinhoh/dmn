@@ -21,15 +21,23 @@
  * The queue does not use condition variables. "Blocking" means active waiting
  * with yielding (and cancellation checks where applicable). This is suitable
  * for scenarios where latency is prioritized and threads are expected to wake
- * soon, but it may be inefficient for long idle waits with constraints number
- * of cpus.
+ * soon, but a long idle wait burns a CPU.
  *
  * Shutdown behavior
  * -----------------
- * Destruction triggers shutdown. After shutdown begins:
- * - push operations fail (throw).
- * - blocking pops are interrupted and will throw.
- * - non-blocking pops return empty.
+ * Destruction triggers shutdown. shutdown() sets the flag, stores nullptr in
+ * the tail, and waits for admitted in-flight calls to leave. The pop loop
+ * sees that null tail by spinning and yielding. It does not wait on the tail
+ * atomic, so m_tail.notify_all() does not wake it.
+ *
+ * After the tail is detached:
+ * - push() throws.
+ * - pop() throws when popOptional() returns no item. A null tail makes that
+ *   happen even if nodes are still linked from the head. Those nodes are not
+ *   drained.
+ * - popNoWait() returns empty for the same reason.
+ * - pop(count, timeout) does not throw merely because shutdown began. It
+ *   returns items it already took, or an empty vector.
  *
  * @note Memory reclamation is integrated with the inflight-guard interface;
  * callers do not need to manage hazard pointers/epochs directly.
@@ -91,9 +99,8 @@ class Dmn_BlockingQueue_Lf
    *
    * - Each push/pop enters an in-flight region and is assigned an epoch index.
    * - Removed nodes are placed onto a per-epoch retired list (not deleted yet).
-   * - When an epoch retired list is no longer active (it assigned epoch's
-   *   in-flight count drops to zero), the epoch's retired nodes can be safely
-   *   freed.
+   * - A retired list is freed only when its bucket's in-flight count is zero
+   *   and that bucket is not the current global epoch.
    *
    * The mapping from a monotonically increasing epoch id to a bounded number of
    * epoch buckets (referenced by epoch index) is controlled by:
@@ -152,8 +159,10 @@ class Dmn_BlockingQueue_Lf
       50}; ///< Number of epoch reclamation buckets.
 
   /**
-   * @brief Atomically updated epoch metadata (cache-line aligned to avoid
-   *         false sharing).
+   * @brief Atomically updated epoch metadata.
+   *
+   * alignas(16) matches the two 8-byte counters so the atomic can be
+   * lock-free. It is not cache-line padding.
    */
   struct alignas(16) EpochData {
     uint64_t m_in_flight_total{}; ///< Global in-flight API-call count when the
@@ -184,6 +193,11 @@ public:
 
   /**
    * @brief Construct and populate the queue from an initializer list.
+   *
+   * Each element is copied through push(). That takes the same in-flight
+   * ticket as a later push. Construction is still single-threaded, but the
+   * gate is not skipped, so a later change that publishes this before the
+   * loop finishes does not need a special path.
    */
   Dmn_BlockingQueue_Lf(std::initializer_list<T> list);
 
@@ -229,9 +243,16 @@ public:
   virtual auto pop(size_t count, long timeout = 0) -> std::vector<T> override;
 
   /**
-   * @brief Signal all waiting threads to wake up and return.
+   * @brief Stop admission and wait for calls that already entered.
    *
-   * Sets the m_shutdown flag and gradually exit all inflight threads.
+   * Sets the shutdown flag, stores nullptr in the tail, and waits for
+   * admitted in-flight tickets to leave. A pop that is spinning sees the
+   * null tail on its next load. notify_all() does not wake that loop. It
+   * remains for a future atomic wait.
+   *
+   * A later pop() throws. A later pop(count, timeout) returns what it
+   * already took, or an empty vector. Nodes still linked from the head are
+   * not drained. The destructor frees them.
    */
   virtual void shutdown() override;
 
@@ -240,9 +261,11 @@ public:
    *
    * @details
    * This method waits until the outstanding-item count reaches zero. It may
-   * run concurrently with consumers and is interrupted by shutdown. Producers
-   * must be stopped before calling this method and kept stopped until it
-   * returns; otherwise a producer may enqueue after the zero observation.
+   * run concurrently with consumers. It also returns when shutdown begins or
+   * abandonWaitForEmpty() is true, even if items remain. The return is the
+   * successful push count, not the number consumed. Producers must be stopped
+   * before calling this method and kept stopped until it returns; otherwise a
+   * producer may enqueue after the zero observation.
    *
    * The in-flight ticket protects this call from teardown and the item count
    * avoids reading queue nodes that may be reclaimed by the epoch mechanism.
@@ -267,7 +290,9 @@ protected:
    * for epoch to store deleted node.
    *
    * @return An optional containing the data from the head of the queue, or
-   * std::nullopt if the queue is empty and wait is false.
+   * std::nullopt if the queue is empty and wait is false, or if shutdown
+   * has stored nullptr in the tail. A null tail returns nullopt even when
+   * wait is true and nodes remain linked from the head.
    */
   virtual auto
   popOptional(bool wait,
@@ -403,8 +428,8 @@ private:
                             ///< reclamation.
 
   std::atomic<std::uint64_t> m_in_flight_total{
-      0}; ///< Running total of all pop/push API calls (used for epoch
-          ///< advancement).
+      0}; ///< Admissions through enterInflightGuardFnc(), including push,
+          ///< pop, and waitForEmpty(). Used to advance the epoch.
 }; // class Dmn_BlockingQueue_Lf
 
 template <typename T> Dmn_BlockingQueue_Lf<T>::Dmn_BlockingQueue_Lf() {
@@ -425,8 +450,8 @@ template <typename T> Dmn_BlockingQueue_Lf<T>::Dmn_BlockingQueue_Lf() {
 template <typename T>
 Dmn_BlockingQueue_Lf<T>::Dmn_BlockingQueue_Lf(std::initializer_list<T> list)
     : Dmn_BlockingQueue_Lf{} {
-  for (auto &data : list) {
-    this->pushImpl(data); // use pushImpl and skip inflight check
+  for (const auto &data : list) {
+    this->push(data);
   }
 }
 
@@ -579,6 +604,9 @@ auto Dmn_BlockingQueue_Lf<T>::popOptional(
             break;
           }
 
+          // Spin until the tail changes. shutdown() stores nullptr here.
+          // This loop does not call m_tail.wait(), so notify_all() does not
+          // wake it.
           while (last == m_tail.load(std::memory_order_acquire)) {
             dmn::Dmn_Proc::testcancel();
             dmn::Dmn_Proc::yield();
@@ -771,13 +799,16 @@ template <typename T> void Dmn_BlockingQueue_Lf<T>::shutdown() {
   // 1. set shutdown flag
   Dmn_BlockingQueue<Dmn_BlockingQueue_Lf<T>, T>::shutdown();
 
-  // 2. detach m_tail and mark data as empty.
-  //    Release: establishes synchronization with threads that acquire m_tail in
-  //    pushImpl/popOptional, ensuring they observe the shutdown state.
+  // 2. Detach the tail. Release synchronizes with acquire loads in
+  //    pushImpl() and popOptional(). A null tail rejects a later push and
+  //    makes a later pop return no item, even if nodes remain on the head.
+  //    The current pop loop spins on that load. notify_all() does not wake
+  //    it; it is kept for a future atomic wait.
   m_tail.store(nullptr, std::memory_order_release);
   m_tail.notify_all();
 
-  // 3. wait for all threads that already "entered the epoch" to leave
+  // 3. Wait for admitted in-flight tickets to leave. This is not the
+  //    reclamation epoch.
   this->waitForEmptyInflight();
 }
 

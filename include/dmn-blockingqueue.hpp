@@ -70,14 +70,14 @@ public:
    * available.
    *
    * @details
-   * If the queue is empty, this call blocks or waits until either:
-   * - an item is pushed, in which case that item is removed and returned, or
-   * - shutdown begins, then the method throws an exception.
+   * If the queue is empty, this call waits until an item is pushed or the
+   * wait ends with no item. An item still present is returned, including
+   * after shutdown. An empty result throws.
    *
    * @return The dequeued item.
    *
-   * @throws std::runtime_error If shutdown begins while waiting and no item is
-   * returned.
+   * @throws std::runtime_error If the wait ends with no item. Shutdown is
+   * the usual cause. A queued item is not discarded by this method.
    */
   virtual auto pop() -> T final;
 
@@ -85,8 +85,10 @@ public:
    * @brief Remove and return up to @p count items, optionally waiting.
    *
    * @param count   Maximum number of items to pop.
-   * @param timeout Optional timeout in microseconds. A value of 0 indicates
-   * an implementation-defined behavior (such as wait indefinitely).
+   * @param timeout Optional timeout in microseconds. Both implementations
+   * treat 0 as wait indefinitely. A positive timeout may return a partial
+   * or empty vector. Shutdown of an already-admitted call does not throw
+   * here. See the selected queue for whether remaining items are drained.
    *
    * @return A vector containing the dequeued items (possibly fewer than @p
    * count, depending on availability and timeout semantics).
@@ -96,8 +98,10 @@ public:
   /**
    * @brief Attempt to pop a single item without waiting.
    *
-   * @return The dequeued item, or std::nullopt if the queue was empty or
-   * shutdown has detached the queue.
+   * @return The dequeued item, or std::nullopt when no item can be taken.
+   * The mutex queue returns nullopt only when empty, including after
+   * shutdown. The lock-free queue also returns nullopt after shutdown nulls
+   * the tail, even if nodes remain.
    */
   virtual auto popNoWait() -> std::optional<T> final;
 
@@ -123,10 +127,15 @@ public:
   virtual void shutdown();
 
   /**
-   * @brief Caller blocks for the queue to be empty and returns the number of
-   * items that have been processed through the queue.
+   * @brief Block until the concrete queue should stop waiting.
    *
-   * @return The number of items that have been processed through the queue.
+   * The wait ends when that queue is empty, shutdown begins, or
+   * abandonWaitForEmpty() is true. The count is defined by the
+   * implementation. The mutex queue returns the pop count, which can be
+   * less than the push count when items remain. The lock-free queue returns
+   * the successful push count, which can include items not yet consumed.
+   *
+   * @return The implementation-defined cumulative count.
    */
   virtual auto waitForEmpty() -> std::uint64_t {
     return static_cast<Derived *>(this)->waitForEmpty();

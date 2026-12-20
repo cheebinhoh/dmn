@@ -15,14 +15,28 @@
  *
  * Key characteristics and expectations
  * ------------------------------------
- * - RAII: Dmn_Proc attempts to cancel and join its thread in its destructor to
- *   free resources. Users should therefore ensure their task cooperates with
- *   pthread cancellation (either by reaching cancellation points or by calling
- *   Dmn_Proc::yield() periodically inside long-running loops).
- * - Cancellation: Thread cancellation via stopExec() is synchronous: if a task
- *   blocks indefinitely without reaching a cancellation point, the thread will
- *   not terminate. Place voluntary cancellation points (e.g. calls to
- *   Dmn_Proc::yield()) in long-running loops if you expect prompt cancellation.
+ * - RAII: the destructor cancels and joins a still-running worker. The task
+ *   must reach a cancellation point, or that join waits. Call
+ *   Dmn_Proc::yield() or Dmn_Proc::testcancel() in a long-running loop.
+ * - Cancellation is deferred. stopExec() is pthread_cancel followed by join.
+ *   Do not cancel a thread that is already unwinding a C++ exception. Join
+ *   it. On Darwin that cancel aborts and is reported as SIGTRAP. libstdc++
+ *   cancellation throws __cxxabiv1::__forced_unwind; let it propagate. It is
+ *   not a task failure to catch and store.
+ * - A queue pop woken by shutdown does not throw just because the queue
+ *   closed. It returns what remains, or nothing. Dmn_Pipe's worker calls
+ *   readAndProcess(), not read(). After that pop it sees the shutdown flag
+ *   and returns. It does not take read()'s throw. An external caller of
+ *   read() does: after the same empty pop, read() throws std::runtime_error.
+ *   That caller is not the pipe worker. Pipe shutdown joins only its worker.
+ *   Join the external reader. Do not pthread_cancel it during that throw.
+ *   In scheduled-write mode the pipe worker never calls read() or
+ *   readAndProcess(). It leaves its own loop when shutdown stops it.
+ * - An exception that escapes the task terminates the process unless the
+ *   capture policy was selected. wait() then rethrows it after the join. A
+ *   task that catches and records the exception returns normally, so wait()
+ *   does not rethrow it. The pipe worker does that if it enters pop after the
+ *   queue is already closed. That is not the blocked-pop path above.
  *
  * Design pattern
  * --------------
@@ -98,20 +112,38 @@ void cleanupFuncToUnlockPthreadMutex(void *arg);
  *   the join succeeded; throws if no thread is running or joining fails.
  *   By default, an uncaught task exception terminates the process.
  *   The optional capture policy stores it and rethrows it from wait().
- * - stopExec(): attempt to cancel the running thread and join it. The
- *   destructor uses this to clean up a running thread, which requires the
- *   task to be responsive to pthread cancellation.
- * - ExceptionPolicy defaults to kTerminate to retain legacy behavior. With
- *   kCaptureAndRethrowFromWait, task exceptions are delivered to the
- *   caller of wait() after the thread has been joined.
+ * - stopExec(): cancel the running thread with pthread_cancel, then join it.
+ *   The destructor uses this. The task must reach a cancellation point.
+ * - ExceptionPolicy defaults to kTerminate. An exception that escapes the
+ *   task then terminates the process. With kCaptureAndRethrowFromWait,
+ *   wait() rethrows it after the join. A task that catches and records the
+ *   exception returns normally, so wait() does not rethrow that failure.
  *
- * Cancellation warning:
- * - pthread cancellation is cooperative. If the task never reaches a
- *   cancellation point (or explicitly enables deferred cancellation without
- *   checking), cancellation will be delayed indefinitely. For loops that may
- *   run for a long time, call Dmn_Proc::yield() periodically to create
- *   cancellation points (or otherwise ensure the task calls functions that
- *   are cancellation points).
+ * Cancellation and a woken pop:
+ * - Cancellation is deferred and cooperative. A task that never reaches a
+ *   cancellation point makes stopExec() and the destructor wait indefinitely.
+ *   Call Dmn_Proc::yield() or Dmn_Proc::testcancel() in a long-running loop.
+ * - Do not cancel a thread that is already unwinding a C++ exception. Join
+ *   it. pthread_cancel during that unwind aborts, and Darwin reports the
+ *   abort as SIGTRAP. libstdc++ represents a successful cancellation as
+ *   __cxxabiv1::__forced_unwind. That exception must keep propagating. It is
+ *   not a task failure.
+ * - Shutdown of a queue wakes a blocked pop. The pop itself does not throw
+ *   merely because the queue closed. It returns the items still present, or
+ *   none. Dmn_Pipe's own worker is a Dmn_Proc task that calls
+ *   readAndProcess(), not read(). After the woken pop, that task sees the
+ *   pipe shutdown flag and returns. It does not take the throw from read().
+ *   In scheduled-write mode that worker does not call read() or
+ *   readAndProcess() at all. It leaves its own loop when shutdown stops it.
+ * - An external caller blocked in read() is not that worker. After the same
+ *   empty pop, read() throws std::runtime_error. Pipe shutdown joins only
+ *   its worker, after the admitted pop has left the queue. The caller must
+ *   join the external reader. Do not pthread_cancel that reader while the
+ *   exception is unwinding.
+ * - If the pipe worker enters pop after the queue is already closed, the
+ *   inflight gate throws. The worker catches and records that exception, so
+ *   the task returns and wait() does not rethrow it. That is a different
+ *   path from the woken pop, and it is not read()'s throw.
  *
  * Thread-safety:
  * - State, task, and native thread-handle access is not internally
@@ -162,11 +194,22 @@ public:
    * @param fnc Optional task to run when exec() is called. If not provided,
    * a task must be provided to exec().
    * @param exceptionPolicy How exceptions from the worker task are handled.
-   * Defaults to @c kTerminate to preserve legacy behavior.
+   * Defaults to @c kTerminate to preserve legacy behavior. An exception the
+   * task catches and records is not delivered here.
    */
   explicit Dmn_Proc(
       std::string_view name, const Dmn_Proc::Task &fnc = {},
       ExceptionPolicy exceptionPolicy = ExceptionPolicy::kTerminate);
+
+  /**
+   * @brief Cancel and join a still-running worker.
+   *
+   * No-throw. The task must reach a cancellation point. Do not destroy this
+   * object to stop a thread that is unwinding a C++ exception: that cancel
+   * aborts, and Darwin reports it as @c SIGTRAP. Join that thread first.
+   * Destruction cancels this worker only. It does not join an external
+   * reader blocked in @c read().
+   */
   virtual ~Dmn_Proc() noexcept;
 
   Dmn_Proc(const Dmn_Proc &obj) = delete;
@@ -190,8 +233,10 @@ public:
    * @brief Wait (join) for the asynchronous thread to finish.
    *
    * If configured with @c ExceptionPolicy::kCaptureAndRethrowFromWait, an
-   * exception captured from the task is rethrown after the
-   * thread is joined and the process returns to the ready state.
+   * exception that escaped the task is rethrown after the thread is joined
+   * and the process returns to the ready state. An exception the task caught
+   * and recorded is not rethrown here. Cancellation is not that exception:
+   * @c __forced_unwind keeps propagating and is not stored for this call.
    *
    * @return True if the thread was joined successfully.
    * @throws The captured task exception when using the capture policy.
@@ -294,12 +339,18 @@ protected:
    * @brief Cancel the running thread and wait for it to terminate.
    *
    * If the thread is not currently running, this is a no-op and returns
-   * @c true immediately.
+   * @c true immediately. This is @c pthread_cancel followed by @c wait().
+   * Do not call it on a thread that is already unwinding a C++ exception.
+   * Join that thread instead. On Darwin the cancel aborts and is reported
+   * as @c SIGTRAP. A pipe's external @c read(), after shutdown wakes an
+   * empty pop, is that case. The pipe worker is not: its woken pop does not
+   * throw, and pipe shutdown joins it without cancelling it.
    *
    * @return @c true if the thread was stopped (or was not running).
    * @throws std::runtime_error if cancellation or joining fails.
    * @throws The captured task exception when using
-   * @c ExceptionPolicy::kCaptureAndRethrowFromWait.
+   * @c ExceptionPolicy::kCaptureAndRethrowFromWait. A task that caught and
+   * recorded the exception does not make this call rethrow it.
    */
   auto stopExec() -> bool;
 
