@@ -17,9 +17,12 @@
  *   available, or until a bulk-read timeout. They do not start a thread. A
  *   dedicated reader is a thread the caller starts and then uses for those
  *   blocking calls.
- * - If the constructor is given a processing task, and scheduled writes are
- *   disabled, the pipe starts one background worker with Dmn_Proc::exec. That
- *   worker repeatedly calls readAndProcess(fn) for the next FIFO item.
+ * - A processing task starts one background worker with Dmn_Proc::exec, whether
+ *   or not scheduled writes are enabled. Scheduled mode uses that same worker.
+ *   It does not start a second thread. In ordinary mode the worker repeatedly
+ *   calls readAndProcess(fn) for the next FIFO item. In scheduled mode it does
+ *   not call readAndProcess(). On each wake it appends every already-due
+ *   scheduled item to the FIFO tail, then takes one FIFO item for fn.
  *
  * Scheduled writes are opt-in (enable_scheduled_writes). That mode always
  * starts the same one worker, even when no processing task is supplied. It
@@ -30,16 +33,17 @@
  * head deadline arrives. A later or equal-deadline writeAt() does not wake a
  * wait already aimed at an earlier or equal deadline.
  *
- * When a processing task is supplied and has not failed, the worker calls it
- * for a waiting FIFO item before it takes a scheduled item. An already-due
- * scheduled item is passed to that task directly. It is not inserted into the
- * FIFO, so read() cannot take it while the worker owns it. A continuous FIFO
- * stream can therefore defer an already-due item until the FIFO is empty.
- * Without a processing task, or after that task has failed, the worker does
- * not pop the FIFO. It appends every already-due scheduled item to the FIFO,
- * in deadline and submission order. That append is not processing. read() or
- * readAndProcess() then consumes it like any other FIFO item. A later write()
- * does not jump ahead of an item that has already been appended.
+ * On each wake the worker appends every already-due scheduled item to the FIFO
+ * tail, in deadline and submission order, while holding the pipe mutex. A
+ * concurrent write() cannot split that set or jump ahead of it. Items already
+ * in the FIFO stay ahead. Items written while fn is running also stay ahead
+ * until the next wake, because the append happens then, not during the
+ * callback. After the append, a later write() queues behind those due items.
+ * With a live task the worker then takes one FIFO item for fn. read() can take
+ * an appended item too; both share the FIFO. Without a task, or after that
+ * task has failed, the worker does not pop the FIFO. The append is not
+ * processing. read() or readAndProcess() consumes the item. A not-yet-due item
+ * stays in the scheduled queue.
  *
  * Threading and cancellation
  * --------------------------
@@ -99,6 +103,9 @@
  *   with the item (moved where possible) before updating m_count. It does not
  *   start a background thread. If fn throws, the successful prefix is
  *   accounted, the rest of that pop is dropped, and the exception is retained.
+ *   An empty readAndProcess() callback throws std::logic_error before the pop,
+ *   so it does not destroy the batch. An empty constructor task is different:
+ *   that is valid and means no background worker in ordinary mode.
  * - read(count, timeout) and readAndProcess(fn, count, timeout) apply only to
  *   the FIFO:
  *     1. If the FIFO already contains >= count items, return or process
@@ -118,8 +125,12 @@
  * waitForEmpty() blocks until items that were inbound at the call have been
  * popped and processed. In scheduled-write mode it snapshots accepted ordinary
  * and scheduled writes. Either shutdown method can wake a waiter before that
- * snapshot has run. shutdownDiscardingScheduled() does so before joining, and
- * a discarded scheduled item is not a completed callback. A retained
+ * snapshot has run. Ordinary shutdown() notifies the accounting wait after
+ * setting its flag and before joining, so a waiter already blocked there
+ * observes the flag. The returned count is that inbound count, not proof that
+ * every item was processed. shutdownDiscardingScheduled() wakes the waiter
+ * before joining, and a discarded scheduled item is not a completed callback.
+ * A retained
  * processing exception is rethrown instead, without waiting for a leftover
  * FIFO item to be drained.
  *
@@ -196,11 +207,11 @@ namespace dmn {
  * @c Dmn_Proc::exec. In ordinary mode that worker repeatedly calls
  * @c readAndProcess() for the next FIFO item. Passing
  * @c enable_scheduled_writes as @c true starts that same one worker even when
- * the task is empty. It does not start a second thread. With a live task, the
- * worker calls @c fn for a waiting FIFO item before taking a due scheduled
- * item, and it passes that due item to @c fn directly. @c read() cannot see
- * it. Without a task, or after the task has failed, the worker appends every
- * already-due item to the FIFO and does not pop it. A later or equal-deadline
+ * the task is empty. It does not start a second thread. On each wake the
+ * worker appends every already-due scheduled item to the FIFO tail, then, if
+ * the task is live, takes one FIFO item for @c fn. @c read() can take an
+ * appended item. Without a task, or after the task has failed, the worker
+ * does not pop the FIFO. A later or equal-deadline
  * @c writeAt() does not wake a wait already aimed at the current head. Calling
  * @c writeAt() when scheduled writes are disabled throws @c std::logic_error.
  * An empty processing task is valid in both modes. Without a task, due items
@@ -208,18 +219,21 @@ namespace dmn {
  *
  * In scheduled mode, @c waitForEmpty() snapshots accepted writes and waits
  * until they have been consumed, so it also waits through a deadline.
- * Appending an item to the FIFO is not consumption. Both shutdown methods
- * serialize their transition against writes with the pipe mutex and reject
- * later @c write() and @c writeAt() calls. @c shutdown() with a live processing
- * task delivers accepted FIFO items and then due scheduled items to @c fn
- * before joining, so it can wait until pending deadlines. Without a processing
- * task, or after a callback failure, it does not wait for a future deadline or
- * an external reader. @c shutdownDiscardingScheduled() destroys items not yet
- * taken or appended, notifies @c waitForEmpty() immediately, and joins after
- * any already-running callback and accepted FIFO items finish. Destruction
- * calls @c shutdown(), not the discarding form. If a callback throws, the
- * worker stops calling @c fn and appends already-due items so @c read() can
- * drain them. The first failure is retained. @c waitForEmpty() wakes
+ * Appending an item to the FIFO is not consumption. Its return value is the
+ * inbound count, including when shutdown wakes the wait early. Scheduled
+ * shutdown and @c shutdownDiscardingScheduled() take the pipe mutex around
+ * the transition that rejects later @c write() and @c writeAt() calls.
+ * Ordinary @c shutdown() sets the flag and notifies the accounting wait
+ * without that mutex, then closes the FIFO. @c shutdown() with a live
+ * processing task appends due items as their deadlines arrive and delivers the
+ * FIFO to @c fn before joining, so it can wait until pending deadlines. Without
+ * a processing task, or after a callback failure, it does not wait for a future
+ * deadline or an external reader. @c shutdownDiscardingScheduled() destroys
+ * items not yet taken or appended, notifies @c waitForEmpty() immediately, and
+ * joins after any already-running callback and accepted FIFO items finish.
+ * Destruction calls @c shutdown(), not the discarding form. If a callback
+ * throws, the worker stops calling @c fn and appends already-due items so @c
+ * read() can drain them. The first failure is retained. @c waitForEmpty() wakes
  * immediately and rethrows it, even if FIFO or scheduled items remain. Later
  * @c write() and @c writeAt() throw @c std::runtime_error and do not enqueue.
  * Callers must serialize concurrent shutdown calls and ensure the pipe
@@ -258,20 +272,20 @@ public:
    * thread is started. Items must then be consumed by blocking @c read() or
    * @c readAndProcess() on the calling thread, including a thread the caller
    * starts for that purpose. Due scheduled items are included once the worker
-   * appends them, which it does only when it is not calling @c fn.
+   * appends them on its next wake, including when it is about to call @c fn.
    * @param count   Number of items to dequeue per ordinary background-thread
    * iteration. Defaults to 1. Ignored when scheduled writes are enabled; that
-   * worker takes one FIFO item, or one due scheduled item, at a time.
+   * worker appends every already-due item, then takes one FIFO item.
    * @param timeout Timeout in microseconds passed to each pop call in the
    * ordinary background loop. 0 means wait indefinitely. Ignored when scheduled
    * writes are enabled; that fn worker waits indefinitely.
    * @param enable_scheduled_writes Opt into deadline-scheduled writes with
    * @c writeAt(). Defaults to @c false, preserving existing behavior. When
-   * enabled, one worker starts even if @p fn is empty. With a live @p fn,
-   * @c read() never sees a scheduled item: the worker passes it to @p fn when
-   * it is due, after waiting FIFO items. Without @p fn, @c read() cannot see
-   * it until that worker appends it at its deadline. An empty @p fn is valid:
-   * due items then accumulate in the FIFO.
+   * enabled, one worker starts even if @p fn is empty. On each wake it appends
+   * every already-due item to the FIFO before taking the next item. @c read()
+   * cannot see a scheduled item before that append. After it, @c read() and a
+   * live @p fn share the FIFO. An empty @p fn is valid: due items accumulate in
+   * the FIFO until the caller reads them.
    *
    * A not-yet-due item does not block FIFO consumers. Once appended, it is a
    * normal FIFO item, so a later @c write() queues behind it. A later or
@@ -354,9 +368,15 @@ public:
    * rejection is not this exception. @c waitForEmpty() rethrows the retained
    * failure. The pipe is not reusable.
    *
-   * @param fn The functor to process the next item popped from the pipe
+   * An empty @p fn is not a drain. It throws @c std::logic_error before the
+   * pop, so the batch stays in the FIFO. This is not the constructor's empty
+   * task, which is valid and means no ordinary background worker.
+   *
+   * @param fn The functor to process the next item popped from the pipe. Must
+   * be non-empty.
    *
    * @return The number of items read and processed.
+   * @throws std::logic_error if @p fn is empty. Nothing is popped.
    * @throws The callback exception, if processing fails.
    */
   auto readAndProcess(Dmn_Pipe::Task fn, size_t count = 1,
@@ -401,12 +421,12 @@ public:
    *
    * This is only available on pipes constructed with
    * @c enable_scheduled_writes set to @c true. The scheduled item is ordered by
-   * deadline. With a live processing task, the worker passes it to that task
-   * after waiting FIFO items, and @c read() cannot take it. Without a task, or
-   * after the task has failed, the worker appends it to the FIFO when due.
+   * deadline. On the worker's next wake it is appended to the FIFO tail with
+   * every other already-due item, whether or not a processing task is live.
    * Until that append, an ordinary @c write() can be consumed first. After the
-   * append, a later @c write() queues behind it. Equal deadlines are delivered
-   * or appended in submission order. The worker is notified only when this
+   * append, a later @c write() queues behind it. A live task then takes FIFO
+   * items, so @c read() can also take the appended item. Equal deadlines are
+   * appended in submission order. The worker is notified only when this
    * item becomes the new head: the queue was empty, or this deadline is
    * earlier than the previous head. A later or equal deadline does not wake
    * an existing wait.
@@ -427,11 +447,11 @@ public:
    * @brief Schedule a moved item to be processed no earlier than @p deadline.
    *
    * This is only available on pipes constructed with
-   * @c enable_scheduled_writes set to @c true. With a live processing task, the
-   * worker passes it to that task after waiting FIFO items. Without a task, or
-   * after the task has failed, it is appended when due. Until that append, an
-   * ordinary @c write() can be consumed first. After the append, a later
-   * @c write() queues behind it. Equal deadlines keep submission order. The
+   * @c enable_scheduled_writes set to @c true. On the worker's next wake it is
+   * appended to the FIFO tail, whether or not a processing task is live. Until
+   * that append, an ordinary @c write() can be consumed first. After the
+   * append, a later @c write() queues behind it. Equal deadlines keep
+   * submission order. The
    * worker is notified only when this item becomes the new head. A later or
    * equal deadline does not wake an existing wait.
    *
@@ -468,7 +488,9 @@ public:
    * Producers must be externally coordinated when callers require the
    * snapshot to include every write in a larger logical operation.
    *
-   * @return The number of items in the completed snapshot.
+   * @return The inbound count captured at the call. Shutdown can wake this
+   * wait before that count has been processed, so the value is not proof that
+   * every item ran. A discarded scheduled item is not counted as processed.
    * @throws The first exception raised during processing or by the worker.
    */
   auto waitForEmpty() -> uint64_t override;
@@ -530,8 +552,11 @@ protected:
    * queue. The join can therefore wait until pending deadlines. Without a
    * processing task, or after a callback failure, it does not wait for a
    * future deadline: the worker stops, items not yet appended are destroyed,
-   * and the FIFO is closed. Ordinary mode sets the flag and shuts down the
-   * underlying queue first to unblock the worker.
+   * and the FIFO is closed. Ordinary mode sets the flag, notifies
+   * @c waitForEmpty(), then shuts down the underlying queue to unblock the
+   * worker. The notify is required: a waiter already blocked on accounting
+   * does not re-read the flag until it is woken. The returned inbound count
+   * is not proof that the callback has finished.
    * Closing the FIFO unblocks a @c read() blocked on an empty FIFO. That read
    * then throws; it does not observe the callback exception.
    * Subsequent calls are no-ops, including a call after
@@ -575,6 +600,9 @@ protected:
     }
 
     m_shutdown_flag.test_and_set(std::memory_order_release);
+    // A waiter already inside m_empty_cond.wait will not see the flag until
+    // it is notified. Queue shutdown does not signal this condition variable.
+    m_empty_cond.notify_all();
 
     QueueType::shutdown();
 
@@ -606,12 +634,11 @@ private:
   /**
    * @brief Run the one scheduled worker until it is stopped.
    *
-   * The caller holds no pipe lock on entry. With a live @p fn, a waiting FIFO
-   * item is delivered before a due scheduled item, and the due item is passed
-   * to @p fn directly. Without @p fn, or after @p fn has failed, already-due
-   * items are appended to the FIFO and the FIFO is not popped. The loop does
-   * not block in a queue pop, so shutdown can wake it without closing the FIFO
-   * first.
+   * The caller holds no pipe lock on entry. Each wake appends already-due
+   * scheduled items to the FIFO tail before taking work. With a live @p fn,
+   * the next FIFO item is then passed to @p fn. Without @p fn, or after
+   * @p fn has failed, the FIFO is not popped. The loop does not block in a
+   * queue pop, so shutdown can wake it without closing the FIFO first.
    *
    * @param fn Processing task. Empty when the caller supplied none.
    */
@@ -695,7 +722,8 @@ private:
                                          ///< earliest deadline, shutdown, or a
                                          ///< retained processing failure.
   ScheduledQueue m_scheduled_queue{};    ///< Work ordered by deadline.
-  size_t m_count{}; ///< Total number of items processed (popped and handled).
+  size_t m_count{}; ///< Items whose callback returned. An append is not
+                    ///< counted until a later read or callback handles it.
   uint64_t m_submitted_count{}; ///< Accepted writes in scheduled mode.
   std::exception_ptr
       m_processing_exception{};           ///< First processing/worker failure.
@@ -831,20 +859,20 @@ auto Dmn_Pipe<T, QueueType>::read(size_t count,
 template <typename T, typename QueueType>
 auto Dmn_Pipe<T, QueueType>::readAndProcess(Dmn_Pipe::Task fn, size_t count,
                                             long timeout) -> size_t {
+  if (!fn) {
+    throw std::logic_error("Dmn_Pipe: readAndProcess requires a callback");
+  }
+
   auto dataList{this->pop(count, timeout)};
 
   size_t processedCount{};
 
   try {
-    if (fn) {
-      for (auto &item : dataList) {
-        Dmn_Proc::testcancel();
+    for (auto &item : dataList) {
+      Dmn_Proc::testcancel();
 
-        fn(std::move_if_noexcept(item));
-        ++processedCount;
-      }
-    } else {
-      processedCount = dataList.size();
+      fn(std::move_if_noexcept(item));
+      ++processedCount;
     }
   }
 #if defined(__GLIBCXX__)
@@ -1019,10 +1047,11 @@ auto Dmn_Pipe<T, QueueType>::waitForEmpty() -> uint64_t {
 
 template <typename T, typename QueueType>
 void Dmn_Pipe<T, QueueType>::scheduledWorkerLoop(const Dmn_Pipe::Task &fn) {
-  // The lambda caller holds m_mutex. Push directly so a failed pipe does not
-  // reject an item that writeAt() already accepted. The append is not
-  // processing.
+  // Entered with no pipe lock. append_already_due is called only while the
+  // loop below holds m_mutex.
   auto append_already_due = [this] {
+    // Caller holds m_mutex. Push directly so a failed pipe does not reject an
+    // item that writeAt() already accepted. The append is not processing.
     while (!m_scheduled_queue.empty() && m_scheduled_queue.begin()->first <=
                                              std::chrono::steady_clock::now()) {
       const auto deadline{m_scheduled_queue.begin()->first};
@@ -1053,36 +1082,24 @@ void Dmn_Pipe<T, QueueType>::scheduledWorkerLoop(const Dmn_Pipe::Task &fn) {
       while (true) {
         const auto failed{static_cast<bool>(m_processing_exception)};
         const auto call_fn{static_cast<bool>(fn) && !failed};
+        const auto due{!m_scheduled_queue.empty() &&
+                       m_scheduled_queue.begin()->first <=
+                           std::chrono::steady_clock::now()};
 
-        // FIFO items win while fn is live, including between equal-deadline
-        // scheduled items and while shutdown is draining.
+        // Append before taking the next FIFO item so a later write cannot
+        // pass an already-due item. A discard stop with a live fn does not
+        // append; the scheduled queue was already taken. A no-fn or failed
+        // stop still appends so read() can drain what is already due.
+        if (due && (!m_stop_worker || !call_fn)) {
+          append_already_due();
+        }
+
         if (call_fn) {
           if (auto queued{QueueType::popNoWait()}) {
             direct.emplace(std::move_if_noexcept(*queued));
 
             break;
           }
-        }
-
-        const auto due{!m_scheduled_queue.empty() &&
-                       m_scheduled_queue.begin()->first <=
-                           std::chrono::steady_clock::now()};
-
-        if (due && call_fn && !m_stop_worker) {
-          direct.emplace(std::move(m_scheduled_queue.begin()->second));
-          m_scheduled_queue.erase(m_scheduled_queue.begin());
-
-          break;
-        }
-
-        if (due && !call_fn) {
-          append_already_due();
-          if (m_stop_worker || isShutdown()) {
-            return;
-          }
-
-          // Readers were woken by the queue push. Wait for the next deadline.
-          break;
         }
 
         if (m_stop_worker || (isShutdown() && !m_drain_deadlines) ||

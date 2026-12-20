@@ -7,8 +7,11 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <future>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -86,6 +89,63 @@ TEST(DmnPipeContract, ShutdownRejectsSubsequentReadAndWrite) {
 
   EXPECT_THROW(static_cast<void>(pipe.read()), std::runtime_error);
   EXPECT_THROW(pipe.write(1), std::runtime_error);
+}
+
+TEST(DmnPipeContract, EmptyReadAndProcessDoesNotDropItems) {
+  dmn::Dmn_Pipe<int> pipe{"empty-callback"};
+  pipe.write(1);
+
+  EXPECT_THROW(pipe.readAndProcess({}), std::logic_error);
+
+  const auto item{pipe.read()};
+  ASSERT_TRUE(item.has_value());
+  EXPECT_EQ(*item, 1);
+}
+
+TEST(DmnPipeContract, OrdinaryShutdownWakesAccountingWait) {
+  struct Release {
+    std::mutex mutex{};
+    std::condition_variable cv{};
+    bool go{false};
+
+    void signal() {
+      std::lock_guard<std::mutex> lock(mutex);
+      go = true;
+      cv.notify_all();
+    }
+
+    void wait() {
+      std::unique_lock<std::mutex> lock(mutex);
+      cv.wait(lock, [this] { return go; });
+    }
+  };
+
+  Release release{};
+  std::atomic<bool> entered{false};
+  dmn::Dmn_Pipe<int> pipe{"accounting-wait", [&release, &entered](int) {
+                            entered.store(true);
+                            release.wait();
+                          }};
+
+  pipe.write(1);
+  while (!entered.load()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+
+  auto waiter{
+      std::async(std::launch::async, [&pipe] { return pipe.waitForEmpty(); })};
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  auto stopper{std::async(std::launch::async, [&pipe] {
+    dmn::Dmn_Io<int> &interface{pipe};
+    interface.shutdown();
+  })};
+  const auto waiterStatus{waiter.wait_for(std::chrono::seconds(1))};
+
+  release.signal();
+  ASSERT_EQ(stopper.wait_for(std::chrono::seconds(1)),
+            std::future_status::ready);
+  ASSERT_EQ(waiterStatus, std::future_status::ready);
+  EXPECT_EQ(waiter.get(), static_cast<uint64_t>(1));
 }
 
 TEST(DmnPipeContract, ShutdownWakesBlockedReadWithRuntimeError) {
