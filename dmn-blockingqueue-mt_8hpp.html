@@ -144,9 +144,10 @@ Synchronization and semantics</h2>
 </li>
 <li>Counters:<ul>
 <li>m_push_count: incremented on every successful push. This is useful for accounting how many items have entered the buffer in total.</li>
-<li>m_pop_count: incremented on every successful pop. waitForEmpty() asserts that m_pop_count == m_push_count when returning.</li>
+<li>m_pop_count: incremented on every successful pop. waitForEmpty() asserts m_pop_count == m_push_count only when it returns because the queue is empty. Shutdown or abandonWaitForEmpty() can return with items left.</li>
 </ul>
 </li>
+<li>shutdown() sets the shutdown flag while holding m_mutex, then notifies and waits for admitted operations to leave. push(), pop(), and waitForEmpty() register a pthread cleanup handler that unlocks m_mutex if cancellation still owns it. Darwin cancellation does not run std::unique_lock destructors, so without that handler shutdown() would deadlock on the mutex a cancelled waiter abandoned.</li>
 </ul>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md10"></a>
 Blocking and timeout semantics</h2>

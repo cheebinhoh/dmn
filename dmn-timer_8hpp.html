@@ -93,7 +93,7 @@ $(function(){initNavTree('dmn-timer_8hpp.html','',''); });
 </div><!--header-->
 <div class="contents">
 
-<p>A recurring timer driven by Dmn_Pipe's scheduled-write worker.  
+<p>A recurring timer driven by a scheduled-write Dmn_Pipe.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="dmn-debug_8hpp_source.html">dmn-debug.hpp</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="dmn-pipe_8hpp_source.html">dmn-pipe.hpp</a>&quot;</code><br />
@@ -116,7 +116,7 @@ Classes</h2></td></tr>
 <tr class="memitem:dmn_3A_3ADmn_5FTimer_3C_20T_20_3E" id="r_dmn_3A_3ADmn_5FTimer_3C_20T_20_3E"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__Timer.html">dmn::Dmn_Timer&lt; T &gt;</a></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>A recurring timer driven by Dmn_Pipe's scheduled-write worker. </p>
+<div class="textblock"><p>A recurring timer driven by a scheduled-write Dmn_Pipe. </p>
 <p>Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved.</p>
 <p>Dmn_Timer&lt;T&gt; invokes a client callback after each strictly positive steady-clock interval. The next tick is scheduled relative to completion of the previous callback. stop() pauses without joining; resume() schedules a fresh tick. Generation tokens make ticks queued before a pause or restart stale, even if they wake after the timer has resumed. Standard callback exceptions are logged and recurrence continues; non-standard callback exceptions and asynchronous rescheduling failures pause the timer and can be observed through rethrowFailure(). Timer state is mutex-protected, but destruction must not race public operations or run from the timer callback. </p>
 </div></div><!-- contents -->

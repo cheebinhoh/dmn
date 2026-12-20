@@ -174,10 +174,10 @@ Functions</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Runtime manager for centralized signal handling and asynchronous jobs. </p>
 <p>Copyright © 2025 - 2026 Chee Bin HOH. All rights reserved.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md97"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md98"></a>
 Overview</h2>
 <p>Dmn_Runtime_Manager is a process-wide singleton that blocks a fixed set of POSIX signals, waits for them on a dedicated thread, and runs jobs and signal-handler hooks on one asynchronous thread.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md98"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md99"></a>
 Key Responsibilities</h2>
 <ul>
 <li><b>Singleton lifecycle</b>: Inherits Dmn_Singleton. createInstance() calls runPriorToCreateInstance() once, before the object is constructed. Masking in the constructor is too late: the Dmn_Async base may already have started its thread.</li>
@@ -185,14 +185,14 @@ Key Responsibilities</h2>
 <li><b>Job scheduling</b>: Immediate jobs go to the high, medium, or low queue. Each executor turn selects at most one job, preferring higher priority over work already in the scheduler. Timed jobs are steady_clock time points in a min-heap. SIGALRM moves due jobs onto an immediate queue.</li>
 <li><b>Waiting</b>: enterMainLoop() blocks the caller until exitMainLoop(). The waiter uses sigwait on Apple and sigtimedwait elsewhere.</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md99"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md100"></a>
 Thread-Safety and Signal-Safety</h2>
 <ul>
 <li>SIG_BLOCK is additive on the creating thread, but only the fixed set is copied into the wait mask. Signals blocked earlier stay blocked and are not waited on.</li>
 <li>Singleton initialization uses std::call_once.</li>
 <li>The signal-wait thread consumes the raw signal and posts hook execution to the asynchronous thread. Hooks and jobs do not run inside an async-signal handler.</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md100"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md101"></a>
 Usage Summary</h2>
 <ul>
 <li>Call Dmn_Singleton::createInstance() before spawning other threads.</li>
@@ -200,7 +200,7 @@ Usage Summary</h2>
 <li>Enqueue work with addJob() or addTimedJob().</li>
 <li>Call enterMainLoop(), and stop it with exitMainLoop().</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md101"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md102"></a>
 Implementation Notes</h2>
 <ul>
 <li>The public API and templates are in this header. The platform timer implementation is in <a class="el" href="dmn-runtime_8cpp.html" title="Platform timer used by Dmn_Runtime_Manager to deliver SIGALRM.">src/dmn-runtime.cpp</a>.</li>

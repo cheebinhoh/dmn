@@ -142,6 +142,8 @@ Dmn_BlockingQueue_Mt&lt; T &gt; &amp;&#160;</td><td class="memItemRight" valign=
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:ae7d978010b314f5925ba0f8b072ecc7f" id="r_ae7d978010b314f5925ba0f8b072ecc7f"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae7d978010b314f5925ba0f8b072ecc7f">isInflightGuardClosed</a> () -&gt; bool override</td></tr>
 <tr class="memdesc:ae7d978010b314f5925ba0f8b072ecc7f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return <code>true</code> if the queue has been shut down (<code>m_shutdown_flag</code> is set), <code>false</code> otherwise.  <br /></td></tr>
+<tr class="memitem:a1f713847faff4dcc2df1eeaafd4b6ffa" id="r_a1f713847faff4dcc2df1eeaafd4b6ffa"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1f713847faff4dcc2df1eeaafd4b6ffa">notifyWaitForEmpty</a> () override</td></tr>
+<tr class="memdesc:a1f713847faff4dcc2df1eeaafd4b6ffa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wake threads blocked in <code><a class="el" href="#a554df36a059533063f21eeb0ea890422" title="Wait until the queue becomes empty and return the total number of items that have passed through the ...">waitForEmpty()</a></code> so they recheck.  <br /></td></tr>
 <tr class="memitem:a00f8a147a6000229314e9886722b0c15" id="r_a00f8a147a6000229314e9886722b0c15"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a00f8a147a6000229314e9886722b0c15">popOptional</a> (bool wait) -&gt; std::optional&lt; T &gt; override</td></tr>
 <tr class="memdesc:a00f8a147a6000229314e9886722b0c15"><td class="mdescLeft">&#160;</td><td class="mdescRight">Internal helper that optionally blocks waiting for an item.  <br /></td></tr>
 <tr class="memitem:a59e0e553d7a62b66d12ebead53bbb882" id="r_a59e0e553d7a62b66d12ebead53bbb882"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a59e0e553d7a62b66d12ebead53bbb882">pushCopy</a> (const T &amp;item) override</td></tr>
@@ -151,6 +153,8 @@ Protected Member Functions</h2></td></tr>
 <tr class="inherit_header pro_methods_classdmn_1_1Dmn__BlockingQueue"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classdmn_1_1Dmn__BlockingQueue')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html">dmn::Dmn_BlockingQueue&lt; Dmn_BlockingQueue_Mt&lt; std::string &gt;, std::string &gt;</a></td></tr>
 <tr class="memitem:a13bac196cd31294a957c6a9a8d537eae inherit pro_methods_classdmn_1_1Dmn__BlockingQueue" id="r_a13bac196cd31294a957c6a9a8d537eae"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a13bac196cd31294a957c6a9a8d537eae">isShutdown</a> () -&gt; bool</td></tr>
 <tr class="memdesc:a13bac196cd31294a957c6a9a8d537eae inherit pro_methods_classdmn_1_1Dmn__BlockingQueue"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return <code>true</code> if the shutdown flag has been set on this queue.  <br /></td></tr>
+<tr class="memitem:a3127e02bb4c1fad37fe5c22dc27ead19 inherit pro_methods_classdmn_1_1Dmn__BlockingQueue" id="r_a3127e02bb4c1fad37fe5c22dc27ead19"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty</a> () -&gt; bool</td></tr>
+<tr class="memdesc:a3127e02bb4c1fad37fe5c22dc27ead19 inherit pro_methods_classdmn_1_1Dmn__BlockingQueue"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return <code>true</code> when <code><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#aec70bc8ab391e91af61d5da42a9c3c25">waitForEmpty()</a></code> should stop with items left.  <br /></td></tr>
 <tr class="memitem:a6b95f579fc1899d9799540ce25c7943b inherit pro_methods_classdmn_1_1Dmn__BlockingQueue" id="r_a6b95f579fc1899d9799540ce25c7943b"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a6b95f579fc1899d9799540ce25c7943b">popOptional</a> (bool wait) -&gt; std::optional&lt; std::string &gt;</td></tr>
 <tr class="memdesc:a6b95f579fc1899d9799540ce25c7943b inherit pro_methods_classdmn_1_1Dmn__BlockingQueue"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove and return the front item, optionally blocking until one is available.  <br /></td></tr>
 <tr class="memitem:ab337404901fdbb7b2898abc660de178b inherit pro_methods_classdmn_1_1Dmn__BlockingQueue" id="r_ab337404901fdbb7b2898abc660de178b"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#ab337404901fdbb7b2898abc660de178b">pushCopy</a> (const std::string &amp;item)</td></tr>
@@ -198,6 +202,38 @@ template&lt;typename T&gt; </div>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> when the queue is shut down. </dd></dl>
 
 <p>Reimplemented from <a class="el" href="classdmn_1_1Dmn__Inflight__Guard.html#af7d62f329a07cc1d1af87946bf19181a">dmn::Dmn_Inflight_Guard&lt; T &gt;</a>.</p>
+
+</div>
+</div>
+<a id="a1f713847faff4dcc2df1eeaafd4b6ffa" name="a1f713847faff4dcc2df1eeaafd4b6ffa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1f713847faff4dcc2df1eeaafd4b6ffa">&#9670;&#160;</a></span>notifyWaitForEmpty()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classdmn_1_1Dmn__BlockingQueue__Mt.html">dmn::Dmn_BlockingQueue_Mt</a>&lt; T &gt;::notifyWaitForEmpty </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Wake threads blocked in <code><a class="el" href="#a554df36a059533063f21eeb0ea890422" title="Wait until the queue becomes empty and return the total number of items that have passed through the ...">waitForEmpty()</a></code> so they recheck. </p>
+<p>Queues that poll <code><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty()</a></code> may leave this as a no-op. </p>
+
+<p>Reimplemented from <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a4e6e72f863c2cf4d398fc9beb1460aa1">dmn::Dmn_BlockingQueue&lt; Dmn_BlockingQueue_Mt&lt; std::string &gt;, std::string &gt;</a>.</p>
 
 </div>
 </div>
@@ -389,7 +425,8 @@ template&lt;typename T&gt; </div>
 </div><div class="memdoc">
 
 <p>Signal all waiting threads to wake up and return. </p>
-<p>Sets the m_shutdown_flag and notifies all condition variables so that threads blocked in <a class="el" href="#a993ec7e5232b5a7098b75969711affb1" title="Pop multiple items from the queue with optional timeout semantics.">pop()</a>, pop(count, timeout), or <a class="el" href="#a554df36a059533063f21eeb0ea890422" title="Wait until the queue becomes empty and return the total number of items that have passed through the ...">waitForEmpty()</a> can observe the shutdown flag and return cleanly. This method is called by <a class="el" href="classdmn_1_1Dmn__Pipe.html" title="FIFO I/O pipe with optional background processing and deadline writes.">Dmn_Pipe</a>'s destructor via the protected interface. </p>
+<p>Sets the shutdown flag while holding <code>m_mutex</code>, then notifies <code>m_empty_cond</code> and <code>m_not_empty_cond</code>, then waits until admitted in-flight operations leave. The lock closes the lost-wakeup window where a waiter has already evaluated its predicate but has not yet entered the wait. Admitted <code><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a9b21173276eb14668e55250512e6fc3e">push()</a></code>, <code><a class="el" href="#a993ec7e5232b5a7098b75969711affb1" title="Pop multiple items from the queue with optional timeout semantics.">pop()</a></code>, and <code><a class="el" href="#a554df36a059533063f21eeb0ea890422" title="Wait until the queue becomes empty and return the total number of items that have passed through the ...">waitForEmpty()</a></code> calls register a pthread cleanup handler that unlocks <code>m_mutex</code> if cancellation still owns it. That is required on Darwin, where cancellation does not run <code>std::unique_lock</code> destructors.</p>
+<p>This method is called by <code><a class="el" href="classdmn_1_1Dmn__Pipe.html" title="FIFO I/O pipe with optional background processing and deadline writes.">Dmn_Pipe</a>'s</code> destructor via the protected interface. </p>
 
 <p>Reimplemented from <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#ad42c30b1169bb56646b90f38d45cfc6a">dmn::Dmn_BlockingQueue&lt; Dmn_BlockingQueue_Mt&lt; std::string &gt;, std::string &gt;</a>.</p>
 
@@ -423,7 +460,7 @@ template&lt;typename T&gt; </div>
 </div><div class="memdoc">
 
 <p>Wait until the queue becomes empty and return the total number of items that have passed through the queue. </p>
-<p>This blocks until the queue is empty and asserts that all pushed items have been popped (m_pop_count == m_push_count) before returning the inbound count.</p>
+<p>This blocks until the queue is empty, shutdown is set, or <code><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty()</a></code> is true. The pop/push equality assert applies only when the queue is empty.</p>
 <dl class="section return"><dt>Returns</dt><dd>The total number of items that have been passed through the queue. </dd></dl>
 
 <p>Reimplemented in <a class="el" href="classdmn_1_1Dmn__Pipe.html#ad53942562c30a1d09247433f800b8e12">dmn::Dmn_Pipe&lt; T, QueueType &gt;</a>, and <a class="el" href="classdmn_1_1Dmn__Pipe.html#ad53942562c30a1d09247433f800b8e12">dmn::Dmn_Pipe&lt; Tick &gt;</a>.</p>

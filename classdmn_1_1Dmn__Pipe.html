@@ -140,6 +140,10 @@ virtual&#160;</td><td class="memItemRight" valign="bottom"><b>~Dmn_Pipe</b> () n
 <tr class="memdesc:a804d9026fbfd0eaee1eb64b226beeb31"><td class="mdescLeft">&#160;</td><td class="mdescRight">Schedule a moved item to be processed no earlier than <code class="param">deadline</code>.  <br /></td></tr>
 <tr class="memitem:ad53942562c30a1d09247433f800b8e12" id="r_ad53942562c30a1d09247433f800b8e12"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad53942562c30a1d09247433f800b8e12">waitForEmpty</a> () -&gt; uint64_t override</td></tr>
 <tr class="memdesc:ad53942562c30a1d09247433f800b8e12"><td class="mdescLeft">&#160;</td><td class="mdescRight">Block until the pipe is empty and all inbound items are processed.  <br /></td></tr>
+<tr class="memitem:ac2af6b00bc0b44a41a37778a9db93564" id="r_ac2af6b00bc0b44a41a37778a9db93564"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac2af6b00bc0b44a41a37778a9db93564">shutdownDiscardingScheduled</a> ()</td></tr>
+<tr class="memdesc:ac2af6b00bc0b44a41a37778a9db93564"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shut down now, discarding scheduled items that have not started.  <br /></td></tr>
+<tr class="memitem:aeae649de752a0b2e91d7a2892bed9738" id="r_aeae649de752a0b2e91d7a2892bed9738"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeae649de752a0b2e91d7a2892bed9738">shutdownUnblocksRead</a> () const -&gt; bool override</td></tr>
+<tr class="memdesc:aeae649de752a0b2e91d7a2892bed9738"><td class="mdescLeft">&#160;</td><td class="mdescRight">A waiting <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> resumes when the FIFO is closed.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
@@ -158,9 +162,9 @@ class dmn::Dmn_Pipe&lt; T, QueueType &gt;</div><p>FIFO I/O pipe with optional ba
   </table>
   </dd>
 </dl>
-<p>By default, the pipe retains its queue-backed read/write behavior. Supplying a processing task starts one background worker. Passing <code>enable_scheduled_writes</code> as <code>true</code> opts that worker into <code><a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a></code>: ordinary FIFO writes take priority, while scheduled items are ordered by steady-clock deadline and become eligible at or after their deadline. When no item is ready, the worker sleeps until new work arrives or the earliest scheduled deadline. Calling <code><a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a></code> when scheduled writes are disabled throws <code>std::logic_error</code>. Scheduled items are delivered by the background worker; the synchronous <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> APIs access only ordinary FIFO writes.</p>
-<p>In scheduled mode, <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> snapshots accepted writes and waits for that snapshot to finish. Shutdown serializes its transition against writes with the pipe mutex, rejects later writes, and drains accepted work before joining the worker when callbacks complete normally; it can therefore wait until pending deadlines. If a callback throws, the worker stops and remaining accepted work is not drained. The first processing/worker exception is retained; <a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a> wakes and rethrows it instead of waiting for unfinished accounting. Callers must serialize concurrent shutdown calls and ensure the pipe outlives its callers and processing callback.</p>
-<p>A callback exception ends the background worker. The exception is observable through <a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a>, which rethrows the first processing/worker failure. </p>
+<p>By default, the pipe retains its queue-backed read/write behavior. <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> and <code><a class="el" href="#aaf681fa67d98dcdac972802086c501ea" title="Read the next item from the pipe and invoke the provided task.">readAndProcess()</a></code> block the calling thread and do not start one. A dedicated reader is a thread the caller starts and then uses for those calls. Supplying a processing task starts one background worker through <code><a class="el" href="classdmn_1_1Dmn__Proc.html#aa68e0b42ef052f6a66bf4d9be1af0542" title="Execute the provided task in a new asynchronous thread.">Dmn_Proc::exec</a></code>. In ordinary mode that worker repeatedly calls <code><a class="el" href="#aaf681fa67d98dcdac972802086c501ea" title="Read the next item from the pipe and invoke the provided task.">readAndProcess()</a></code> for the next FIFO item. Passing <code>enable_scheduled_writes</code> as <code>true</code> starts that same one worker even when the task is empty. It does not start a second thread. With a live task, the worker calls <code>fn</code> for a waiting FIFO item before taking a due scheduled item, and it passes that due item to <code>fn</code> directly. <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> cannot see it. Without a task, or after the task has failed, the worker appends every already-due item to the FIFO and does not pop it. A later or equal-deadline <code><a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a></code> does not wake a wait already aimed at the current head. Calling <code><a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a></code> when scheduled writes are disabled throws <code>std::logic_error</code>. An empty processing task is valid in both modes. Without a task, due items accumulate in the FIFO until the caller reads them.</p>
+<p>In scheduled mode, <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> snapshots accepted writes and waits until they have been consumed, so it also waits through a deadline. Appending an item to the FIFO is not consumption. Both shutdown methods serialize their transition against writes with the pipe mutex and reject later <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> and <code><a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a></code> calls. <code><a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a></code> with a live processing task delivers accepted FIFO items and then due scheduled items to <code>fn</code> before joining, so it can wait until pending deadlines. Without a processing task, or after a callback failure, it does not wait for a future deadline or an external reader. <code><a class="el" href="#ac2af6b00bc0b44a41a37778a9db93564" title="Shut down now, discarding scheduled items that have not started.">shutdownDiscardingScheduled()</a></code> destroys items not yet taken or appended, notifies <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> immediately, and joins after any already-running callback and accepted FIFO items finish. Destruction calls <code><a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a></code>, not the discarding form. If a callback throws, the worker stops calling <code>fn</code> and appends already-due items so <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> can drain them. The first failure is retained. <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> wakes immediately and rethrows it, even if FIFO or scheduled items remain. Later <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> and <code><a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a></code> throw <code>std::runtime_error</code> and do not enqueue. Callers must serialize concurrent shutdown calls and ensure the pipe outlives its callers and processing callback.</p>
+<p>A callback exception is never cleared. <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> rethrows that first failure on every later call. After it is published, <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> throws <code>std::runtime_error</code> and does not enqueue. <code><a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a></code> does the same when scheduled writes are enabled; otherwise it still throws <code>std::logic_error</code>. That rejection is not the callback exception. <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> rethrows it without waiting for a leftover FIFO item to be drained. The failure does not shut down the underlying queue. <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> can still drain a leftover FIFO item. The worker still appends an already-due scheduled item after the failure, so <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> can drain that too. A not-yet-due item stays invisible until its deadline. A bulk pop drops items not yet passed to the callback. The pipe is not reusable. </p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a1a50ab47ece46dd0ea3f2dcf551f94d2" name="a1a50ab47ece46dd0ea3f2dcf551f94d2"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1a50ab47ece46dd0ea3f2dcf551f94d2">&#9670;&#160;</a></span>Dmn_Pipe()</h2>
@@ -210,18 +214,17 @@ template&lt;typename T, typename QueueType&gt; </div>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">name</td><td>Human-readable name forwarded to the underlying <code><a class="el" href="classdmn_1_1Dmn__Proc.html" title="A small RAII-style wrapper around pthreads that runs a user-provided task (std::function&lt;void()&gt;) in ...">Dmn_Proc</a></code>. </td></tr>
-    <tr><td class="paramname">fn</td><td>Optional processing task invoked for each item dequeued by the background thread. If empty, no background thread is started and items must be consumed via <a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a> or <a class="el" href="#aaf681fa67d98dcdac972802086c501ea" title="Read the next item from the pipe and invoke the provided task.">readAndProcess()</a>. </td></tr>
-    <tr><td class="paramname">count</td><td>Number of items to dequeue per ordinary background-thread iteration. Defaults to 1; ignored when scheduled writes are enabled. </td></tr>
-    <tr><td class="paramname">timeout</td><td>Timeout in microseconds passed to each pop call in the ordinary background loop. 0 means wait indefinitely; ignored when scheduled writes are enabled. </td></tr>
-    <tr><td class="paramname">enable_scheduled_writes</td><td>Opt into deadline-scheduled writes with <code><a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a></code>. Defaults to <code>false</code>, preserving existing behavior. When enabled, <code class="param">fn</code> must be non-empty.</td></tr>
+    <tr><td class="paramname">fn</td><td>Optional processing task invoked for each FIFO item dequeued by the background thread. If empty, and scheduled writes are disabled, no thread is started. Items must then be consumed by blocking <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> or <code><a class="el" href="#aaf681fa67d98dcdac972802086c501ea" title="Read the next item from the pipe and invoke the provided task.">readAndProcess()</a></code> on the calling thread, including a thread the caller starts for that purpose. Due scheduled items are included once the worker appends them, which it does only when it is not calling <code>fn</code>. </td></tr>
+    <tr><td class="paramname">count</td><td>Number of items to dequeue per ordinary background-thread iteration. Defaults to 1. Ignored when scheduled writes are enabled; that worker takes one FIFO item, or one due scheduled item, at a time. </td></tr>
+    <tr><td class="paramname">timeout</td><td>Timeout in microseconds passed to each pop call in the ordinary background loop. 0 means wait indefinitely. Ignored when scheduled writes are enabled; that fn worker waits indefinitely. </td></tr>
+    <tr><td class="paramname">enable_scheduled_writes</td><td>Opt into deadline-scheduled writes with <code><a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a></code>. Defaults to <code>false</code>, preserving existing behavior. When enabled, one worker starts even if <code class="param">fn</code> is empty. With a live <code class="param">fn</code>, <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> never sees a scheduled item: the worker passes it to <code class="param">fn</code> when it is due, after waiting FIFO items. Without <code class="param">fn</code>, <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> cannot see it until that worker appends it at its deadline. An empty <code class="param">fn</code> is valid: due items then accumulate in the FIFO.</td></tr>
   </table>
   </dd>
 </dl>
-<p>In this mode ordinary writes take priority over scheduled writes, and the worker waits until new work arrives or the next scheduled deadline.</p>
+<p>A not-yet-due item does not block FIFO consumers. Once appended, it is a normal FIFO item, so a later <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> queues behind it. A later or equal-deadline <a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a> does not wake a wait already aimed at the current head.</p>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::invalid_argument</td><td>if scheduled writes are enabled without a processing task. </td></tr>
-    <tr><td class="paramname">std::runtime_error</td><td>if a requested background worker cannot be started. </td></tr>
+    <tr><td class="paramname">std::runtime_error</td><td>if the worker cannot be started. </td></tr>
   </table>
   </dd>
 </dl>
@@ -255,7 +258,7 @@ template&lt;typename T, typename QueueType = Dmn_BlockingQueue_Mt&lt;T&gt;&gt; <
 </div><div class="memdoc">
 
 <p>Return <code>true</code> if the shutdown flag has been set on this pipe. </p>
-<dl class="section return"><dt>Returns</dt><dd><code>true</code> when <a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a> has been called, <code>false</code> otherwise. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd><code>true</code> when <code><a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a></code> or <code><a class="el" href="#ac2af6b00bc0b44a41a37778a9db93564" title="Shut down now, discarding scheduled items that have not started.">shutdownDiscardingScheduled()</a></code> has been called, <code>false</code> otherwise. </dd></dl>
 
 <p>Reimplemented from <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a13bac196cd31294a957c6a9a8d537eae">dmn::Dmn_BlockingQueue&lt; Dmn_BlockingQueue_Mt&lt; std::string &gt;, std::string &gt;</a>.</p>
 
@@ -287,7 +290,7 @@ template&lt;typename T, typename QueueType&gt; </div>
 </div><div class="memdoc">
 
 <p>Read and return the item from the pipe. </p>
-<p>Blocks until the next item is available. If shutdown closes the underlying queue before an item is available, the queue's blocking pop throws.</p>
+<p>Blocks the calling thread until the next ordinary FIFO item is available. This does not start a thread and cannot see <code>m_scheduled_queue</code>. If shutdown closes the queue before an item is available, this throws. It does not return <code>std::nullopt</code> for shutdown, and the exception is not a retained callback exception.</p>
 <dl class="section return"><dt>Returns</dt><dd>The next item, wrapped in an engaged optional. </dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
@@ -330,6 +333,7 @@ template&lt;typename T, typename QueueType&gt; </div>
 </div><div class="memdoc">
 
 <p>Read and return the next item from the pipe. </p>
+<p>Blocks the calling thread. This reads only the ordinary FIFO and cannot see <code>m_scheduled_queue</code>. It does not start a thread.</p>
 <p>Detailed semantics:</p><ul>
 <li>count &gt; 0 is required (asserted).</li>
 <li>If the pipe has &gt;= count items, this returns exactly count items.</li>
@@ -390,7 +394,7 @@ template&lt;typename T, typename QueueType&gt; </div>
 </div><div class="memdoc">
 
 <p>Read the next item from the pipe and invoke the provided task. </p>
-<p>Blocks until items are available or the read timeout expires. The task is invoked before the internal bookkeeping mutex is acquired to update the processed-item count (<span class="tt">m_count</span>) and signal waiting threads. Items are passed to <span class="tt">fn</span> using move semantics when possible. If a callback throws, the successful prefix is accounted, the exception is retained, and it is rethrown to the caller.</p>
+<p>Blocks the calling thread until FIFO items are available or the read timeout expires. This does not start a thread and cannot see <code>m_scheduled_queue</code>. The task is invoked before the internal bookkeeping mutex is acquired to update the processed-item count (<span class="tt">m_count</span>) and signal waiting threads. Items are passed to <span class="tt">fn</span> using move semantics when possible. If a callback throws, the successful prefix is accounted and the failed item is not. Any later items from that same pop are dropped, not requeued. The first exception is retained and rethrown to the caller. Later <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> throws <code>std::runtime_error</code> and does not enqueue. That rejection is not this exception. <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> rethrows the retained failure. The pipe is not reusable.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">fn</td><td>The functor to process the next item popped from the pipe</td></tr>
@@ -433,15 +437,79 @@ template&lt;typename T, typename QueueType = Dmn_BlockingQueue_Mt&lt;T&gt;&gt; <
 </div><div class="memdoc">
 
 <p>Initiate an orderly shutdown of the pipe. </p>
-<p>In scheduled mode, sets the atomic shutdown flag while holding <code>m_mutex</code>, then notifies and joins the worker before shutting down the underlying queue so accepted work can drain if callbacks complete normally. Ordinary mode sets the flag and shuts down the underlying queue first to unblock the worker. Subsequent calls are no-ops. Callers must serialize concurrent calls to <a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a>, since the underlying <code><a class="el" href="classdmn_1_1Dmn__Proc.html" title="A small RAII-style wrapper around pthreads that runs a user-provided task (std::function&lt;void()&gt;) in ...">Dmn_Proc</a></code> lifecycle is not synchronized.</p>
+<p>In scheduled mode with a live processing task, sets the atomic shutdown flag while holding <code>m_mutex</code>, then lets the one worker finish accepted FIFO items and then due scheduled items before shutting down the underlying queue. The join can therefore wait until pending deadlines. Without a processing task, or after a callback failure, it does not wait for a future deadline: the worker stops, items not yet appended are destroyed, and the FIFO is closed. Ordinary mode sets the flag and shuts down the underlying queue first to unblock the worker. Closing the FIFO unblocks a <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> blocked on an empty FIFO. That read then throws; it does not observe the callback exception. Subsequent calls are no-ops, including a call after <code><a class="el" href="#ac2af6b00bc0b44a41a37778a9db93564" title="Shut down now, discarding scheduled items that have not started.">shutdownDiscardingScheduled()</a></code>. Callers must serialize concurrent calls to <a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a>, since the underlying <code><a class="el" href="classdmn_1_1Dmn__Proc.html" title="A small RAII-style wrapper around pthreads that runs a user-provided task (std::function&lt;void()&gt;) in ...">Dmn_Proc</a></code> lifecycle is not synchronized.</p>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>if joining the background worker fails. </td></tr>
+    <tr><td class="paramname">std::runtime_error</td><td>if joining the background worker fails.</td></tr>
   </table>
   </dd>
 </dl>
+<dl class="section see"><dt>See also</dt><dd><a class="el" href="#ac2af6b00bc0b44a41a37778a9db93564" title="Shut down now, discarding scheduled items that have not started.">shutdownDiscardingScheduled()</a> </dd></dl>
 
 <p>Reimplemented from <a class="el" href="classdmn_1_1Dmn__Io.html#a896ac8daec7de1fce18a6ea889dde079">dmn::Dmn_Io&lt; T &gt;</a>.</p>
+
+</div>
+</div>
+<a id="ac2af6b00bc0b44a41a37778a9db93564" name="ac2af6b00bc0b44a41a37778a9db93564"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac2af6b00bc0b44a41a37778a9db93564">&#9670;&#160;</a></span>shutdownDiscardingScheduled()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T, typename QueueType&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classdmn_1_1Dmn__Pipe.html">dmn::Dmn_Pipe</a>&lt; T, QueueType &gt;::shutdownDiscardingScheduled </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Shut down now, discarding scheduled items that have not started. </p>
+<p>Sets the same shutdown flag as <code><a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a></code>, so later <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> and <code><a class="el" href="#aa9d046e1c05faf19213920e3e01ff707" title="Schedule an item to be processed no earlier than deadline.">writeAt()</a></code> calls fail. Items not yet taken by the worker or appended to the FIFO are destroyed without invoking the processing task. Items already appended are ordinary FIFO items. <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> is notified before the worker is joined, so a waiter does not block until a future deadline. A callback already running, and FIFO items already accepted, still run to completion. In ordinary mode there is no scheduled queue to discard; the call still rejects later writes, wakes <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code>, and joins any worker.</p>
+<p>This does not change destruction. The destructor calls <code><a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a></code>, which keeps waiting for accepted scheduled deadlines. A later call to either shutdown method is a no-op. Callers must serialize concurrent shutdown calls, since the underlying <code><a class="el" href="classdmn_1_1Dmn__Proc.html" title="A small RAII-style wrapper around pthreads that runs a user-provided task (std::function&lt;void()&gt;) in ...">Dmn_Proc</a></code> lifecycle is not synchronized.</p>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if joining the background worker fails.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section see"><dt>See also</dt><dd><a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a> </dd></dl>
+
+</div>
+</div>
+<a id="aeae649de752a0b2e91d7a2892bed9738" name="aeae649de752a0b2e91d7a2892bed9738"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeae649de752a0b2e91d7a2892bed9738">&#9670;&#160;</a></span>shutdownUnblocksRead()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T, typename QueueType = Dmn_BlockingQueue_Mt&lt;T&gt;&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto <a class="el" href="classdmn_1_1Dmn__Pipe.html">dmn::Dmn_Pipe</a>&lt; T, QueueType &gt;::shutdownUnblocksRead </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const-&gt;bool</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A waiting <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> resumes when the FIFO is closed. </p>
+<p><code><a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a></code> returns only after an admitted pop has left the queue. The caller is then unwinding the <code>std::runtime_error</code> thrown by <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code>. Join that thread. Do not <code>pthread_cancel</code> it during that unwind: Darwin reports the resulting abort as <code>SIGTRAP</code>. libstdc++ cancellation throws <code>__forced_unwind</code> and can survive the same race.</p>
+<dl class="section return"><dt>Returns</dt><dd>Always <code>true</code>. </dd></dl>
+
+<p>Reimplemented from <a class="el" href="classdmn_1_1Dmn__Io.html#a499e4aa26bfce774f1bf62f0f82c2722">dmn::Dmn_Io&lt; T &gt;</a>.</p>
 
 </div>
 </div>
@@ -471,7 +539,7 @@ template&lt;typename T, typename QueueType&gt; </div>
 </div><div class="memdoc">
 
 <p>Block until the pipe is empty and all inbound items are processed. </p>
-<p>The function waits until all items that were reported inbound at the time of the call have been popped and processed (i.e., <span class="tt">m_count</span> has advanced to cover them). In scheduled-write mode it snapshots accepted ordinary and scheduled writes and waits for that snapshot. Shutdown may cause a waiting call to return before the snapshot has completed. A processing/worker exception wakes the call and is rethrown.</p>
+<p>The function waits until all items that were reported inbound at the time of the call have been popped and processed (i.e., <span class="tt">m_count</span> has advanced to cover them). In scheduled-write mode it snapshots accepted ordinary and scheduled writes and waits for that snapshot. Either shutdown method may cause a waiting call to return before the snapshot has completed. <code><a class="el" href="#ac2af6b00bc0b44a41a37778a9db93564" title="Shut down now, discarding scheduled items that have not started.">shutdownDiscardingScheduled()</a></code> wakes this wait when it is called, before the worker joins; the returned count does not mean a discarded scheduled item ran. A processing exception is retained. In scheduled mode this wait wakes and rethrows it, even if FIFO or scheduled items remain. Ordinary mode does the same: a leftover FIFO item does not keep this wait blocked. Later calls rethrow the same exception. A blocked <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> is not told about the failure; <code><a class="el" href="#a6f1a36063050f3ed79f7c6799b41d966" title="Initiate an orderly shutdown of the pipe.">shutdown()</a></code> closes the queue and wakes that read with <code>std::runtime_error</code>. The rejection thrown by a later <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> is not the callback exception.</p>
 <p>Producers must be externally coordinated when callers require the snapshot to include every write in a larger logical operation.</p>
 <dl class="section return"><dt>Returns</dt><dd>The number of items in the completed snapshot. </dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
@@ -518,6 +586,12 @@ template&lt;typename T, typename QueueType&gt; </div>
   </table>
   </dd>
 </dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if a processing callback has already failed. That rejection is not the callback exception; <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> still rethrows the original failure. In scheduled-write mode, shutdown also throws <code>std::runtime_error</code>. In ordinary mode, shutdown is rejected by QueueType, which throws its own <code>std::runtime_error</code>. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 <p>Implements <a class="el" href="classdmn_1_1Dmn__Io.html#a1c8cb56964ecbbd7c4cb4cb88098aa5e">dmn::Dmn_Io&lt; T &gt;</a>.</p>
 
@@ -556,6 +630,12 @@ template&lt;typename T, typename QueueType&gt; </div>
   </table>
   </dd>
 </dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if a processing callback has already failed. That rejection is not the callback exception; <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> still rethrows the original failure. In scheduled-write mode, shutdown also throws <code>std::runtime_error</code>. In ordinary mode, shutdown is rejected by QueueType, which throws its own <code>std::runtime_error</code>. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 <p>Implements <a class="el" href="classdmn_1_1Dmn__Io.html#a0439d9ebdf6bbbec7df53503a2fdb9bb">dmn::Dmn_Io&lt; T &gt;</a>.</p>
 
@@ -583,7 +663,7 @@ template&lt;typename T, typename QueueType&gt; </div>
 </div><div class="memdoc">
 
 <p>Schedule an item to be processed no earlier than <code class="param">deadline</code>. </p>
-<p>This is only available on pipes constructed with <code>enable_scheduled_writes</code> set to <code>true</code>. The scheduled item is ordered by deadline; ordinary <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> items retain priority and FIFO ordering. Equal deadlines are processed in submission order. The worker is notified so it can adjust an existing timed wait if this deadline is earlier.</p>
+<p>This is only available on pipes constructed with <code>enable_scheduled_writes</code> set to <code>true</code>. The scheduled item is ordered by deadline. With a live processing task, the worker passes it to that task after waiting FIFO items, and <code><a class="el" href="#a0d38ac4b9523187ef9b492996b21d816" title="Read and return the item from the pipe.">read()</a></code> cannot take it. Without a task, or after the task has failed, the worker appends it to the FIFO when due. Until that append, an ordinary <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> can be consumed first. After the append, a later <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> queues behind it. Equal deadlines are delivered or appended in submission order. The worker is notified only when this item becomes the new head: the queue was empty, or this deadline is earlier than the previous head. A later or equal deadline does not wake an existing wait.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">deadline</td><td>Earliest processing time according to <code>std::chrono::steady_clock</code>. </td></tr>
@@ -594,7 +674,7 @@ template&lt;typename T, typename QueueType&gt; </div>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">std::logic_error</td><td>if scheduled writes were not enabled. </td></tr>
-    <tr><td class="paramname">std::runtime_error</td><td>if the pipe is shutting down. </td></tr>
+    <tr><td class="paramname">std::runtime_error</td><td>if the pipe is shutting down or a processing callback has already failed. The failure rejection is not the callback exception; <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> still rethrows the original failure. </td></tr>
     <tr><td class="paramname">std::exception</td><td>or another exception propagated by T's copy constructor or by the scheduled queue's allocator. </td></tr>
   </table>
   </dd>
@@ -624,7 +704,7 @@ template&lt;typename T, typename QueueType&gt; </div>
 </div><div class="memdoc">
 
 <p>Schedule a moved item to be processed no earlier than <code class="param">deadline</code>. </p>
-<p>This is only available on pipes constructed with <code>enable_scheduled_writes</code> set to <code>true</code>. Ordinary <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> items retain priority and FIFO ordering; equal scheduled deadlines retain submission order.</p>
+<p>This is only available on pipes constructed with <code>enable_scheduled_writes</code> set to <code>true</code>. With a live processing task, the worker passes it to that task after waiting FIFO items. Without a task, or after the task has failed, it is appended when due. Until that append, an ordinary <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> can be consumed first. After the append, a later <code><a class="el" href="#ab91e60f5a827d6b611f385c060a29442" title="Write (copy) an item into the pipe.">write()</a></code> queues behind it. Equal deadlines keep submission order. The worker is notified only when this item becomes the new head. A later or equal deadline does not wake an existing wait.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">deadline</td><td>Earliest processing time according to <code>std::chrono::steady_clock</code>. </td></tr>
@@ -635,7 +715,7 @@ template&lt;typename T, typename QueueType&gt; </div>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">std::logic_error</td><td>if scheduled writes were not enabled. </td></tr>
-    <tr><td class="paramname">std::runtime_error</td><td>if the pipe is shutting down. </td></tr>
+    <tr><td class="paramname">std::runtime_error</td><td>if the pipe is shutting down or a processing callback has already failed. The failure rejection is not the callback exception; <code><a class="el" href="#ad53942562c30a1d09247433f800b8e12" title="Block until the pipe is empty and all inbound items are processed.">waitForEmpty()</a></code> still rethrows the original failure. </td></tr>
     <tr><td class="paramname">std::exception</td><td>or another exception propagated by T's move or copy constructor or by the scheduled queue's allocator. </td></tr>
   </table>
   </dd>

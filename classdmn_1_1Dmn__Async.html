@@ -234,7 +234,7 @@ template&lt;class Rep, class Period, typename Callable, typename... Args&gt; </d
 </div><div class="memdoc">
 
 <p>Schedule a callable task to run after the given duration has elapsed. </p>
-<p>The task will not be executed before the duration has passed. It may not execute precisely at the moment the duration elapses (scheduling is not real-time), but execution will occur at or after the specified time. Its handle's <code>wait()</code> rethrows exceptions from the task. Immediate tasks are processed first while a delayed task waits for its deadline. The worker waits for the deadline rather than repeatedly polling; queued immediate tasks retain priority over tasks awaiting their deadlines.</p>
+<p>The task will not be executed before the duration has passed. It may not execute precisely at the moment the duration elapses (scheduling is not real-time), but execution will occur at or after the specified time. Its handle's <code>wait()</code> rethrows exceptions from the task. Immediate tasks are processed first while a delayed task waits for its deadline, and also before a delayed task whose deadline has passed but which the worker has not yet taken. The worker waits for the deadline rather than polling. It calls the delayed task directly and does not park it in the FIFO.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">duration</td><td>Time to wait before executing the task. </td></tr>

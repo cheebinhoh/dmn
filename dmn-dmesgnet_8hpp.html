@@ -171,7 +171,7 @@ Macros</h2></td></tr>
 <p>Examples (brief):</p><ul>
 <li>Nodes A and B exchange system messages. A MasterPending node can self-elect after its configured timer ticks; a Ready node can later follow a remote Ready node's master claim if that node has an earlier initialization timestamp. This is cooperative election, not quorum-based agreement.</li>
 <li>When a new node C joins later, it learns the cluster through received heartbeats and follows the elected master.</li>
-<li>On shutdown, a node attempts a final Destroyed heartbeat if output is available; nodes receiving it remove the sender from their known lists.</li>
+<li>On shutdown, a node stops its input reader without cancelling a transport whose shutdown unblocks read(), then attempts a final Destroyed heartbeat if output is available. Nodes receiving it remove the sender from their known lists.</li>
 </ul>
 <p>Implementation notes:</p><ul>
 <li>Heartbeats are periodic (see DMN_DMESGNET_HEARTBEAT_IN_NS).</li>

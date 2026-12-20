@@ -119,6 +119,10 @@ Public Member Functions</h2></td></tr>
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:a13bac196cd31294a957c6a9a8d537eae" id="r_a13bac196cd31294a957c6a9a8d537eae"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a13bac196cd31294a957c6a9a8d537eae">isShutdown</a> () -&gt; bool</td></tr>
 <tr class="memdesc:a13bac196cd31294a957c6a9a8d537eae"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return <code>true</code> if the shutdown flag has been set on this queue.  <br /></td></tr>
+<tr class="memitem:a3127e02bb4c1fad37fe5c22dc27ead19" id="r_a3127e02bb4c1fad37fe5c22dc27ead19"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty</a> () -&gt; bool</td></tr>
+<tr class="memdesc:a3127e02bb4c1fad37fe5c22dc27ead19"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return <code>true</code> when <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Caller blocks for the queue to be empty and returns the number of items that have been processed thro...">waitForEmpty()</a></code> should stop with items left.  <br /></td></tr>
+<tr class="memitem:a4e6e72f863c2cf4d398fc9beb1460aa1" id="r_a4e6e72f863c2cf4d398fc9beb1460aa1"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4e6e72f863c2cf4d398fc9beb1460aa1">notifyWaitForEmpty</a> ()</td></tr>
+<tr class="memdesc:a4e6e72f863c2cf4d398fc9beb1460aa1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wake threads blocked in <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Caller blocks for the queue to be empty and returns the number of items that have been processed thro...">waitForEmpty()</a></code> so they recheck.  <br /></td></tr>
 <tr class="memitem:a6b95f579fc1899d9799540ce25c7943b" id="r_a6b95f579fc1899d9799540ce25c7943b"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6b95f579fc1899d9799540ce25c7943b">popOptional</a> (bool wait) -&gt; std::optional&lt; T &gt;</td></tr>
 <tr class="memdesc:a6b95f579fc1899d9799540ce25c7943b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove and return the front item, optionally blocking until one is available.  <br /></td></tr>
 <tr class="memitem:ab337404901fdbb7b2898abc660de178b" id="r_ab337404901fdbb7b2898abc660de178b"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab337404901fdbb7b2898abc660de178b">pushCopy</a> (const T &amp;item)</td></tr>
@@ -134,6 +138,36 @@ class dmn::Dmn_BlockingQueue&lt; Derived, T &gt;</div><p><a class="el" href="cla
 <li>There are a set of composite methods that are marked as final and implemented in terms of primitive methods. These correspond to methods in the abstraction tree in the Bridge design pattern. </li>
 </ul>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a3127e02bb4c1fad37fe5c22dc27ead19" name="a3127e02bb4c1fad37fe5c22dc27ead19"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3127e02bb4c1fad37fe5c22dc27ead19">&#9670;&#160;</a></span>abandonWaitForEmpty()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename Derived, typename T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual auto <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html">dmn::Dmn_BlockingQueue</a>&lt; Derived, T &gt;::abandonWaitForEmpty </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td>-&gt;bool</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Return <code>true</code> when <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Caller blocks for the queue to be empty and returns the number of items that have been processed thro...">waitForEmpty()</a></code> should stop with items left. </p>
+<p>The default keeps waiting until the queue is empty or shut down. A wrapper may override this to report a terminal failure without closing the queue. The predicate must not take a lock that a concurrent <code><a class="el" href="#a9b21173276eb14668e55250512e6fc3e" title="Copy and enqueue the const lvalue item into the tail of the queue.">push()</a></code> may hold. </p>
+
+</div>
+</div>
 <a id="a13bac196cd31294a957c6a9a8d537eae" name="a13bac196cd31294a957c6a9a8d537eae"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a13bac196cd31294a957c6a9a8d537eae">&#9670;&#160;</a></span>isShutdown()</h2>
 
@@ -163,6 +197,38 @@ template&lt;typename Derived, typename T&gt; </div>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> when the queue has been shut down, <code>false</code> otherwise. </dd></dl>
 
 <p>Reimplemented in <a class="el" href="classdmn_1_1Dmn__Pipe.html#a8a1f81ce619c3aeb1ec73a82f682be76">dmn::Dmn_Pipe&lt; T, QueueType &gt;</a>, and <a class="el" href="classdmn_1_1Dmn__Pipe.html#a8a1f81ce619c3aeb1ec73a82f682be76">dmn::Dmn_Pipe&lt; Tick &gt;</a>.</p>
+
+</div>
+</div>
+<a id="a4e6e72f863c2cf4d398fc9beb1460aa1" name="a4e6e72f863c2cf4d398fc9beb1460aa1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4e6e72f863c2cf4d398fc9beb1460aa1">&#9670;&#160;</a></span>notifyWaitForEmpty()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename Derived, typename T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html">dmn::Dmn_BlockingQueue</a>&lt; Derived, T &gt;::notifyWaitForEmpty </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Wake threads blocked in <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Caller blocks for the queue to be empty and returns the number of items that have been processed thro...">waitForEmpty()</a></code> so they recheck. </p>
+<p>Queues that poll <code><a class="el" href="#a3127e02bb4c1fad37fe5c22dc27ead19" title="Return true when waitForEmpty() should stop with items left.">abandonWaitForEmpty()</a></code> may leave this as a no-op. </p>
+
+<p>Reimplemented in <a class="el" href="classdmn_1_1Dmn__BlockingQueue__Mt.html#a1f713847faff4dcc2df1eeaafd4b6ffa">dmn::Dmn_BlockingQueue_Mt&lt; T &gt;</a>, <a class="el" href="classdmn_1_1Dmn__BlockingQueue__Mt.html#a1f713847faff4dcc2df1eeaafd4b6ffa">dmn::Dmn_BlockingQueue_Mt&lt; dmn::Dmn_Runtime_Job &gt;</a>, and <a class="el" href="classdmn_1_1Dmn__BlockingQueue__Mt.html#a1f713847faff4dcc2df1eeaafd4b6ffa">dmn::Dmn_BlockingQueue_Mt&lt; T &gt;</a>.</p>
 
 </div>
 </div>

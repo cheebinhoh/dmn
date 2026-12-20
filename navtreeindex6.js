@@ -1,5 +1,11 @@
 var NAVTREEINDEX6 =
 {
+"structdmn_1_1Dmn__TopologyResult.html#abddb7aeda90ae9c9a2d2110f15280545":[2,0,0,82,0],
+"structdmn_1_1TimedJobComparator.html":[2,0,0,93],
+"structdmn_1_1detail_1_1DiscoveryAddress.html":[2,0,0,0,38],
+"structdmn_1_1detail_1_1DiscoveryAdvertisement.html":[2,0,0,0,58],
+"structdmn_1_1detail_1_1DiscoveryAttemptError.html":[2,0,0,0,42],
+"structdmn_1_1detail_1_1DiscoveryAttemptId.html":[2,0,0,0,41],
 "structdmn_1_1detail_1_1DiscoveryAvahiBrowseEvent.html":[2,0,0,0,6],
 "structdmn_1_1detail_1_1DiscoveryAvahiEvent.html":[2,0,0,0,18],
 "structdmn_1_1detail_1_1DiscoveryAvahiQuery.html":[2,0,0,0,3],

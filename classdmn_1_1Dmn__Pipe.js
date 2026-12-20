@@ -7,6 +7,8 @@ var classdmn_1_1Dmn__Pipe =
     [ "read", "classdmn_1_1Dmn__Pipe.html#a1283e8a077a77b3a973c189cb50aa79b", null ],
     [ "readAndProcess", "classdmn_1_1Dmn__Pipe.html#aaf681fa67d98dcdac972802086c501ea", null ],
     [ "shutdown", "classdmn_1_1Dmn__Pipe.html#a6f1a36063050f3ed79f7c6799b41d966", null ],
+    [ "shutdownDiscardingScheduled", "classdmn_1_1Dmn__Pipe.html#ac2af6b00bc0b44a41a37778a9db93564", null ],
+    [ "shutdownUnblocksRead", "classdmn_1_1Dmn__Pipe.html#aeae649de752a0b2e91d7a2892bed9738", null ],
     [ "waitForEmpty", "classdmn_1_1Dmn__Pipe.html#ad53942562c30a1d09247433f800b8e12", null ],
     [ "write", "classdmn_1_1Dmn__Pipe.html#ab91e60f5a827d6b611f385c060a29442", null ],
     [ "write", "classdmn_1_1Dmn__Pipe.html#a942d0f57d69ac4f925a49cb5847f16a1", null ],

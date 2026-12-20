@@ -1,6 +1,8 @@
 var classdmn_1_1Dmn__BlockingQueue =
 [
+    [ "abandonWaitForEmpty", "classdmn_1_1Dmn__BlockingQueue.html#a3127e02bb4c1fad37fe5c22dc27ead19", null ],
     [ "isShutdown", "classdmn_1_1Dmn__BlockingQueue.html#a13bac196cd31294a957c6a9a8d537eae", null ],
+    [ "notifyWaitForEmpty", "classdmn_1_1Dmn__BlockingQueue.html#a4e6e72f863c2cf4d398fc9beb1460aa1", null ],
     [ "pop", "classdmn_1_1Dmn__BlockingQueue.html#ac5e4917d4e2247327fc3c12ffe614fda", null ],
     [ "pop", "classdmn_1_1Dmn__BlockingQueue.html#a9d324c91b1f2a47056ab7f80ff284c4c", null ],
     [ "popNoWait", "classdmn_1_1Dmn__BlockingQueue.html#a1e87c82f8b03427f2b19510fe82f567f", null ],

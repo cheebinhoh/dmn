@@ -115,6 +115,7 @@ Classes</h2></td></tr>
 <li>write(const T &amp;item): Takes a const lvalue reference. This overload does not take ownership of the provided object; implementations SHOULD copy the value if they need to retain or change it.</li>
 <li>write(T &amp;&amp;item): Takes an rvalue reference. Implementations SHOULD move from the item when possible to avoid unnecessary copies.</li>
 <li>shutdown(): Provides a hook that concrete I/O subclasses can use to perform shutdown procedures and free resources that would otherwise leak (such as a Kafka consumer thread).</li>
+<li>shutdownUnblocksRead(): False by default. True only when shutdown() resumes a blocked read() before it returns. A pipe does this and the resumed read() throws. Join that reader; do not pthread_cancel it while the exception is unwinding. Darwin reports that abort as SIGTRAP.</li>
 </ul>
 <p>Thread-safety:</p><ul>
 <li>The interface itself does not mandate any concurrency guarantees. If an implementation is safe to call from multiple threads concurrently, it MUST document those guarantees. </li>

@@ -1,6 +1,7 @@
 var classdmn_1_1Dmn__BlockingQueue__Mt =
 [
     [ "isInflightGuardClosed", "classdmn_1_1Dmn__BlockingQueue__Mt.html#ae7d978010b314f5925ba0f8b072ecc7f", null ],
+    [ "notifyWaitForEmpty", "classdmn_1_1Dmn__BlockingQueue__Mt.html#a1f713847faff4dcc2df1eeaafd4b6ffa", null ],
     [ "pop", "classdmn_1_1Dmn__BlockingQueue__Mt.html#a993ec7e5232b5a7098b75969711affb1", null ],
     [ "popOptional", "classdmn_1_1Dmn__BlockingQueue__Mt.html#a00f8a147a6000229314e9886722b0c15", null ],
     [ "pushCopy", "classdmn_1_1Dmn__BlockingQueue__Mt.html#a59e0e553d7a62b66d12ebead53bbb882", null ],
