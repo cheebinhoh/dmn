@@ -88,8 +88,9 @@ var searchData=
   ['succeedattempt_85',['succeedAttempt',['../classdmn_1_1detail_1_1DiscoveryBrowser.html#a3401d8635874a39687153d7aa7c31119',1,'dmn::detail::DiscoveryBrowser::succeedAttempt()'],['../classdmn_1_1detail_1_1DiscoverySessionHandle.html#a3c58ed07853365ef8bf076f841474c62',1,'dmn::detail::DiscoverySessionHandle::succeedAttempt()']]],
   ['summary_86',['Usage Summary',['../dmn-runtime_8hpp.html#autotoc_md101',1,'']]],
   ['summary_87',['summary',['../dmn-async_8hpp.html#autotoc_md5',1,'Usage summary'],['../dmn-pub-sub_8hpp.html#autotoc_md93',1,'Usage summary']]],
-  ['synchronization_88',['Synchronization',['../dmn-pub-sub_8hpp.html#autotoc_md88',1,'']]],
-  ['synchronization_20and_20semantics_89',['Synchronization and semantics',['../dmn-blockingqueue-mt_8hpp.html#autotoc_md9',1,'']]],
-  ['sys_20sub_20message_20setters_90',['DMesgPb sys sub-message setters',['../group__dmesg__pb__sys.html',1,'']]],
-  ['system_91',['System',['../dmn-dbus-client_8hpp.html#a6d7af7167f66da4bd4b6993dbd361a72aa45da96d0bf6575970f2d27af22be28a',1,'dmn']]]
+  ['suspendkind_88',['SuspendKind',['../structdmn_1_1Dmn__Runtime__Task_1_1promise__type.html#a1c5af169b1b4d8e296d52d9614a637a7',1,'dmn::Dmn_Runtime_Task::promise_type']]],
+  ['synchronization_89',['Synchronization',['../dmn-pub-sub_8hpp.html#autotoc_md88',1,'']]],
+  ['synchronization_20and_20semantics_90',['Synchronization and semantics',['../dmn-blockingqueue-mt_8hpp.html#autotoc_md9',1,'']]],
+  ['sys_20sub_20message_20setters_91',['DMesgPb sys sub-message setters',['../group__dmesg__pb__sys.html',1,'']]],
+  ['system_92',['System',['../dmn-dbus-client_8hpp.html#a6d7af7167f66da4bd4b6993dbd361a72aa45da96d0bf6575970f2d27af22be28a',1,'dmn']]]
 ];

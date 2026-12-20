@@ -101,6 +101,7 @@ $(function(){initNavTree('dmn-runtime_8hpp.html','',''); });
 <code>#include &quot;<a class="el" href="dmn-blockingqueue-mt_8hpp_source.html">dmn-blockingqueue-mt.hpp</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="dmn-proc_8hpp_source.html">dmn-proc.hpp</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="dmn-singleton_8hpp_source.html">dmn-singleton.hpp</a>&quot;</code><br />
+<code>#include &lt;array&gt;</code><br />
 <code>#include &lt;atomic&gt;</code><br />
 <code>#include &lt;cassert&gt;</code><br />
 <code>#include &lt;cerrno&gt;</code><br />
@@ -111,10 +112,12 @@ $(function(){initNavTree('dmn-runtime_8hpp.html','',''); });
 <code>#include &lt;cstdint&gt;</code><br />
 <code>#include &lt;cstring&gt;</code><br />
 <code>#include &lt;ctime&gt;</code><br />
+<code>#include &lt;deque&gt;</code><br />
 <code>#include &lt;exception&gt;</code><br />
 <code>#include &lt;functional&gt;</code><br />
 <code>#include &lt;memory&gt;</code><br />
 <code>#include &lt;mutex&gt;</code><br />
+<code>#include &lt;optional&gt;</code><br />
 <code>#include &lt;pthread.h&gt;</code><br />
 <code>#include &lt;queue&gt;</code><br />
 <code>#include &lt;stack&gt;</code><br />
@@ -125,6 +128,7 @@ $(function(){initNavTree('dmn-runtime_8hpp.html','',''); });
 <code>#include &lt;type_traits&gt;</code><br />
 <code>#include &lt;unordered_map&gt;</code><br />
 <code>#include &lt;utility&gt;</code><br />
+<code>#include &lt;variant&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
 </div>
 <p><a href="dmn-runtime_8hpp_source.html">Go to the source code of this file.</a></p>
@@ -137,6 +141,8 @@ Classes</h2></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Strict-weak-ordering comparator for <code><a class="el" href="structdmn_1_1Dmn__Runtime__Job.html" title="A unit of work scheduled and executed by Dmn_Runtime_Manager.">Dmn_Runtime_Job</a></code> used by the timed-job min-heap.  <a href="structdmn_1_1TimedJobComparator.html#details">More...</a><br /></td></tr>
 <tr class="memitem:dmn_3A_3ADmn_5FRuntime_5FManager_3C_20QueueType_20_3E" id="r_dmn_3A_3ADmn_5FRuntime_5FManager_3C_20QueueType_20_3E"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__Runtime__Manager.html">dmn::Dmn_Runtime_Manager&lt; QueueType &gt;</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Singleton runtime for POSIX signal handling and job scheduling.  <a href="classdmn_1_1Dmn__Runtime__Manager.html#details">More...</a><br /></td></tr>
+<tr class="memitem:dmn_3A_3ADmn_5FRuntime_5FManager_3C_20QueueType_20_3E_3A_3AWaitForAwaiter_3C_20R_2C_20F_20_3E" id="r_dmn_3A_3ADmn_5FRuntime_5FManager_3C_20QueueType_20_3E_3A_3AWaitForAwaiter_3C_20R_2C_20F_20_3E"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__Runtime__Manager_1_1WaitForAwaiter.html">dmn::Dmn_Runtime_Manager&lt; QueueType &gt;::WaitForAwaiter&lt; R, F &gt;</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Awaitable that runs a blocking callable off the runtime thread.  <a href="classdmn_1_1Dmn__Runtime__Manager_1_1WaitForAwaiter.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-concepts" class="groupheader"><a id="concepts" name="concepts"></a>
 Concepts</h2></td></tr>
@@ -198,6 +204,7 @@ Usage Summary</h2>
 <li>Call Dmn_Singleton::createInstance() before spawning other threads.</li>
 <li>Register hooks with registerSignalHandlerHook(). Only SIGALRM, SIGINT, SIGTERM, SIGQUIT, and SIGHUP are observed. SIGUSR1 is not dispatched.</li>
 <li>Enqueue work with addJob() or addTimedJob().</li>
+<li>From a job coroutine, co_await waitFor(fn) to run a blocking fn on a worker while other jobs use the runtime thread.</li>
 <li>Call enterMainLoop(), and stop it with exitMainLoop().</li>
 </ul>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md102"></a>
@@ -206,7 +213,7 @@ Implementation Notes</h2>
 <li>The public API and templates are in this header. The platform timer implementation is in <a class="el" href="dmn-runtime_8cpp.html" title="Platform timer used by Dmn_Runtime_Manager to deliver SIGALRM.">src/dmn-runtime.cpp</a>.</li>
 <li>The constructor registers internal SIGTERM and SIGINT hooks that call exitMainLoop(), and a SIGALRM hook that promotes due timed jobs.</li>
 <li>addJob() starts the executor when the main loop is active and the job count was zero. enterMainLoop() starts it when jobs are already pending.</li>
-<li>runRuntimeJobExecutor() posts one execRuntimeJobInternal() turn. A suspended coroutine is resumed on a later turn, not in the same call.</li>
+<li>runRuntimeJobExecutor() posts one execRuntimeJobInternal() turn. A yield (co_await std::suspend_always{}) is resumed on a later turn, not in the same call. co_await waitFor(fn) is different: fn runs on a Dmn_Proc, the job leaves the runnable stack, and other jobs run until fn finishes.</li>
 <li>exitMainLoop() wakes the waiter with thread-directed SIGUSR1, joins it, then disarms the timer.</li>
 <li>The timer is armed for the earliest due job and rearmed when that due time changes. A due time that is not in the future is scheduled 10 microseconds ahead. </li>
 </ul>

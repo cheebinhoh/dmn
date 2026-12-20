@@ -292,5 +292,6 @@ var hierarchy =
     [ "dmn::Dmn_DbusValue::StructData", "structdmn_1_1Dmn__DbusValue_1_1StructData.html", null ],
     [ "dmn::Dmn_Inflight_Guard&lt; T &gt;::Ticket", "classdmn_1_1Dmn__Inflight__Guard_1_1Ticket.html", null ],
     [ "dmn::TimedJobComparator", "structdmn_1_1TimedJobComparator.html", null ],
-    [ "dmn::Dmn_DbusValue::VariantData", "structdmn_1_1Dmn__DbusValue_1_1VariantData.html", null ]
+    [ "dmn::Dmn_DbusValue::VariantData", "structdmn_1_1Dmn__DbusValue_1_1VariantData.html", null ],
+    [ "dmn::Dmn_Runtime_Manager&lt; QueueType &gt;::WaitForAwaiter&lt; R, F &gt;", "classdmn_1_1Dmn__Runtime__Manager_1_1WaitForAwaiter.html", null ]
 ];

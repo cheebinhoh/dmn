@@ -108,6 +108,11 @@ Inheritance diagram for dmn::Dmn_Runtime_Manager&lt; QueueType &gt;:</div>
   </map>
 </div></div>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:WaitForAwaiter" id="r_WaitForAwaiter"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__Runtime__Manager_1_1WaitForAwaiter.html">WaitForAwaiter</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Awaitable that runs a blocking callable off the runtime thread.  <a href="classdmn_1_1Dmn__Runtime__Manager_1_1WaitForAwaiter.html#details">More...</a><br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
 Public Types</h2></td></tr>
 <tr class="memitem:aa9c63d0bc876bda97a68d770721d4eea" id="r_aa9c63d0bc876bda97a68d770721d4eea"><td class="memItemLeft" align="right" valign="top"><a id="aa9c63d0bc876bda97a68d770721d4eea" name="aa9c63d0bc876bda97a68d770721d4eea"></a>
@@ -131,6 +136,9 @@ requires IsValidJobFnc&lt;F&gt;</td></tr>
 requires IsValidJobFnc&lt;F&gt;</td></tr>
 <tr class="memitem:af6b4fb9f0298ea44a1b02da969faa410 template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af6b4fb9f0298ea44a1b02da969faa410">addTimedJob</a> (F &amp;&amp;fnc, std::chrono::duration&lt; Rep, Period &gt; duration, Dmn_Runtime_Job::Priority priority=Dmn_Runtime_Job::Priority::kMedium, Dmn_Runtime_Job::OnErrorFncType onErrorFnc={})</td></tr>
 <tr class="memdesc:af6b4fb9f0298ea44a1b02da969faa410"><td class="mdescLeft">&#160;</td><td class="mdescRight">Schedule a job to become immediate after <code class="param">duration</code>.  <br /></td></tr>
+<tr class="memitem:a2da1ea80cac9d40db40f55e10e33151f" id="r_a2da1ea80cac9d40db40f55e10e33151f"><td class="memTemplParams" colspan="2">template&lt;typename F&gt; </td></tr>
+<tr class="memitem:a2da1ea80cac9d40db40f55e10e33151f template"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2da1ea80cac9d40db40f55e10e33151f">waitFor</a> (F &amp;&amp;fn)</td></tr>
+<tr class="memdesc:a2da1ea80cac9d40db40f55e10e33151f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Run <code class="param">fn</code> on a worker and suspend this job until it finishes.  <br /></td></tr>
 <tr class="memitem:a3a314ec4b1088a6612eaf424113c778a" id="r_a3a314ec4b1088a6612eaf424113c778a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3a314ec4b1088a6612eaf424113c778a">clearSignalHandlerHook</a> (int signo)</td></tr>
 <tr class="memdesc:a3a314ec4b1088a6612eaf424113c778a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clear client hooks registered for <code class="param">signo</code>.  <br /></td></tr>
 <tr class="memitem:ab9694235bcd595e812eacd6e115b1851" id="r_ab9694235bcd595e812eacd6e115b1851"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab9694235bcd595e812eacd6e115b1851">enterMainLoop</a> ()</td></tr>
@@ -448,6 +456,64 @@ template&lt;template&lt; class &gt; class QueueType&gt; </div>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">std::runtime_error</td><td>if sigaction() or pthread_sigmask() fails. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a2da1ea80cac9d40db40f55e10e33151f" name="a2da1ea80cac9d40db40f55e10e33151f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2da1ea80cac9d40db40f55e10e33151f">&#9670;&#160;</a></span>waitFor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;template&lt; class &gt; class QueueType = Dmn_BlockingQueue_Mt&gt; </div>
+<div class="memtemplate">
+template&lt;typename F&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto <a class="el" href="classdmn_1_1Dmn__Runtime__Manager.html">dmn::Dmn_Runtime_Manager</a>&lt; QueueType &gt;::waitFor </td>
+          <td>(</td>
+          <td class="paramtype">F &amp;&amp;</td>          <td class="paramname"><span class="paramname"><em>fn</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Run <code class="param">fn</code> on a worker and suspend this job until it finishes. </p>
+<p>This is the cooperative wait. Use it from a job that returned <code><a class="el" href="structdmn_1_1Dmn__Runtime__Task.html" title="A small RAII wrapper around coroutine frame for Dmn_Runtime_Job.">Dmn_Runtime_Task</a>:</code> </p><div class="fragment"><div class="line"><span class="keyword">co_await</span> runtime-&gt;waitFor([] {</div>
+<div class="line">  <span class="comment">// pipe read, lock, or other blocking call</span></div>
+<div class="line">  <span class="keywordflow">return</span> 1;</div>
+<div class="line">});</div>
+</div><!-- fragment --><p><code class="param">fn</code> runs on a <code><a class="el" href="classdmn_1_1Dmn__Proc.html" title="A small RAII-style wrapper around pthreads that runs a user-provided task (std::function&lt;void()&gt;) in ...">Dmn_Proc</a></code>, not on the runtime thread. The job is taken off the runnable stack, so a waiting high job does not block medium or low work. A later turn resumes the same coroutine at its original priority when <code class="param">fn</code> returns. The worker does not resume the coroutine.</p>
+<p>This is not a yield. <code>co_await</code> <code>std::suspend_always{}</code> stays runnable and is posted again at once. A blocking call written directly in the job still stalls every priority. Put that call in <code class="param">fn</code>.</p>
+<p>Do not call <code>waitFor</code> from a signal hook or from outside a job. Do not <code>addExecTaskWithWait</code> or join a <code><a class="el" href="classdmn_1_1Dmn__Proc.html" title="A small RAII-style wrapper around pthreads that runs a user-provided task (std::function&lt;void()&gt;) in ...">Dmn_Proc</a></code> from the job itself: the waiter and the scheduler are the same thread.</p>
+<p>Destroying the runtime joins an in-flight worker and drops the parked coroutine without resuming it. The worker is joined, not cancelled, so a pipe <code>read()</code> that throws is not combined with <code>pthread_cancel</code>.</p>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">F</td><td>Callable invoked with no arguments on the worker. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">fn</td><td>Blocking work. Moved into the awaitable. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Awaitable whose <code>co_await</code> result is <code class="param">fn's</code> return value.</dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::logic_error</td><td>from <code>co_await</code> if this is not the runtime thread. An exception thrown by <code class="param">fn</code> is rethrown at the <code>co_await</code>. </td></tr>
   </table>
   </dd>
 </dl>

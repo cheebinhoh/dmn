@@ -116,15 +116,18 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a4f3a23010f67ac69b4b2a30882a12b5f" id="r_a4f3a23010f67ac69b4b2a30882a12b5f"><td class="memItemLeft" align="right" valign="top"><a id="a4f3a23010f67ac69b4b2a30882a12b5f" name="a4f3a23010f67ac69b4b2a30882a12b5f"></a>
 virtual&#160;</td><td class="memItemRight" valign="bottom"><b>~Dmn_Runtime_Task</b> () noexcept</td></tr>
 <tr class="memdesc:a4f3a23010f67ac69b4b2a30882a12b5f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy the coroutine frame if this task still owns a valid handle. <br /></td></tr>
+<tr class="memitem:a6544b3cdc5b4432e2655bac65ae6a39b" id="r_a6544b3cdc5b4432e2655bac65ae6a39b"><td class="memItemLeft" align="right" valign="top"><a id="a6544b3cdc5b4432e2655bac65ae6a39b" name="a6544b3cdc5b4432e2655bac65ae6a39b"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>Dmn_Runtime_Task</b> () noexcept=default</td></tr>
+<tr class="memdesc:a6544b3cdc5b4432e2655bac65ae6a39b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct an empty task. It does not own a coroutine frame. <br /></td></tr>
 <tr class="memitem:a4fc97b9128cbf791b963fafee228aa1e" id="r_a4fc97b9128cbf791b963fafee228aa1e"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4fc97b9128cbf791b963fafee228aa1e">Dmn_Runtime_Task</a> (std::coroutine_handle&lt; <a class="el" href="structdmn_1_1Dmn__Runtime__Task_1_1promise__type.html">promise_type</a> &gt; h) noexcept</td></tr>
 <tr class="memdesc:a4fc97b9128cbf791b963fafee228aa1e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct a task that takes ownership of the given coroutine handle.  <br /></td></tr>
 <tr class="memitem:a4a8bcae7c040302059d3f485d8b887b2" id="r_a4a8bcae7c040302059d3f485d8b887b2"><td class="memItemLeft" align="right" valign="top"><a id="a4a8bcae7c040302059d3f485d8b887b2" name="a4a8bcae7c040302059d3f485d8b887b2"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>Dmn_Runtime_Task</b> (const Dmn_Runtime_Task &amp;)=delete</td></tr>
 <tr class="memitem:a6a8649c113b77e3535bea89724a65a57" id="r_a6a8649c113b77e3535bea89724a65a57"><td class="memItemLeft" align="right" valign="top"><a id="a6a8649c113b77e3535bea89724a65a57" name="a6a8649c113b77e3535bea89724a65a57"></a>
-<a class="el" href="#a4fc97b9128cbf791b963fafee228aa1e">Dmn_Runtime_Task</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="#a4fc97b9128cbf791b963fafee228aa1e">Dmn_Runtime_Task</a> &amp;)=delete</td></tr>
+<a class="el" href="#a6544b3cdc5b4432e2655bac65ae6a39b">Dmn_Runtime_Task</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="#a6544b3cdc5b4432e2655bac65ae6a39b">Dmn_Runtime_Task</a> &amp;)=delete</td></tr>
 <tr class="memitem:a8a54bb69603dba06023da1cbb5998f12" id="r_a8a54bb69603dba06023da1cbb5998f12"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8a54bb69603dba06023da1cbb5998f12">Dmn_Runtime_Task</a> (Dmn_Runtime_Task &amp;&amp;other) noexcept</td></tr>
 <tr class="memdesc:a8a54bb69603dba06023da1cbb5998f12"><td class="mdescLeft">&#160;</td><td class="mdescRight">Move constructor — transfers ownership of the coroutine handle.  <br /></td></tr>
-<tr class="memitem:a9325cc3fefb38142e4fb01f44ec6d8b7" id="r_a9325cc3fefb38142e4fb01f44ec6d8b7"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a4fc97b9128cbf791b963fafee228aa1e">Dmn_Runtime_Task</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9325cc3fefb38142e4fb01f44ec6d8b7">operator=</a> (<a class="el" href="#a4fc97b9128cbf791b963fafee228aa1e">Dmn_Runtime_Task</a> &amp;&amp;other) noexcept</td></tr>
+<tr class="memitem:a9325cc3fefb38142e4fb01f44ec6d8b7" id="r_a9325cc3fefb38142e4fb01f44ec6d8b7"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a6544b3cdc5b4432e2655bac65ae6a39b">Dmn_Runtime_Task</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9325cc3fefb38142e4fb01f44ec6d8b7">operator=</a> (<a class="el" href="#a6544b3cdc5b4432e2655bac65ae6a39b">Dmn_Runtime_Task</a> &amp;&amp;other) noexcept</td></tr>
 <tr class="memdesc:a9325cc3fefb38142e4fb01f44ec6d8b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Move assignment — transfers ownership of the coroutine handle.  <br /></td></tr>
 <tr class="memitem:acb2afb8f2429d523090c5a1678673c0c" id="r_acb2afb8f2429d523090c5a1678673c0c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acb2afb8f2429d523090c5a1678673c0c">isValid</a> () const</td></tr>
 <tr class="memdesc:acb2afb8f2429d523090c5a1678673c0c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return <code>true</code> if this task holds a valid (non-null) coroutine frame.  <br /></td></tr>
@@ -132,7 +135,7 @@ virtual&#160;</td><td class="memItemRight" valign="bottom"><b>~Dmn_Runtime_Task<
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:aa56ba6a3ec3558937e41754a73531d57" id="r_aa56ba6a3ec3558937e41754a73531d57"><td class="memItemLeft" align="right" valign="top"><a id="aa56ba6a3ec3558937e41754a73531d57" name="aa56ba6a3ec3558937e41754a73531d57"></a>
-std::coroutine_handle&lt; <a class="el" href="structdmn_1_1Dmn__Runtime__Task_1_1promise__type.html">promise_type</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>m_handle</b></td></tr>
+std::coroutine_handle&lt; <a class="el" href="structdmn_1_1Dmn__Runtime__Task_1_1promise__type.html">promise_type</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>m_handle</b> {}</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A small RAII wrapper around coroutine frame for <a class="el" href="structdmn_1_1Dmn__Runtime__Job.html" title="A unit of work scheduled and executed by Dmn_Runtime_Manager.">Dmn_Runtime_Job</a>. </p>
@@ -242,9 +245,9 @@ std::coroutine_handle&lt; <a class="el" href="structdmn_1_1Dmn__Runtime__Task_1_
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="#a4fc97b9128cbf791b963fafee228aa1e">Dmn_Runtime_Task</a> &amp; dmn::Dmn_Runtime_Task::operator= </td>
+          <td class="memname"><a class="el" href="#a6544b3cdc5b4432e2655bac65ae6a39b">Dmn_Runtime_Task</a> &amp; dmn::Dmn_Runtime_Task::operator= </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="#a4fc97b9128cbf791b963fafee228aa1e">Dmn_Runtime_Task</a> &amp;&amp;</td>          <td class="paramname"><span class="paramname"><em>other</em></span></td><td>)</td>
+          <td class="paramtype"><a class="el" href="#a6544b3cdc5b4432e2655bac65ae6a39b">Dmn_Runtime_Task</a> &amp;&amp;</td>          <td class="paramname"><span class="paramname"><em>other</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>

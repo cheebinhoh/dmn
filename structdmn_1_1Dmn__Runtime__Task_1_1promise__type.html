@@ -103,10 +103,17 @@ Classes</h2></td></tr>
 <tr class="memitem:FinalAwaiter" id="r_FinalAwaiter"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdmn_1_1Dmn__Runtime__Task_1_1promise__type_1_1FinalAwaiter.html">FinalAwaiter</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Custom final awaiter that resumes the registered continuation (if any) when this coroutine finishes.  <a href="structdmn_1_1Dmn__Runtime__Task_1_1promise__type_1_1FinalAwaiter.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
+Public Types</h2></td></tr>
+<tr class="memitem:a1c5af169b1b4d8e296d52d9614a637a7" id="r_a1c5af169b1b4d8e296d52d9614a637a7"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1c5af169b1b4d8e296d52d9614a637a7">SuspendKind</a> : std::uint8_t { <b>kNone</b>
+, <b>kWait</b>
+ }</td></tr>
+<tr class="memdesc:a1c5af169b1b4d8e296d52d9614a637a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why the coroutine last suspended.  <a href="#a1c5af169b1b4d8e296d52d9614a637a7">More...</a><br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a9d82a54e67fd1e89ac17885c99baa91a" id="r_a9d82a54e67fd1e89ac17885c99baa91a"><td class="memItemLeft" align="right" valign="top"><a id="a9d82a54e67fd1e89ac17885c99baa91a" name="a9d82a54e67fd1e89ac17885c99baa91a"></a>
-<a class="el" href="structdmn_1_1Dmn__Runtime__Task.html#a4fc97b9128cbf791b963fafee228aa1e">Dmn_Runtime_Task</a>&#160;</td><td class="memItemRight" valign="bottom"><b>get_return_object</b> ()</td></tr>
+<a class="el" href="structdmn_1_1Dmn__Runtime__Task.html#a6544b3cdc5b4432e2655bac65ae6a39b">Dmn_Runtime_Task</a>&#160;</td><td class="memItemRight" valign="bottom"><b>get_return_object</b> ()</td></tr>
 <tr class="memdesc:a9d82a54e67fd1e89ac17885c99baa91a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the <code><a class="el" href="structdmn_1_1Dmn__Runtime__Task.html" title="A small RAII wrapper around coroutine frame for Dmn_Runtime_Job.">Dmn_Runtime_Task</a></code> handle that wraps this promise. <br /></td></tr>
 <tr class="memitem:a9739b6473072dcb1cce22bb9f8c82e3d" id="r_a9739b6473072dcb1cce22bb9f8c82e3d"><td class="memItemLeft" align="right" valign="top"><a id="a9739b6473072dcb1cce22bb9f8c82e3d" name="a9739b6473072dcb1cce22bb9f8c82e3d"></a>
 std::suspend_always&#160;</td><td class="memItemRight" valign="bottom"><b>initial_suspend</b> ()</td></tr>
@@ -129,11 +136,59 @@ std::coroutine_handle&#160;</td><td class="memItemRight" valign="bottom"><b>m_co
 <tr class="memitem:ad5fe28938629c068bda3482b3558c8f5" id="r_ad5fe28938629c068bda3482b3558c8f5"><td class="memItemLeft" align="right" valign="top"><a id="ad5fe28938629c068bda3482b3558c8f5" name="ad5fe28938629c068bda3482b3558c8f5"></a>
 std::exception_ptr&#160;</td><td class="memItemRight" valign="bottom"><b>m_except</b> {}</td></tr>
 <tr class="memdesc:ad5fe28938629c068bda3482b3558c8f5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stores any exception thrown by the coroutine body. <br /></td></tr>
+<tr class="memitem:a1da5f98f16af4d4403c0711d4bde7d75" id="r_a1da5f98f16af4d4403c0711d4bde7d75"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a1c5af169b1b4d8e296d52d9614a637a7">SuspendKind</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1da5f98f16af4d4403c0711d4bde7d75">m_suspendKind</a></td></tr>
+<tr class="memdesc:a1da5f98f16af4d4403c0711d4bde7d75"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set by an awaitable before suspension.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Promise type required by the C++ coroutine machinery. </p>
 <p>Controls suspension points, return value handling, and exception propagation for <code><a class="el" href="structdmn_1_1Dmn__Runtime__Task.html" title="A small RAII wrapper around coroutine frame for Dmn_Runtime_Job.">Dmn_Runtime_Task</a></code> coroutines. </p>
-</div><hr/>The documentation for this struct was generated from the following file:<ul>
+</div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
+<a id="a1c5af169b1b4d8e296d52d9614a637a7" name="a1c5af169b1b4d8e296d52d9614a637a7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1c5af169b1b4d8e296d52d9614a637a7">&#9670;&#160;</a></span>SuspendKind</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum class <a class="el" href="#a1c5af169b1b4d8e296d52d9614a637a7">dmn::Dmn_Runtime_Task::promise_type::SuspendKind</a> : std::uint8_t</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel strong">strong</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Why the coroutine last suspended. </p>
+<p><code>kNone</code> is the normal yield. <code>co_await</code> <code>std::suspend_always{}</code> leaves this value, and the scheduler posts another turn immediately. That is a yield, not a wait: the job stays runnable and a suspended high job still blocks every lower dequeue.</p>
+<p><code>kWait</code> is set only by <code><a class="el" href="classdmn_1_1Dmn__Runtime__Manager.html#a2da1ea80cac9d40db40f55e10e33151f" title="Run fn on a worker and suspend this job until it finishes.">Dmn_Runtime_Manager::waitFor()</a></code>. The scheduler then removes the job from the runnable stack and does not resume it until the blocking callable finishes on a <code><a class="el" href="classdmn_1_1Dmn__Proc.html" title="A small RAII-style wrapper around pthreads that runs a user-provided task (std::function&lt;void()&gt;) in ...">Dmn_Proc</a></code> worker. Other ready jobs run during that gap. The kind is cleared when the job is parked, so a later yield is not mistaken for another wait. </p>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="a1da5f98f16af4d4403c0711d4bde7d75" name="a1da5f98f16af4d4403c0711d4bde7d75"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1da5f98f16af4d4403c0711d4bde7d75">&#9670;&#160;</a></span>m_suspendKind</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#a1c5af169b1b4d8e296d52d9614a637a7">SuspendKind</a> dmn::Dmn_Runtime_Task::promise_type::m_suspendKind</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<b>Initial value:</b><div class="fragment"><div class="line">{</div>
+<div class="line">        SuspendKind::kNone}</div>
+</div><!-- fragment -->
+<p>Set by an awaitable before suspension. </p>
+
+</div>
+</div>
+<hr/>The documentation for this struct was generated from the following file:<ul>
 <li>include/<a class="el" href="dmn-runtime-task_8hpp_source.html">dmn-runtime-task.hpp</a></li>
 </ul>
 </div><!-- contents -->

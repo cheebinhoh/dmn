@@ -3,6 +3,7 @@ var dmn_runtime_8hpp =
     [ "dmn::Dmn_Runtime_Job", "structdmn_1_1Dmn__Runtime__Job.html", "structdmn_1_1Dmn__Runtime__Job" ],
     [ "dmn::TimedJobComparator", "structdmn_1_1TimedJobComparator.html", null ],
     [ "dmn::Dmn_Runtime_Manager&lt; QueueType &gt;", "classdmn_1_1Dmn__Runtime__Manager.html", "classdmn_1_1Dmn__Runtime__Manager" ],
+    [ "dmn::Dmn_Runtime_Manager&lt; QueueType &gt;::WaitForAwaiter&lt; R, F &gt;", "classdmn_1_1Dmn__Runtime__Manager_1_1WaitForAwaiter.html", "classdmn_1_1Dmn__Runtime__Manager_1_1WaitForAwaiter" ],
     [ "dmn::IsStrictJobFnc", "conceptdmn_1_1IsStrictJobFnc.html", null ],
     [ "dmn::IsValidJobFnc", "conceptdmn_1_1IsValidJobFnc.html", null ],
     [ "dmn::Clock", "dmn-runtime_8hpp.html#a08d7c6a14d08f7adefaacdbef1d752dc", null ],
