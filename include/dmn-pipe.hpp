@@ -135,13 +135,18 @@
  *   started, construction throws. There is no second worker.
  * - shutdown() joins that worker when it exists. In ordinary mode it shuts the
  *   FIFO down first so a blocked pop unblocks, and further pushes are rejected
- *   by the queue. In scheduled-write mode with a live processing task it stops
+ *   by the queue. An external reader blocked in read() is not that worker.
+ *   shutdown() returns after the admitted pop leaves; read() then throws.
+ *   Join the external reader. pthread_cancel during that exception is SIGTRAP
+ *   on Darwin. In scheduled-write mode with a live processing task it stops
  *   accepting write() and writeAt(), delivers accepted FIFO items and then due
  *   scheduled items to fn, and waits through pending deadlines before joining.
  *   Without a processing task, or after a callback failure, shutdown() does
- *   not wait for a reader or a future deadline: it stops the worker, destroys
- *   items not yet appended, and closes the FIFO. Destruction calls shutdown(),
- *   not the discarding form.
+ *   not wait for an external FIFO reader before closing the FIFO, and it does
+ *   not wait for a future deadline. It stops the worker, destroys items not
+ *   yet appended, and closes the FIFO. The caller still joins that external
+ *   reader after shutdown returns. Destruction calls shutdown(), not the
+ *   discarding form.
  * - shutdownDiscardingScheduled() destroys scheduled items that have not been
  *   taken or appended, wakes waitForEmpty() immediately, and still finishes a
  *   callback already running plus accepted FIFO items, including items already
@@ -491,6 +496,19 @@ public:
    * @see shutdown()
    */
   void shutdownDiscardingScheduled();
+
+  /**
+   * @brief A waiting @c read() resumes when the FIFO is closed.
+   *
+   * @c shutdown() returns only after an admitted pop has left the queue. The
+   * caller is then unwinding the @c std::runtime_error thrown by @c read().
+   * Join that thread. Do not @c pthread_cancel it during that unwind: Darwin
+   * reports the resulting abort as @c SIGTRAP. libstdc++ cancellation throws
+   * @c __forced_unwind and can survive the same race.
+   *
+   * @return Always @c true.
+   */
+  auto shutdownUnblocksRead() const -> bool override { return true; }
 
 protected:
   /**

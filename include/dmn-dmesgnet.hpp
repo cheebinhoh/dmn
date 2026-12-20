@@ -49,8 +49,10 @@
  *   agreement.
  * - When a new node C joins later, it learns the cluster through received
  *   heartbeats and follows the elected master.
- * - On shutdown, a node attempts a final Destroyed heartbeat if output is
- *   available; nodes receiving it remove the sender from their known lists.
+ * - On shutdown, a node stops its input reader without cancelling a transport
+ *   whose shutdown unblocks read(), then attempts a final Destroyed heartbeat
+ *   if output is available. Nodes receiving it remove the sender from their
+ *   known lists.
  *
  * Implementation notes:
  * - Heartbeats are periodic (see DMN_DMESGNET_HEARTBEAT_IN_NS).
@@ -299,8 +301,12 @@ public:
    * from a DMesgNet handler, transport callback, or its own async context.
    * It may block if a transport callback does not return. Input shutdown and
    * final heartbeat errors are recorded in Status, even if cleanup completes.
-   * Local DMesg handlers remain owned by the object until they are closed or
-   * the object is destroyed.
+   * If the input transport's shutdownUnblocksRead() is true, the owned input
+   * reader is joined and is not cancelled. A pipe read throws after shutdown
+   * returns, and Darwin pthread_cancel during that unwind is SIGTRAP. A
+   * transport that leaves read() blocked, such as Dmn_Socket, is still
+   * cancelled and joined. Local DMesg handlers remain owned by the object
+   * until they are closed or the object is destroyed.
    *
    * @throws std::exception if cleanup cannot complete; a later call may retry.
    */
@@ -523,7 +529,8 @@ private:
    * Internal runtime state and helper objects.
    */
   std::unique_ptr<dmn::Dmn_Proc>
-      m_input_proc{}; ///< Thread reading from @c m_input_handler.
+      m_input_proc{}; ///< Input reader. Joined without cancel when
+                      ///< shutdownUnblocksRead() is true; otherwise cancelled.
   Dmn_DMesg::HandlerType
       m_subscript_handler{}; ///< Subscriber handler for local messages.
   Dmn_DMesg::HandlerType m_write_handler{}; ///< Handler for write operations.

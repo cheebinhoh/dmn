@@ -11,8 +11,10 @@ The interface defines `read() -> optional<T>`, bulk `read(count, timeout)`,
 copy and move `write()` overloads, and `shutdown()`. It makes no general
 thread-safety guarantee. A null optional is an implementation-specific
 end/timeout/shutdown indication, so callers must check the concrete adapter
-contract. The default bulk read returns an empty vector; implementations that
-support batching must override it.
+contract. `shutdownUnblocksRead()` defaults to false: `shutdown()` does not
+promise to resume a blocked `read()`. An adapter that does resume it must
+override the predicate. The default bulk read returns an empty vector;
+implementations that support batching must override it.
 
 ## `Dmn_Pipe<T, QueueType>`
 
@@ -37,9 +39,11 @@ not shut down the underlying queue, so `read()` can still drain a leftover
 FIFO item. `waitForEmpty()` rethrows the original callback exception on every
 later call, including when a FIFO item remains. It does not wait for that
 leftover to be drained. A blocked `read()` is not told about the failure.
-`shutdown()` closes the queue and wakes it. An empty result closed by shutdown
-is `std::runtime_error`, not an empty optional and not the callback exception.
-The pipe is not reusable.
+`shutdown()` closes the queue and wakes it before it returns.
+`shutdownUnblocksRead()` is true. An empty result closed by shutdown is
+`std::runtime_error`, not an empty optional and not the callback exception.
+Join that reader. Do not `pthread_cancel` it while the exception is
+unwinding: Darwin reports that as `SIGTRAP`. The pipe is not reusable.
 
 The callback is invoked outside the bookkeeping mutex. Bulk reads delegate to
 the selected queue; the pipe does not re-arm a timeout after an empty return.
@@ -153,8 +157,9 @@ when sharing an instance. `read()` may block indefinitely, and the inherited
 `Dmn_Io::shutdown()` is a no-op for this adapter; it does not interrupt a
 blocked receive. Callers must stop and join all I/O threads before destroying
 the socket. Closing its descriptor during destruction is not a supported way
-to cancel another thread's blocked read. `Dmn_DMesgNet` owns and stops its
-input worker before releasing its input adapter.
+to cancel another thread's blocked read. `shutdownUnblocksRead()` stays
+false, so `Dmn_DMesgNet` cancels and joins its owned socket reader before
+releasing the adapter.
 
 This is message-oriented UDP, not TCP: there is no stream framing, connection
 handshake, retry, delivery guarantee, or peer authentication. The receiver's

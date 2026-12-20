@@ -303,13 +303,33 @@ void Dmn_DMesgNet::shutdown() try {
     }
   }
 
+  // Pipe shutdown closes the FIFO before it returns, so the input reader has
+  // already left pop() and is unwinding the runtime_error thrown by read().
+  // Join that thread. Destroying the proc would pthread_cancel it during that
+  // unwind, which Darwin reports as SIGTRAP. A socket read stays blocked, so
+  // that reader is still cancelled by the reset below.
+  if (m_input_proc && m_input_proc->isJoinable() && m_input_handler &&
+      m_input_handler->shutdownUnblocksRead()) {
+    try {
+      static_cast<void>(m_input_proc->wait());
+    } catch (const std::exception &error) {
+      ++m_shutdown_failures;
+      std::cerr << "Dmn_DMesgNet[" << m_name
+                << "]: input reader join failed: " << error.what() << '\n';
+    } catch (...) {
+      ++m_shutdown_failures;
+      std::cerr << "Dmn_DMesgNet[" << m_name
+                << "]: input reader join failed with a non-standard "
+                   "exception\n";
+    }
+  }
+
   m_input_proc.reset();
   m_timer_proc.reset();
 
-  // First, stop the input/timer procs (via the resets above) so that
-  // Dmn_Proc::stopExec() can cancel/join any background threads before
-  // we release the input handler. This ensures no background thread can
-  // access m_write_handler after it is closed.
+  // The reset above cancels a reader that shutdown() did not unblock, then
+  // joins it. That happens before the input handler is released so no
+  // background thread can use m_write_handler after it is closed.
   if (m_input_handler) {
     m_input_handler.reset();
   }
