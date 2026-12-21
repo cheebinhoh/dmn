@@ -31,18 +31,21 @@
  *     m_pop_count == m_push_count only when it returns because the queue is
  *     empty. Shutdown or abandonWaitForEmpty() can return with items left.
  *
- * - shutdown() sets the shutdown flag while holding m_mutex, then notifies
- *   and waits for admitted operations to leave. push(), pop(), and
- *   waitForEmpty() register a pthread cleanup handler that unlocks m_mutex
- *   if cancellation still owns it. Darwin cancellation does not run
- *   std::unique_lock destructors, so without that handler shutdown() would
- *   deadlock on the mutex a cancelled waiter abandoned.
+ * - shutdown() sets the shutdown flag while holding m_mutex, then notifies,
+ *   then waits for admitted push() and pop() tickets. waitForEmpty() does
+ *   not take a ticket, so shutdown wakes it but does not wait for it.
+ *   push(), pop(), and waitForEmpty() register a pthread cleanup handler
+ *   that unlocks m_mutex if cancellation still owns it. Darwin cancellation
+ *   does not run std::unique_lock destructors, so without that handler
+ *   shutdown() would deadlock on the mutex a cancelled waiter abandoned.
  *
  * Blocking and timeout semantics
  * ------------------------------
- * - pop(): Blocks until an item is available, then returns it. An item still
- *   queued is returned after shutdown. If shutdown leaves the wait with no
- *   item, the base pop() throws std::runtime_error.
+ * - pop(): Blocks until an item is available or shutdown is set. An item
+ *   already queued when the call looks is returned, including after
+ *   shutdown. A waiting call does not take an item if the shutdown flag is
+ *   already set when the wait returns, even if the deque is not empty.
+ *   The base pop() then throws std::runtime_error.
  *
  * - popNoWait(): Returns the front item without waiting, including after
  *   shutdown. Returns std::nullopt only when the queue is empty. Shutdown
@@ -62,9 +65,13 @@
  *        That may be the full count, a partial batch, or an empty vector.
  *        A call that starts after shutdown is rejected before it waits.
  *
- *   Note: The timeout is interpreted as a maximum time to wait for the full
- *   `count` items (measured from the first blocking wait inside the call).
- *   A zero timeout value means "wait forever".
+ *   Note: A positive timeout is only the condition wait, measured when that
+ *   wait starts. Time spent moving items afterward is not charged. If the
+ *   queue already has `count` items, there is no wait. A zero timeout means
+ *   "wait forever". push() uses notify_one on the condition shared with
+ *   pop(). A woken bulk waiter that still needs more items waits again and
+ *   does not wake another waiter, so a single-item pop can stay blocked
+ *   while an item is queued.
  *
  * Implementation notes
  * --------------------
@@ -147,7 +154,8 @@ public:
    * - If it has fewer than count items, including zero, wait until count
    *   items are present, shutdown begins, or the timeout ends.
    *   - timeout == 0: wait until count items are available or shutdown begins.
-   *   - timeout > 0: wait up to timeout microseconds.
+   *   - timeout > 0: wait up to timeout microseconds. That bound is only
+   *     the condition wait. Time spent moving items is not charged.
    * - After the wait, return up to @p count items currently queued. That may
    *   be the full count, a partial batch, or an empty vector. This does not
    *   throw merely because shutdown began.
@@ -168,17 +176,19 @@ public:
    * @brief Signal all waiting threads to wake up and return.
    *
    * Sets the shutdown flag while holding @c m_mutex, then notifies
-   * @c m_empty_cond and @c m_not_empty_cond, then waits until admitted
-   * in-flight operations leave. The lock closes the lost-wakeup window
-   * where a waiter has already evaluated its predicate but has not yet
-   * entered the wait. Admitted @c push(), @c pop(), and @c waitForEmpty()
-   * calls register a pthread cleanup handler that unlocks @c m_mutex if
-   * cancellation still owns it. That is required on Darwin, where
-   * cancellation does not run @c std::unique_lock destructors.
+   * @c m_empty_cond and @c m_not_empty_cond, then waits for admitted
+   * push() and pop() tickets. @c waitForEmpty() does not take a ticket.
+   * This call wakes it, but does not wait for it to leave. The lock closes
+   * the lost-wakeup window where a waiter has already evaluated its
+   * predicate but has not yet entered the wait. Admitted @c push(),
+   * @c pop(), and @c waitForEmpty() calls register a pthread cleanup
+   * handler that unlocks @c m_mutex if cancellation still owns it. That is
+   * required on Darwin, where cancellation does not run
+   * @c std::unique_lock destructors.
    *
    * This is public. Any owner may call it. The destructor calls it when
    * shutdown has not already begun. It does not wait for an epoch. This
-   * queue has none. It waits for admitted in-flight tickets.
+   * queue has none.
    */
   virtual void shutdown() override;
 
@@ -187,7 +197,8 @@ public:
    *
    * This blocks until the queue is empty, shutdown is set, or
    * @c abandonWaitForEmpty() is true. The pop/push equality assert applies
-   * only when the queue is empty.
+   * only when the queue is empty. This call does not take an in-flight
+   * ticket. shutdown() wakes it and does not wait for it to return.
    *
    * @return @c m_pop_count, the number of successful pops. That equals
    * @c m_push_count only when the queue is empty. Shutdown or
@@ -211,10 +222,13 @@ protected:
   /**
    * @brief Internal helper that optionally blocks waiting for an item.
    *
-   * @param wait If true, block until an item is available; otherwise return
-   * std::nullopt immediately if empty.
+   * @param wait If true, block until an item is available or shutdown is
+   * set; otherwise return std::nullopt immediately if empty.
    *
-   * @return optional value popped from the front of the queue.
+   * @return The front item, or std::nullopt. An item already queued is
+   * returned, including after shutdown. A waiting call that wakes with the
+   * shutdown flag already set returns std::nullopt and leaves any item
+   * queued during that wake.
    */
   virtual auto popOptional(bool wait) -> std::optional<T> override;
 
@@ -380,7 +394,10 @@ void Dmn_BlockingQueue_Mt<T>::pushImpl(U &&item) {
       std::rethrow_exception(locked_failure);
     }
 
-    // Wake one pop waiter. Single and multi-item pops share m_not_empty_cond.
+    // Wake one waiter. pop() and pop(count) share this condition and may
+    // use different predicates. A bulk waiter that still needs more items
+    // waits again and does not wake the others, so a single-item pop can
+    // stay blocked while an item is queued.
     m_not_empty_cond.notify_one();
   }
 #if defined(__GLIBCXX__)
@@ -545,7 +562,9 @@ auto Dmn_BlockingQueue_Mt<T>::popOptional(bool wait) -> std::optional<T> {
 
     if (m_queue.empty()) {
       if (wait) {
-        // Block until an item is available. This wait is a cancellation point.
+        // Block until an item is available or shutdown is set. This wait is
+        // a cancellation point. If the flag is already set when the wait
+        // returns, leave any item queued during that wake.
         m_not_empty_cond.wait(lock, [this] {
           return !m_queue.empty() || this->isInflightGuardClosed();
         });

@@ -71,13 +71,18 @@ public:
    *
    * @details
    * If the queue is empty, this call waits until an item is pushed or the
-   * wait ends with no item. An item still present is returned, including
-   * after shutdown. An empty result throws.
+   * wait ends with no item. An empty result throws.
+   *
+   * The mutex queue returns an item it finds already queued, including
+   * after shutdown. If it was waiting and the shutdown flag is already set
+   * when that wait returns, it leaves a concurrently queued item in the
+   * deque and this method throws. The lock-free queue throws after shutdown
+   * nulls the tail, even if nodes remain linked from the head.
    *
    * @return The dequeued item.
    *
    * @throws std::runtime_error If the wait ends with no item. Shutdown is
-   * the usual cause. A queued item is not discarded by this method.
+   * the usual cause. See above for an item left behind.
    */
   virtual auto pop() -> T final;
 
@@ -91,7 +96,9 @@ public:
    * here. See the selected queue for whether remaining items are drained.
    * The lock-free spin budget is a constructor argument, not this timeout.
    * It applies only to an indefinite lock-free pop. A positive timeout
-   * never parks on the lock-free tail.
+   * never parks on the lock-free tail. The mutex timeout measures only the
+   * condition wait. The lock-free timeout is measured from the start of
+   * the call and includes time spent taking items.
    *
    * @return A vector containing the dequeued items (possibly fewer than @p
    * count, depending on availability and timeout semantics).

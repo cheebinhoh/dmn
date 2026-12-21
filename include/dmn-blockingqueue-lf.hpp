@@ -9,7 +9,8 @@
  * This header provides dmn::Dmn_BlockingQueue_Lf, a thread-safe FIFO queue
  * that:
  * - it supports multiple concurrent producers and consumers (MPMC).
- * - it uses lock-free algorithms for push/pop (no mutexes on the FIFO path).
+ * - the FIFO CAS path is lock-free and takes no mutex. An empty pop is not
+ *   lock-free progress: it yields, or parks after the spin budget.
  * - an empty pop spins on the tail. It calls m_tail.wait() only after the
  *   constructor spin budget, and only when the pop has no deadline.
  * - it uses an epoch-based reclamation mechanism (via @ref
@@ -34,7 +35,9 @@
  * A positive-timeout pop(count, timeout) does not park. C++23 atomic::wait
  * has no deadline, and the deadline must not store into the tail. That pop
  * keeps spinning until count items are taken, shutdown begins, or the
- * timeout ends. The spin budget does not shorten that timeout.
+ * timeout ends. The deadline is measured from the start of the call, so
+ * time spent taking items counts against it. That is not the mutex queue's
+ * condition-wait-only timeout. The spin budget does not shorten it.
  *
  * atomic::wait is not a POSIX cancellation point. testcancel() runs during
  * the spin, before the wait, and after the wait returns. A cancel requested
@@ -268,7 +271,8 @@ public:
    * That spins, then parks on m_tail only when the constructor budget is
    * positive. A positive timeout does not use that budget and does not
    * park: atomic::wait has no deadline. The budget does not shorten the
-   * timeout.
+   * timeout. A positive timeout is measured from the start of the call and
+   * includes time spent taking items.
    *
    * @warning The returned items are not guaranteed to be consecutive relative
    * to other concurrent consumers. This function only returns items
@@ -287,8 +291,8 @@ public:
    * Sets the shutdown flag, stores nullptr in the tail, and waits for
    * admitted in-flight tickets to leave. A spinning pop sees the null tail
    * on its next load. notify_all() wakes a pop that already parked in
-   * m_tail.wait() after a positive spin budget. The woken pop returns no
-   * item.
+   * m_tail.wait() after a positive spin budget. A single-item pop woken
+   * that way returns no item. A bulk pop returns items it already took.
    *
    * A later pop() throws. A later pop(count, timeout) returns what it
    * already took, or an empty vector. Nodes still linked from the head are
