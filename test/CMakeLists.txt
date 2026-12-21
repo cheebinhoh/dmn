@@ -159,6 +159,7 @@ ADD_TEST_EXECUTABLE(dmn
                       dmn-test-blockingqueue-lf-8
                       dmn-test-blockingqueue-lf-stress
                       dmn-test-blockingqueue-lf-wait-empty
+                      dmn-test-blockingqueue-lf-pop-wait
                       dmn-test-blockingqueue-perf-1
                       dmn-test-blockingqueue-perf-2
                       dmn-test-blockingqueue-shutdown
@@ -851,6 +852,7 @@ if (ENABLE_VALGRIND)
         dmn-test-blockingqueue-lf-8
         dmn-test-blockingqueue-lf-stress
         dmn-test-blockingqueue-lf-wait-empty
+        dmn-test-blockingqueue-lf-pop-wait
         dmn-test-blockingqueue-perf-1
         dmn-test-blockingqueue-perf-2
         dmn-test-blockingqueue-shutdown

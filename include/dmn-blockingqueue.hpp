@@ -89,6 +89,9 @@ public:
    * treat 0 as wait indefinitely. A positive timeout may return a partial
    * or empty vector. Shutdown of an already-admitted call does not throw
    * here. See the selected queue for whether remaining items are drained.
+   * The lock-free spin budget is a constructor argument, not this timeout.
+   * It applies only to an indefinite lock-free pop. A positive timeout
+   * never parks on the lock-free tail.
    *
    * @return A vector containing the dequeued items (possibly fewer than @p
    * count, depending on availability and timeout semantics).

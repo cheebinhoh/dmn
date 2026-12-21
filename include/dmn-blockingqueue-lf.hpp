@@ -9,26 +9,47 @@
  * This header provides dmn::Dmn_BlockingQueue_Lf, a thread-safe FIFO queue
  * that:
  * - it supports multiple concurrent producers and consumers (MPMC).
- * - it uses lock-free algorithms for push/pop (no mutexes in the fast path).
- * - it provides blocking behavior for @ref pop() by spinning/yielding until an
- *   item becomes available (or until shutdown).
+ * - it uses lock-free algorithms for push/pop (no mutexes on the FIFO path).
+ * - an empty pop spins on the tail. It calls m_tail.wait() only after the
+ *   constructor spin budget, and only when the pop has no deadline.
  * - it uses an epoch-based reclamation mechanism (via @ref
  *   dmn::Dmn_Inflight_Guard) to safely reclaim removed nodes without
  *   use-after-free.
  *
  * Blocking model
  * --------------
- * The queue does not use condition variables. "Blocking" means active waiting
- * with yielding (and cancellation checks where applicable). This is suitable
- * for scenarios where latency is prioritized and threads are expected to wake
- * soon, but a long idle wait burns a CPU.
+ * Push and pop take no mutex and start no helper thread. The constructor
+ * argument spinBeforeWaitUs is the busy-spin budget in microseconds. 0, the
+ * default, means never call m_tail.wait(). The empty pop loads the tail and
+ * yields until push or shutdown stores a different pointer. A positive value
+ * is a cap, not an exact sleep: the pop spins until that many microseconds
+ * pass or the tail changes, then an indefinite pop calls m_tail.wait() on the
+ * tail it observed.
+ *
+ * push() and shutdown() store a new tail and then call m_tail.notify_all().
+ * On this libstdc++, atomic::wait returns only when that waited value
+ * changes. A notify that leaves the tail unchanged does not finish the wait.
+ * wait() may also return spuriously. The pop checks the tail again.
+ *
+ * A positive-timeout pop(count, timeout) does not park. C++23 atomic::wait
+ * has no deadline, and the deadline must not store into the tail. That pop
+ * keeps spinning until count items are taken, shutdown begins, or the
+ * timeout ends. The spin budget does not shorten that timeout.
+ *
+ * atomic::wait is not a POSIX cancellation point. testcancel() runs during
+ * the spin, before the wait, and after the wait returns. A cancel requested
+ * during the wait is delivered when push, shutdown, or a spurious wake
+ * brings the wait back. It is not delivered while the wait is still blocked.
+ * Default 0 never enters that wait, so cancel stays prompt. shutdown()
+ * stores a null tail before it waits for the in-flight ticket, so teardown
+ * still unblocks a pop that did park.
  *
  * Shutdown behavior
  * -----------------
  * Destruction triggers shutdown. shutdown() sets the flag, stores nullptr in
- * the tail, and waits for admitted in-flight calls to leave. The pop loop
- * sees that null tail by spinning and yielding. It does not wait on the tail
- * atomic, so m_tail.notify_all() does not wake it.
+ * the tail, notifies a pop blocked in m_tail.wait(), and waits for admitted
+ * in-flight calls to leave. A spinning pop sees the null tail on its next
+ * load.
  *
  * After the tail is detached:
  * - push() throws.
@@ -56,6 +77,7 @@
 #include <atomic>
 #include <cassert>
 #include <chrono>
+#include <cstdint>
 #include <exception>
 #include <initializer_list>
 #include <memory>
@@ -186,10 +208,17 @@ public:
   using Dmn_BlockingQueue<Dmn_BlockingQueue_Lf<T>, T>::push;
 
   /**
-   * @brief Default constructor: initialises the sentinel head/tail node and
-   *         epoch bookkeeping structures.
+   * @brief Construct an empty queue.
+   *
+   * @param spinBeforeWaitUs Microseconds an empty indefinite pop may spin
+   * before m_tail.wait(). 0, the default, never parks: the pop keeps
+   * spinning. 1 means spin for up to 1 microsecond, then park. The value is
+   * a cap. It is not an exact sleep. A negative value fails an assert.
+   * Pass it in parentheses. Braces select the initializer-list constructor
+   * when T can be constructed from a long. This is not an argument of pop();
+   * the mutex queue has no equivalent.
    */
-  Dmn_BlockingQueue_Lf();
+  explicit Dmn_BlockingQueue_Lf(long spinBeforeWaitUs = 0);
 
   /**
    * @brief Construct and populate the queue from an initializer list.
@@ -198,8 +227,12 @@ public:
    * ticket as a later push. Construction is still single-threaded, but the
    * gate is not skipped, so a later change that publishes this before the
    * loop finishes does not need a special path.
+   *
+   * @param spinBeforeWaitUs Same contract as the empty constructor. 0 never
+   * parks.
    */
-  Dmn_BlockingQueue_Lf(std::initializer_list<T> list);
+  Dmn_BlockingQueue_Lf(std::initializer_list<T> list,
+                       long spinBeforeWaitUs = 0);
 
   /**
    * @brief Destroy the queue; triggers shutdown and reclaims all nodes.
@@ -231,6 +264,12 @@ public:
    * If no item was dequeued before timeout/shutdown, the returned vector is
    * empty.
    *
+   * An empty indefinite call (timeout == 0) uses blockUntilTailChanges().
+   * That spins, then parks on m_tail only when the constructor budget is
+   * positive. A positive timeout does not use that budget and does not
+   * park: atomic::wait has no deadline. The budget does not shorten the
+   * timeout.
+   *
    * @warning The returned items are not guaranteed to be consecutive relative
    * to other concurrent consumers. This function only returns items
    * successfully dequeued by the calling thread.
@@ -246,9 +285,10 @@ public:
    * @brief Stop admission and wait for calls that already entered.
    *
    * Sets the shutdown flag, stores nullptr in the tail, and waits for
-   * admitted in-flight tickets to leave. A pop that is spinning sees the
-   * null tail on its next load. notify_all() does not wake that loop. It
-   * remains for a future atomic wait.
+   * admitted in-flight tickets to leave. A spinning pop sees the null tail
+   * on its next load. notify_all() wakes a pop that already parked in
+   * m_tail.wait() after a positive spin budget. The woken pop returns no
+   * item.
    *
    * A later pop() throws. A later pop(count, timeout) returns what it
    * already took, or an empty vector. Nodes still linked from the head are
@@ -348,6 +388,17 @@ private:
   static void cleanup_thunk_inflight(void *arg);
 
   /**
+   * @brief Spin, and maybe park, until @c m_tail is no longer @p observed.
+   *
+   * Used only by an indefinite pop. A positive timeout does not call this.
+   * spinBeforeWaitUs == 0 spins and yields until the tail changes. A positive
+   * budget spins until that cap, then calls m_tail.wait() if the tail is
+   * still @p observed. Do not call this with a null @p observed: shutdown
+   * leaves the tail null, so that wait would not return.
+   */
+  void blockUntilTailChanges(Node *observed);
+
+  /**
    * @brief Derive the epoch index (base of epoch id) to reference into queue's
    * epoch blocks.
    *
@@ -412,6 +463,9 @@ private:
       m_head{}; ///< Head of the FIFO linked list (dummy sentinel node).
   std::atomic<Node *>
       m_tail{}; ///< Tail of the FIFO linked list (last pushed node).
+  // 0 never parks. A positive value is the indefinite-pop spin cap in
+  // microseconds, then m_tail.wait(). Not a lock.
+  long m_spinBeforeWaitUs{0};
 
   std::atomic<std::uint64_t>
       m_total_push_count{}; ///< Monotonically increasing push counter.
@@ -432,7 +486,10 @@ private:
           ///< pop, and waitForEmpty(). Used to advance the epoch.
 }; // class Dmn_BlockingQueue_Lf
 
-template <typename T> Dmn_BlockingQueue_Lf<T>::Dmn_BlockingQueue_Lf() {
+template <typename T>
+Dmn_BlockingQueue_Lf<T>::Dmn_BlockingQueue_Lf(long spinBeforeWaitUs)
+    : m_spinBeforeWaitUs{spinBeforeWaitUs} {
+  assert(spinBeforeWaitUs >= 0);
   EpochData ep{.m_in_flight_total = 0, .m_id = 0};
   m_epochData.store(ep);
 
@@ -448,8 +505,9 @@ template <typename T> Dmn_BlockingQueue_Lf<T>::Dmn_BlockingQueue_Lf() {
 }
 
 template <typename T>
-Dmn_BlockingQueue_Lf<T>::Dmn_BlockingQueue_Lf(std::initializer_list<T> list)
-    : Dmn_BlockingQueue_Lf{} {
+Dmn_BlockingQueue_Lf<T>::Dmn_BlockingQueue_Lf(std::initializer_list<T> list,
+                                              long spinBeforeWaitUs)
+    : Dmn_BlockingQueue_Lf(spinBeforeWaitUs) {
   for (const auto &data : list) {
     this->push(data);
   }
@@ -505,6 +563,39 @@ auto dmn::Dmn_BlockingQueue_Lf<T>::freeRetiredNodeList(Node *head) -> uint64_t {
 }
 
 template <typename T>
+void Dmn_BlockingQueue_Lf<T>::blockUntilTailChanges(Node *observed) {
+  if (m_spinBeforeWaitUs > 0) {
+    const auto spinEnd{std::chrono::high_resolution_clock::now() +
+                       std::chrono::microseconds(m_spinBeforeWaitUs)};
+    while (observed == m_tail.load(std::memory_order_acquire) &&
+           std::chrono::high_resolution_clock::now() < spinEnd) {
+      dmn::Dmn_Proc::testcancel();
+      dmn::Dmn_Proc::yield();
+    }
+
+    if (observed != m_tail.load(std::memory_order_acquire)) {
+      return;
+    }
+
+    // The cap elapsed and the tail is unchanged. Park. push() and
+    // shutdown() store a different pointer, which is what finishes this
+    // wait. testcancel() does not run while the wait is blocked.
+    dmn::Dmn_Proc::testcancel();
+    m_tail.wait(observed, std::memory_order_acquire);
+    dmn::Dmn_Proc::testcancel();
+
+    return;
+  }
+
+  // Default 0: never park. yield() is a voluntary context switch so this
+  // core is not held for the whole wait. testcancel() stays reachable.
+  while (observed == m_tail.load(std::memory_order_acquire)) {
+    dmn::Dmn_Proc::testcancel();
+    dmn::Dmn_Proc::yield();
+  }
+}
+
+template <typename T>
 auto Dmn_BlockingQueue_Lf<T>::pop(size_t count,
                                   long timeout) -> std::vector<T> {
   assert(count > 0);
@@ -526,9 +617,32 @@ auto Dmn_BlockingQueue_Lf<T>::pop(size_t count,
       auto data{popOptional(false, inflightTicket)};
       if (data) {
         res.push_back(std::move_if_noexcept(*data));
-      } else {
-        dmn::Dmn_Proc::yield();
+
+        continue;
       }
+
+      // No item: the tail is null, or the queue is empty. A null tail stays
+      // null. Do not park on it. Shutdown returns what was already taken.
+      Node *observed{m_tail.load(std::memory_order_acquire)};
+      if (nullptr == observed || isShutdown()) {
+        break;
+      }
+
+      if (timeout > 0 && std::chrono::high_resolution_clock::now() >= end) {
+        break;
+      }
+
+      if (0 == timeout) {
+        blockUntilTailChanges(observed);
+
+        continue;
+      }
+
+      // A positive timeout has a deadline. m_tail.wait() does not. Keep
+      // spinning so the timeout still ends the pop. The spin budget does
+      // not apply here and does not shorten this deadline.
+      dmn::Dmn_Proc::testcancel();
+      dmn::Dmn_Proc::yield();
     } while ((!isShutdown()) && res.size() < count &&
              (0 == timeout || std::chrono::high_resolution_clock::now() < end));
   }
@@ -604,13 +718,10 @@ auto Dmn_BlockingQueue_Lf<T>::popOptional(
             break;
           }
 
-          // Spin until the tail changes. shutdown() stores nullptr here.
-          // This loop does not call m_tail.wait(), so notify_all() does not
-          // wake it.
-          while (last == m_tail.load(std::memory_order_acquire)) {
-            dmn::Dmn_Proc::testcancel();
-            dmn::Dmn_Proc::yield();
-          }
+          // Empty: the tail still names the dummy head. Spin, then park only
+          // when the constructor budget is positive. A later loop sees a
+          // changed tail, including a null tail from shutdown.
+          blockUntilTailChanges(last);
 
           continue;
         }
@@ -742,6 +853,9 @@ void Dmn_BlockingQueue_Lf<T>::pushImpl(U &&item) {
   // Release: publishes the newly linked node so consumers see it via m_tail.
   m_tail.compare_exchange_strong(last, newNodeRaw, std::memory_order_release,
                                  std::memory_order_relaxed);
+  // The store above changes the value an indefinite pop may be waiting on.
+  // notify_all() wakes that park. A default-0 spin sees the new tail on its
+  // next load and does not need the notify.
   m_tail.notify_all();
 
   // Relaxed: m_total_push_count is an exact counter (used by waitForEmpty());
@@ -802,8 +916,9 @@ template <typename T> void Dmn_BlockingQueue_Lf<T>::shutdown() {
   // 2. Detach the tail. Release synchronizes with acquire loads in
   //    pushImpl() and popOptional(). A null tail rejects a later push and
   //    makes a later pop return no item, even if nodes remain on the head.
-  //    The current pop loop spins on that load. notify_all() does not wake
-  //    it; it is kept for a future atomic wait.
+  //    notify_all() wakes a pop that parked in m_tail.wait() after a
+  //    positive spin budget. A spinning pop sees the null pointer on its
+  //    next load and does not need the notify.
   m_tail.store(nullptr, std::memory_order_release);
   m_tail.notify_all();
 
