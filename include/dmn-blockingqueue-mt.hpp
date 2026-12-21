@@ -19,8 +19,11 @@
  *   associated counters (m_push_count, m_pop_count).
  *
  * - Two condition variables are used:
- *   - m_not_empty_cond: signaled on push. pop(), popOptional(), and
- *     pop(count, timeout) wait on it.
+ *   - m_not_empty_cond: signaled on push and when a pop leaves items.
+ *     pop(), popOptional(), and pop(count, timeout) wait on it. Those
+ *     waits do not share one predicate, so every signal is notify_all.
+ *     notify_one can wake a bulk waiter that still needs more items; that
+ *     waiter sleeps again and does not wake the others.
  *   - m_empty_cond: signaled when the queue becomes empty; used by
  *     waitForEmpty() to wait until all outstanding items have been consumed.
  *
@@ -68,10 +71,10 @@
  *   Note: A positive timeout is only the condition wait, measured when that
  *   wait starts. Time spent moving items afterward is not charged. If the
  *   queue already has `count` items, there is no wait. A zero timeout means
- *   "wait forever". push() uses notify_one on the condition shared with
- *   pop(). A woken bulk waiter that still needs more items waits again and
- *   does not wake another waiter, so a single-item pop can stay blocked
- *   while an item is queued.
+ *   "wait forever". push() and a pop that leaves items call notify_all
+ *   on the condition shared with pop(). A bulk waiter and a single-item
+ *   pop do not share a predicate, so waking only one waiter can leave the
+ *   single-item pop blocked while an item is queued.
  *
  * Implementation notes
  * --------------------
@@ -394,11 +397,11 @@ void Dmn_BlockingQueue_Mt<T>::pushImpl(U &&item) {
       std::rethrow_exception(locked_failure);
     }
 
-    // Wake one waiter. pop() and pop(count) share this condition and may
-    // use different predicates. A bulk waiter that still needs more items
-    // waits again and does not wake the others, so a single-item pop can
-    // stay blocked while an item is queued.
-    m_not_empty_cond.notify_one();
+    // Wake every waiter. pop() and pop(count) share this condition and use
+    // different predicates. notify_one can wake a bulk waiter that still
+    // needs more items; that waiter sleeps again and does not wake the
+    // others, so a single-item pop can stay blocked while an item is queued.
+    m_not_empty_cond.notify_all();
   }
 #if defined(__GLIBCXX__)
   catch (const __cxxabiv1::__forced_unwind &) {
@@ -523,7 +526,9 @@ auto Dmn_BlockingQueue_Mt<T>::pop(size_t count,
     if (empty) {
       m_empty_cond.notify_all();
     } else {
-      m_not_empty_cond.notify_one();
+      // Items remain. Wake every waiter. A bulk waiter that still needs
+      // more than what remains must not consume the only wake.
+      m_not_empty_cond.notify_all();
     }
   }
 #if defined(__GLIBCXX__)
@@ -585,11 +590,13 @@ auto Dmn_BlockingQueue_Mt<T>::popOptional(bool wait) -> std::optional<T> {
 
     lock.unlock();
 
-    // Notify waiters waiting for the queue to become empty.
+    // Notify waiters waiting for the queue to become empty. If items
+    // remain, wake every not-empty waiter so a bulk waiter cannot hide
+    // that remainder from a single-item pop.
     if (empty) {
       m_empty_cond.notify_all();
     } else {
-      m_not_empty_cond.notify_one();
+      m_not_empty_cond.notify_all();
     }
   }
 #if defined(__GLIBCXX__)

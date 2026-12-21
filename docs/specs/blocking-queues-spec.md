@@ -19,7 +19,9 @@ lock-free implementations, and in-flight operation guard.
 
 ## Shared queue contract
 
-`push(const T&)` copies; `push(T&&)` forwards as a move. `pop()` waits for one
+`push(const T&)` copies; `push(T&&)` moves. Neither queue uses
+`move_if_noexcept` on push. That fallback is used only when taking an item
+out. `pop()` waits for one
 item and throws if shutdown interrupts it. A mutex pop returns an item it
 finds already queued, including after shutdown. A mutex pop that was waiting
 does not take an item if the shutdown flag is already set when the wait
@@ -41,10 +43,14 @@ appropriately.
 ### Mutex queue
 
 The queue is unbounded and protects data/counters with one mutex. Pushes append
-and `notify_one` on the condition shared by `pop()` and `pop(count)`. Those
-waiters can have different predicates. A woken bulk waiter that still needs
-more items waits again and does not wake another waiter, so a single-item pop
-can stay blocked while an item is queued. Single-item pop can block;
+and `notify_all` on the condition shared by `pop()` and `pop(count)`. Those
+waiters do not share a predicate. `notify_one` can wake a bulk waiter that
+still needs more items; that waiter sleeps again and does not wake another
+waiter, so a single-item pop can stay blocked while an item is queued. A pop
+that leaves items also uses `notify_all` for the same reason.
+`dmn-test-blockingqueue-mt-notify` parks a `pop(2)` before a `pop()`, then
+pushes one item. The single pop must return that item. Single-item pop can
+block;
 `popNoWait()` returns immediately. Bulk pop takes up to `count`; a positive
 timeout is only the condition wait, in microseconds, and permits a partial
 vector when at least one item is available at timeout. A zero timeout waits
@@ -132,8 +138,10 @@ provide a shutdown flag.
 
 ## Required invariants and caller expectations
 
-- Do not destroy a queue while another thread may newly call its API; shutdown
-  must close admission and drain existing operations first.
+- Do not destroy a queue while another thread may newly call its API. Shutdown
+  closes admission and waits for admitted push and pop tickets. The mutex
+  queue does not wait for `waitForEmpty()`: that call takes no ticket.
+  Shutdown wakes it. Join that caller before destroying the queue.
 - Stop and coordinate all producers before calling LF `waitForEmpty()`; it
   waits for consumers to remove outstanding items but does not prevent later
   producers from enqueueing new items after it returns.
@@ -170,3 +178,16 @@ compiler and linker flags; it cannot be combined with AddressSanitizer.
 
 1. The removed bounded queue had referred to the old one-parameter queue base
    and old push/pop signatures; there is no supported bounded-queue variant.
+2. A mutex pop that was waiting does not take an item if shutdown is already
+   set when the wait returns. The lock-free queue does not drain nodes left
+   on the head after shutdown.
+3. Timeout accounting differs. The mutex timeout is only the condition wait.
+   The lock-free timeout starts at the call and includes time spent taking
+   items. A positive lock-free timeout cannot park: `atomic::wait` has no
+   deadline.
+4. Mutex `waitForEmpty()` takes no in-flight ticket. Lock-free
+   `waitForEmpty()` yields until empty, shutdown, or abandon. It does not
+   use the spin budget.
+5. `push(T&&)` always moves. `move_if_noexcept` applies only when taking an
+   item out. A negative timeout and `count == 0` are not a supported
+   contract. `count == 0` is an assert that disappears in `NDEBUG`.

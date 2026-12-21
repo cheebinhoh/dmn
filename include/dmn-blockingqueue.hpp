@@ -15,9 +15,11 @@
  *
  * Static polymorphism
  * -------------------
- * We use Curiously Recurring Template Pattern (CRTP) to achieve static
- * polymorphism that effectively offsets the runtime overhead of vtable
- * lookup by moving the function dispatch to compile time.
+ * CRTP lets the final public methods call the concrete queue without a
+ * second virtual hop. pop(), push(), and popNoWait() are final and
+ * static_cast to the derived type. popOptional(), pushCopy(), and
+ * pushMove() are still virtual hooks, so those calls can use the vtable
+ * unless the compiler devirtualizes them.
  *
  * Move and copy behavior
  * ----------------------
@@ -25,11 +27,10 @@
  *   a plain lvalue such as `push(item)` will bind to this overload and copy the
  *   item into the queue.
  *
- * - push(T&&): Accepts an rvalue and enqueues it using move semantics when
- *   possible. Concrete implementations may employ strategies such as
- *   `std::move_if_noexcept`, which can fall back to copying for types with
- *   throwing move constructors. To move from an lvalue, call
- *   `push(std::move(item))` so that this rvalue overload is selected.
+ * - push(T&&): Accepts an rvalue and std::move's it into the queue. Neither
+ *   queue uses move_if_noexcept on push. A throwing move can leave the
+ *   caller's object moved-from. move_if_noexcept is used only when an item
+ *   is taken out. To move from an lvalue, call push(std::move(item)).
  */
 
 #ifndef DMN_BLOCKINGQUEUE_HPP_
@@ -51,15 +52,12 @@ namespace dmn {
  * polymorphism.
  *
  * @details
- * - There are a set of primitive methods to be overridden by concrete
- *   implementation subclasses. Those methods are protected virtual
- *   implementation hooks and are defined in this class with CRTP to achieve
- *   static polymorphism when calling subclass implementations. They correspond
- *   to methods in the implementation tree in the Bridge design pattern.
+ * - The primitive hooks are still virtual: popOptional(), pushCopy(), and
+ *   pushMove(). CRTP names the derived type, but a call through those hooks
+ *   can still use the vtable.
  *
- * - There are a set of composite methods that are marked as final and
- *   implemented in terms of primitive methods. These correspond to methods in
- *   the abstraction tree in the Bridge design pattern.
+ * - The composite methods pop(), push(), and popNoWait() are final. They
+ *   static_cast to the derived type and call those hooks.
  */
 template <typename Derived, typename T> class Dmn_BlockingQueue {
 public:
@@ -98,7 +96,9 @@ public:
    * It applies only to an indefinite lock-free pop. A positive timeout
    * never parks on the lock-free tail. The mutex timeout measures only the
    * condition wait. The lock-free timeout is measured from the start of
-   * the call and includes time spent taking items.
+   * the call and includes time spent taking items. A negative timeout is
+   * not a supported contract. @p count must be greater than 0. That check
+   * is an assert and disappears when NDEBUG is set.
    *
    * @return A vector containing the dequeued items (possibly fewer than @p
    * count, depending on availability and timeout semantics).
@@ -123,8 +123,11 @@ public:
   virtual void push(const T &item) final;
 
   /**
-   * @brief Enqueue an rvalue item into the tail of the queue via move
-   * semantics.
+   * @brief Move an rvalue item into the tail of the queue.
+   *
+   * This is std::move, not move_if_noexcept. A throwing move can leave the
+   * caller's object moved-from. move_if_noexcept is used only when taking
+   * an item out.
    *
    * @param item The rvalue item to be enqueued.
    */
@@ -186,11 +189,16 @@ protected:
    * Subclasses must implement this primitive.  The composite public methods
    * pop() and popNoWait() delegate here.
    *
-   * @param wait If @c true, block until an item is available; otherwise return
-   *             @c std::nullopt immediately when the queue is empty.
-   * @return An @c optional containing the dequeued item, or @c std::nullopt if
-   * the queue is empty (when @p wait is @c false) or shutdown while
-   * waiting (when @p wait is @c true).
+   * @param wait If @c true, block until an item is available or the wait
+   *             should end; otherwise return @c std::nullopt immediately
+   *             when no item can be taken.
+   * @return An @c optional containing the dequeued item, or @c std::nullopt.
+   * The mutex queue returns an item it already sees queued, including after
+   * shutdown. If it was waiting and the shutdown flag is already set when
+   * the wait returns, it returns @c std::nullopt and leaves that item. The
+   * lock-free queue returns @c std::nullopt after shutdown nulls the tail,
+   * even if nodes remain, and also when @p wait is false and the queue is
+   * empty.
    */
   virtual auto popOptional(bool wait) -> std::optional<T> {
     return static_cast<Derived *>(this)->popOptional(wait);

@@ -301,7 +301,8 @@ public:
   virtual void shutdown() override;
 
   /**
-   * @brief Busy-wait until the queue becomes empty.
+   * @brief Busy-wait until the queue is empty, shutdown begins, or
+   * abandonWaitForEmpty() is true.
    *
    * @details
    * This method waits until the outstanding-item count reaches zero. It may
