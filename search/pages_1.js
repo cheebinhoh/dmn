@@ -5,7 +5,7 @@ var searchData=
   ['blocking_20model_2',['Blocking model',['../dmn-blockingqueue-lf_8hpp.html#autotoc_md6',1,'']]],
   ['boundary_3',['API Boundary',['../dmn-discovery_8hpp.html#autotoc_md55',1,'']]],
   ['boundary_4',['Phase boundary',['../dmn-dlock_8hpp.html#autotoc_md60',1,'']]],
-  ['buffering_20and_20replay_5',['Buffering and replay',['../dmn-pub-sub_8hpp.html#autotoc_md89',1,'']]],
+  ['buffering_20and_20replay_5',['Buffering and replay',['../dmn-pub-sub_8hpp.html#autotoc_md93',1,'']]],
   ['bus_20selection_20and_20security_6',['Bus selection and security',['../classdmn_1_1Dmn__DbusClient.html#autotoc_md18',1,'']]],
   ['bus_20stacks_20on_20one_20runtime_7',['Architecture: two independent D-Bus stacks on one runtime',['../dmn-dbus-runtime_8hpp.html#autotoc_md21',1,'']]]
 ];

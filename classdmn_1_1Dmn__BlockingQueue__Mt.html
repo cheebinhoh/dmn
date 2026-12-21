@@ -127,7 +127,7 @@ Dmn_BlockingQueue_Mt&lt; T &gt; &amp;&#160;</td><td class="memItemRight" valign=
 <tr class="memitem:a728f2715b8ada8c21dc2170ff323c425" id="r_a728f2715b8ada8c21dc2170ff323c425"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a728f2715b8ada8c21dc2170ff323c425">shutdown</a> () override</td></tr>
 <tr class="memdesc:a728f2715b8ada8c21dc2170ff323c425"><td class="mdescLeft">&#160;</td><td class="mdescRight">Signal all waiting threads to wake up and return.  <br /></td></tr>
 <tr class="memitem:a554df36a059533063f21eeb0ea890422" id="r_a554df36a059533063f21eeb0ea890422"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a554df36a059533063f21eeb0ea890422">waitForEmpty</a> () -&gt; uint64_t override</td></tr>
-<tr class="memdesc:a554df36a059533063f21eeb0ea890422"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wait until the queue becomes empty and return the total number of items that have passed through the queue.  <br /></td></tr>
+<tr class="memdesc:a554df36a059533063f21eeb0ea890422"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wait until the queue is empty, or until waiting should stop.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classdmn_1_1Dmn__BlockingQueue"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classdmn_1_1Dmn__BlockingQueue')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html">dmn::Dmn_BlockingQueue&lt; Dmn_BlockingQueue_Mt&lt; std::string &gt;, std::string &gt;</a></td></tr>
 <tr class="memitem:ac5e4917d4e2247327fc3c12ffe614fda inherit pub_methods_classdmn_1_1Dmn__BlockingQueue" id="r_ac5e4917d4e2247327fc3c12ffe614fda"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#ac5e4917d4e2247327fc3c12ffe614fda">pop</a> () -&gt; std::string final</td></tr>
 <tr class="memdesc:ac5e4917d4e2247327fc3c12ffe614fda inherit pub_methods_classdmn_1_1Dmn__BlockingQueue"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove and return the front item, waiting until an item is available.  <br /></td></tr>
@@ -136,14 +136,14 @@ Dmn_BlockingQueue_Mt&lt; T &gt; &amp;&#160;</td><td class="memItemRight" valign=
 <tr class="memitem:a9b21173276eb14668e55250512e6fc3e inherit pub_methods_classdmn_1_1Dmn__BlockingQueue" id="r_a9b21173276eb14668e55250512e6fc3e"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a9b21173276eb14668e55250512e6fc3e">push</a> (const std::string &amp;item) final</td></tr>
 <tr class="memdesc:a9b21173276eb14668e55250512e6fc3e inherit pub_methods_classdmn_1_1Dmn__BlockingQueue"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy and enqueue the const lvalue item into the tail of the queue.  <br /></td></tr>
 <tr class="memitem:aec70bc8ab391e91af61d5da42a9c3c25 inherit pub_methods_classdmn_1_1Dmn__BlockingQueue" id="r_aec70bc8ab391e91af61d5da42a9c3c25"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#aec70bc8ab391e91af61d5da42a9c3c25">waitForEmpty</a> () -&gt; std::uint64_t</td></tr>
-<tr class="memdesc:aec70bc8ab391e91af61d5da42a9c3c25 inherit pub_methods_classdmn_1_1Dmn__BlockingQueue"><td class="mdescLeft">&#160;</td><td class="mdescRight">Caller blocks for the queue to be empty and returns the number of items that have been processed through the queue.  <br /></td></tr>
+<tr class="memdesc:aec70bc8ab391e91af61d5da42a9c3c25 inherit pub_methods_classdmn_1_1Dmn__BlockingQueue"><td class="mdescLeft">&#160;</td><td class="mdescRight">Block until the concrete queue should stop waiting.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:ae7d978010b314f5925ba0f8b072ecc7f" id="r_ae7d978010b314f5925ba0f8b072ecc7f"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae7d978010b314f5925ba0f8b072ecc7f">isInflightGuardClosed</a> () -&gt; bool override</td></tr>
 <tr class="memdesc:ae7d978010b314f5925ba0f8b072ecc7f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return <code>true</code> if the queue has been shut down (<code>m_shutdown_flag</code> is set), <code>false</code> otherwise.  <br /></td></tr>
 <tr class="memitem:a1f713847faff4dcc2df1eeaafd4b6ffa" id="r_a1f713847faff4dcc2df1eeaafd4b6ffa"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1f713847faff4dcc2df1eeaafd4b6ffa">notifyWaitForEmpty</a> () override</td></tr>
-<tr class="memdesc:a1f713847faff4dcc2df1eeaafd4b6ffa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wake threads blocked in <code><a class="el" href="#a554df36a059533063f21eeb0ea890422" title="Wait until the queue becomes empty and return the total number of items that have passed through the ...">waitForEmpty()</a></code> so they recheck.  <br /></td></tr>
+<tr class="memdesc:a1f713847faff4dcc2df1eeaafd4b6ffa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wake threads blocked in <code><a class="el" href="#a554df36a059533063f21eeb0ea890422" title="Wait until the queue is empty, or until waiting should stop.">waitForEmpty()</a></code> so they recheck.  <br /></td></tr>
 <tr class="memitem:a00f8a147a6000229314e9886722b0c15" id="r_a00f8a147a6000229314e9886722b0c15"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a00f8a147a6000229314e9886722b0c15">popOptional</a> (bool wait) -&gt; std::optional&lt; T &gt; override</td></tr>
 <tr class="memdesc:a00f8a147a6000229314e9886722b0c15"><td class="mdescLeft">&#160;</td><td class="mdescRight">Internal helper that optionally blocks waiting for an item.  <br /></td></tr>
 <tr class="memitem:a59e0e553d7a62b66d12ebead53bbb882" id="r_a59e0e553d7a62b66d12ebead53bbb882"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a59e0e553d7a62b66d12ebead53bbb882">pushCopy</a> (const T &amp;item) override</td></tr>
@@ -230,7 +230,7 @@ template&lt;typename T&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Wake threads blocked in <code><a class="el" href="#a554df36a059533063f21eeb0ea890422" title="Wait until the queue becomes empty and return the total number of items that have passed through the ...">waitForEmpty()</a></code> so they recheck. </p>
+<p>Wake threads blocked in <code><a class="el" href="#a554df36a059533063f21eeb0ea890422" title="Wait until the queue is empty, or until waiting should stop.">waitForEmpty()</a></code> so they recheck. </p>
 <p>Queues that poll <code><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty()</a></code> may leave this as a no-op. </p>
 
 <p>Reimplemented from <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a4e6e72f863c2cf4d398fc9beb1460aa1">dmn::Dmn_BlockingQueue&lt; Dmn_BlockingQueue_Mt&lt; std::string &gt;, std::string &gt;</a>.</p>
@@ -269,17 +269,14 @@ template&lt;typename T&gt; </div>
 <p>Pop multiple items from the queue with optional timeout semantics. </p>
 <p>Detailed semantics:</p><ul>
 <li>count &gt; 0 is required (asserted).</li>
-<li>If the queue has &gt;= count items, this returns exactly count items.</li>
-<li>If the queue is empty:<ul>
-<li>timeout == 0: wait indefinitely for count items (return exactly count).</li>
-<li>timeout &gt; 0: wait up to timeout microseconds for items.<ul>
-<li>If timeout expires and there is at least one item, return 1..count items (the current queue size).</li>
-<li>If timeout expires and the queue is still empty, the function returns no item.</li>
+<li>If the queue already has &gt;= count items, return exactly count items.</li>
+<li>If it has fewer than count items, including zero, wait until count items are present, shutdown begins, or the timeout ends.<ul>
+<li>timeout == 0: wait until count items are available or shutdown begins.</li>
+<li>timeout &gt; 0: wait up to timeout microseconds.</li>
 </ul>
 </li>
-</ul>
-</li>
-<li>If shutdown wakes an already-admitted call, return up to <code class="param">count</code> items currently in the queue. This may be a partial batch or an empty vector. Calls started after shutdown are rejected.</li>
+<li>After the wait, return up to <code class="param">count</code> items currently queued. That may be the full count, a partial batch, or an empty vector. This does not throw merely because shutdown began.</li>
+<li>A call that starts after shutdown is rejected before it waits.</li>
 </ul>
 <p>The returned vector contains moved items removed from the queue.</p>
 <dl class="params"><dt>Parameters</dt><dd>
@@ -425,8 +422,8 @@ template&lt;typename T&gt; </div>
 </div><div class="memdoc">
 
 <p>Signal all waiting threads to wake up and return. </p>
-<p>Sets the shutdown flag while holding <code>m_mutex</code>, then notifies <code>m_empty_cond</code> and <code>m_not_empty_cond</code>, then waits until admitted in-flight operations leave. The lock closes the lost-wakeup window where a waiter has already evaluated its predicate but has not yet entered the wait. Admitted <code><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a9b21173276eb14668e55250512e6fc3e">push()</a></code>, <code><a class="el" href="#a993ec7e5232b5a7098b75969711affb1" title="Pop multiple items from the queue with optional timeout semantics.">pop()</a></code>, and <code><a class="el" href="#a554df36a059533063f21eeb0ea890422" title="Wait until the queue becomes empty and return the total number of items that have passed through the ...">waitForEmpty()</a></code> calls register a pthread cleanup handler that unlocks <code>m_mutex</code> if cancellation still owns it. That is required on Darwin, where cancellation does not run <code>std::unique_lock</code> destructors.</p>
-<p>This method is called by <code><a class="el" href="classdmn_1_1Dmn__Pipe.html" title="FIFO I/O pipe with optional background processing and deadline writes.">Dmn_Pipe</a>'s</code> destructor via the protected interface. </p>
+<p>Sets the shutdown flag while holding <code>m_mutex</code>, then notifies <code>m_empty_cond</code> and <code>m_not_empty_cond</code>, then waits until admitted in-flight operations leave. The lock closes the lost-wakeup window where a waiter has already evaluated its predicate but has not yet entered the wait. Admitted <code><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a9b21173276eb14668e55250512e6fc3e">push()</a></code>, <code><a class="el" href="#a993ec7e5232b5a7098b75969711affb1" title="Pop multiple items from the queue with optional timeout semantics.">pop()</a></code>, and <code><a class="el" href="#a554df36a059533063f21eeb0ea890422" title="Wait until the queue is empty, or until waiting should stop.">waitForEmpty()</a></code> calls register a pthread cleanup handler that unlocks <code>m_mutex</code> if cancellation still owns it. That is required on Darwin, where cancellation does not run <code>std::unique_lock</code> destructors.</p>
+<p>This is public. Any owner may call it. The destructor calls it when shutdown has not already begun. It does not wait for an epoch. This queue has none. It waits for admitted in-flight tickets. </p>
 
 <p>Reimplemented from <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#ad42c30b1169bb56646b90f38d45cfc6a">dmn::Dmn_BlockingQueue&lt; Dmn_BlockingQueue_Mt&lt; std::string &gt;, std::string &gt;</a>.</p>
 
@@ -459,9 +456,9 @@ template&lt;typename T&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Wait until the queue becomes empty and return the total number of items that have passed through the queue. </p>
+<p>Wait until the queue is empty, or until waiting should stop. </p>
 <p>This blocks until the queue is empty, shutdown is set, or <code><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty()</a></code> is true. The pop/push equality assert applies only when the queue is empty.</p>
-<dl class="section return"><dt>Returns</dt><dd>The total number of items that have been passed through the queue. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd><code>m_pop_count</code>, the number of successful pops. That equals <code>m_push_count</code> only when the queue is empty. Shutdown or <code><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty()</a></code> can return a smaller count while items remain. </dd></dl>
 
 <p>Reimplemented in <a class="el" href="classdmn_1_1Dmn__Pipe.html#ad53942562c30a1d09247433f800b8e12">dmn::Dmn_Pipe&lt; T, QueueType &gt;</a>, and <a class="el" href="classdmn_1_1Dmn__Pipe.html#ad53942562c30a1d09247433f800b8e12">dmn::Dmn_Pipe&lt; Tick &gt;</a>.</p>
 

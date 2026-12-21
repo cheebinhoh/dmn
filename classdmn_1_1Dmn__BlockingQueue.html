@@ -113,16 +113,16 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ad42c30b1169bb56646b90f38d45cfc6a" id="r_ad42c30b1169bb56646b90f38d45cfc6a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad42c30b1169bb56646b90f38d45cfc6a">shutdown</a> ()</td></tr>
 <tr class="memdesc:ad42c30b1169bb56646b90f38d45cfc6a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Flag the m_shutdown flag and shutdown the object to prevent further use prior to initializing the teardown.  <br /></td></tr>
 <tr class="memitem:aec70bc8ab391e91af61d5da42a9c3c25" id="r_aec70bc8ab391e91af61d5da42a9c3c25"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25">waitForEmpty</a> () -&gt; std::uint64_t</td></tr>
-<tr class="memdesc:aec70bc8ab391e91af61d5da42a9c3c25"><td class="mdescLeft">&#160;</td><td class="mdescRight">Caller blocks for the queue to be empty and returns the number of items that have been processed through the queue.  <br /></td></tr>
+<tr class="memdesc:aec70bc8ab391e91af61d5da42a9c3c25"><td class="mdescLeft">&#160;</td><td class="mdescRight">Block until the concrete queue should stop waiting.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:a13bac196cd31294a957c6a9a8d537eae" id="r_a13bac196cd31294a957c6a9a8d537eae"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a13bac196cd31294a957c6a9a8d537eae">isShutdown</a> () -&gt; bool</td></tr>
 <tr class="memdesc:a13bac196cd31294a957c6a9a8d537eae"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return <code>true</code> if the shutdown flag has been set on this queue.  <br /></td></tr>
 <tr class="memitem:a3127e02bb4c1fad37fe5c22dc27ead19" id="r_a3127e02bb4c1fad37fe5c22dc27ead19"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty</a> () -&gt; bool</td></tr>
-<tr class="memdesc:a3127e02bb4c1fad37fe5c22dc27ead19"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return <code>true</code> when <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Caller blocks for the queue to be empty and returns the number of items that have been processed thro...">waitForEmpty()</a></code> should stop with items left.  <br /></td></tr>
+<tr class="memdesc:a3127e02bb4c1fad37fe5c22dc27ead19"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return <code>true</code> when <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Block until the concrete queue should stop waiting.">waitForEmpty()</a></code> should stop with items left.  <br /></td></tr>
 <tr class="memitem:a4e6e72f863c2cf4d398fc9beb1460aa1" id="r_a4e6e72f863c2cf4d398fc9beb1460aa1"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4e6e72f863c2cf4d398fc9beb1460aa1">notifyWaitForEmpty</a> ()</td></tr>
-<tr class="memdesc:a4e6e72f863c2cf4d398fc9beb1460aa1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wake threads blocked in <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Caller blocks for the queue to be empty and returns the number of items that have been processed thro...">waitForEmpty()</a></code> so they recheck.  <br /></td></tr>
+<tr class="memdesc:a4e6e72f863c2cf4d398fc9beb1460aa1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wake threads blocked in <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Block until the concrete queue should stop waiting.">waitForEmpty()</a></code> so they recheck.  <br /></td></tr>
 <tr class="memitem:a6b95f579fc1899d9799540ce25c7943b" id="r_a6b95f579fc1899d9799540ce25c7943b"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6b95f579fc1899d9799540ce25c7943b">popOptional</a> (bool wait) -&gt; std::optional&lt; T &gt;</td></tr>
 <tr class="memdesc:a6b95f579fc1899d9799540ce25c7943b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove and return the front item, optionally blocking until one is available.  <br /></td></tr>
 <tr class="memitem:ab337404901fdbb7b2898abc660de178b" id="r_ab337404901fdbb7b2898abc660de178b"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab337404901fdbb7b2898abc660de178b">pushCopy</a> (const T &amp;item)</td></tr>
@@ -163,7 +163,7 @@ template&lt;typename Derived, typename T&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Return <code>true</code> when <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Caller blocks for the queue to be empty and returns the number of items that have been processed thro...">waitForEmpty()</a></code> should stop with items left. </p>
+<p>Return <code>true</code> when <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Block until the concrete queue should stop waiting.">waitForEmpty()</a></code> should stop with items left. </p>
 <p>The default keeps waiting until the queue is empty or shut down. A wrapper may override this to report a terminal failure without closing the queue. The predicate must not take a lock that a concurrent <code><a class="el" href="#a9b21173276eb14668e55250512e6fc3e" title="Copy and enqueue the const lvalue item into the tail of the queue.">push()</a></code> may hold. </p>
 
 </div>
@@ -225,7 +225,7 @@ template&lt;typename Derived, typename T&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Wake threads blocked in <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Caller blocks for the queue to be empty and returns the number of items that have been processed thro...">waitForEmpty()</a></code> so they recheck. </p>
+<p>Wake threads blocked in <code><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25" title="Block until the concrete queue should stop waiting.">waitForEmpty()</a></code> so they recheck. </p>
 <p>Queues that poll <code><a class="el" href="#a3127e02bb4c1fad37fe5c22dc27ead19" title="Return true when waitForEmpty() should stop with items left.">abandonWaitForEmpty()</a></code> may leave this as a no-op. </p>
 
 <p>Reimplemented in <a class="el" href="classdmn_1_1Dmn__BlockingQueue__Mt.html#a1f713847faff4dcc2df1eeaafd4b6ffa">dmn::Dmn_BlockingQueue_Mt&lt; T &gt;</a>, <a class="el" href="classdmn_1_1Dmn__BlockingQueue__Mt.html#a1f713847faff4dcc2df1eeaafd4b6ffa">dmn::Dmn_BlockingQueue_Mt&lt; dmn::Dmn_Runtime_Job &gt;</a>, and <a class="el" href="classdmn_1_1Dmn__BlockingQueue__Mt.html#a1f713847faff4dcc2df1eeaafd4b6ffa">dmn::Dmn_BlockingQueue_Mt&lt; T &gt;</a>.</p>
@@ -258,14 +258,11 @@ template&lt;typename Derived, typename T&gt; </div>
 </div><div class="memdoc">
 
 <p>Remove and return the front item, waiting until an item is available. </p>
-<p>If the queue is empty, this call blocks or waits until either:</p><ul>
-<li>an item is pushed, in which case that item is removed and returned, or</li>
-<li>shutdown begins, then the method throws an exception.</li>
-</ul>
+<p>If the queue is empty, this call waits until an item is pushed or the wait ends with no item. An item still present is returned, including after shutdown. An empty result throws.</p>
 <dl class="section return"><dt>Returns</dt><dd>The dequeued item.</dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>If shutdown begins while waiting and no item is returned. </td></tr>
+    <tr><td class="paramname">std::runtime_error</td><td>If the wait ends with no item. Shutdown is the usual cause. A queued item is not discarded by this method. </td></tr>
   </table>
   </dd>
 </dl>
@@ -305,7 +302,7 @@ template&lt;typename Derived, typename T&gt; </div>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">count</td><td>Maximum number of items to pop. </td></tr>
-    <tr><td class="paramname">timeout</td><td>Optional timeout in microseconds. A value of 0 indicates an implementation-defined behavior (such as wait indefinitely).</td></tr>
+    <tr><td class="paramname">timeout</td><td>Optional timeout in microseconds. Both implementations treat 0 as wait indefinitely. A positive timeout may return a partial or empty vector. Shutdown of an already-admitted call does not throw here. See the selected queue for whether remaining items are drained.</td></tr>
   </table>
   </dd>
 </dl>
@@ -339,7 +336,7 @@ template&lt;typename Derived, typename T&gt; </div>
 </div><div class="memdoc">
 
 <p>Attempt to pop a single item without waiting. </p>
-<dl class="section return"><dt>Returns</dt><dd>The dequeued item, or std::nullopt if the queue was empty or shutdown has detached the queue. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>The dequeued item, or std::nullopt when no item can be taken. The mutex queue returns nullopt only when empty, including after shutdown. The lock-free queue also returns nullopt after shutdown nulls the tail, even if nodes remain. </dd></dl>
 
 </div>
 </div>
@@ -584,8 +581,9 @@ template&lt;typename Derived, typename T&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Caller blocks for the queue to be empty and returns the number of items that have been processed through the queue. </p>
-<dl class="section return"><dt>Returns</dt><dd>The number of items that have been processed through the queue. </dd></dl>
+<p>Block until the concrete queue should stop waiting. </p>
+<p>The wait ends when that queue is empty, shutdown begins, or <a class="el" href="#a3127e02bb4c1fad37fe5c22dc27ead19" title="Return true when waitForEmpty() should stop with items left.">abandonWaitForEmpty()</a> is true. The count is defined by the implementation. The mutex queue returns the pop count, which can be less than the push count when items remain. The lock-free queue returns the successful push count, which can include items not yet consumed.</p>
+<dl class="section return"><dt>Returns</dt><dd>The implementation-defined cumulative count. </dd></dl>
 
 </div>
 </div>

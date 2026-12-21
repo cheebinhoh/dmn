@@ -130,7 +130,7 @@ Classes</h2></td></tr>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md8"></a>
 Overview</h2>
 <p>Dmn_BlockingQueue_Mt&lt;T&gt; is a thread-safe FIFO queue implementation intended for use by producer and consumer threads. Key behavioral properties:</p><ul>
-<li>push operations are non-blocking (they will not wait for consumers).</li>
+<li>push operations do not wait for a consumer. They may wait for the mutex.</li>
 <li>pop operations may block waiting for data (either indefinitely or with a timeout, depending on the API used).</li>
 </ul>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md9"></a>
@@ -152,21 +152,16 @@ Synchronization and semantics</h2>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md10"></a>
 Blocking and timeout semantics</h2>
 <ul>
-<li>pop(): Blocks until at least one item is available, then returns that item.</li>
-<li>popNoWait(): Non-blocking pop that returns std::nullopt if the queue is empty.</li>
-<li><p class="startli">pop(count, timeout): This function attempts to retrieve up to <span class="tt">count</span> items. Its blocking and return behavior:</p><ol type="1">
+<li>pop(): Blocks until an item is available, then returns it. An item still queued is returned after shutdown. If shutdown leaves the wait with no item, the base pop() throws std::runtime_error.</li>
+<li>popNoWait(): Returns the front item without waiting, including after shutdown. Returns std::nullopt only when the queue is empty. Shutdown does not detach this queue.</li>
+<li><p class="startli">pop(count, timeout): This function attempts to retrieve up to <span class="tt">count</span> items:</p><ol type="1">
 <li>If the queue already contains &gt;= count items, it returns exactly <span class="tt">count</span> items immediately.</li>
-<li>If the queue contains 0 items, it blocks:<ul>
-<li>If timeout == 0: blocks indefinitely until at least <span class="tt">count</span> items become available (returns exactly <span class="tt">count</span>).</li>
-<li>If timeout &gt; 0: waits up to <span class="tt">timeout</span> microseconds for items.<ul>
-<li>If enough items are available before timeout, returns exactly <span class="tt">count</span> items.</li>
-<li>If the timeout expires and the queue contains at least 1 item, returns however many items are currently available (between 1 and <span class="tt">count</span>).</li>
-<li>If the timeout expires and the queue is still empty, returns no item.</li>
+<li>If it contains fewer than <span class="tt">count</span> items, including zero, it waits until <span class="tt">count</span> items are present, shutdown begins, or the timeout ends:<ul>
+<li>timeout == 0: wait until <span class="tt">count</span> items are available or shutdown begins.</li>
+<li>timeout &gt; 0: wait up to <span class="tt">timeout</span> microseconds.</li>
 </ul>
 </li>
-</ul>
-</li>
-<li>If shutdown wakes a call that was already admitted, it returns up to <span class="tt">count</span> items currently in the queue, including a partial batch or an empty vector. Calls started after shutdown are rejected.</li>
+<li>After that wait it returns up to <span class="tt">count</span> items currently queued. That may be the full count, a partial batch, or an empty vector. A call that starts after shutdown is rejected before it waits.</li>
 </ol>
 <p class="startli">Note: The timeout is interpreted as a maximum time to wait for the full <span class="tt">count</span> items (measured from the first blocking wait inside the call). A zero timeout value means "wait forever".</p>
 </li>

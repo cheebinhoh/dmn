@@ -24,7 +24,7 @@ var searchData=
   ['browser_5fstate_21',['browser_state',['../structdmn_1_1Dmn__DiscoveryEvent.html#a8aca69a4dd6035e0d8ec58b28d769ca8',1,'dmn::Dmn_DiscoveryEvent']]],
   ['browserentry_22',['BrowserEntry',['../structdmn_1_1detail_1_1DiscoveryAvahiRegistrationSessions_1_1BrowserEntry.html',1,'dmn::detail::DiscoveryAvahiRegistrationSessions']]],
   ['browserlifecycle_23',['BrowserLifecycle',['../structdmn_1_1detail_1_1DiscoverySessionClient_1_1BrowserLifecycle.html',1,'dmn::detail::DiscoverySessionClient']]],
-  ['buffering_20and_20replay_24',['Buffering and replay',['../dmn-pub-sub_8hpp.html#autotoc_md89',1,'']]],
+  ['buffering_20and_20replay_24',['Buffering and replay',['../dmn-pub-sub_8hpp.html#autotoc_md93',1,'']]],
   ['bus_20selection_20and_20security_25',['Bus selection and security',['../classdmn_1_1Dmn__DbusClient.html#autotoc_md18',1,'']]],
   ['bus_20stacks_20on_20one_20runtime_26',['Architecture: two independent D-Bus stacks on one runtime',['../dmn-dbus-runtime_8hpp.html#autotoc_md21',1,'']]],
   ['bus_5faddress_27',['bus_address',['../structdmn_1_1Dmn__DbusClientConfig.html#a5babaeae7823ca03a6a1f0978ceb3904',1,'dmn::Dmn_DbusClientConfig::bus_address'],['../structdmn_1_1Dmn__DbusConfig.html#aca6e334e44e6d7605df65dd5d817a96a',1,'dmn::Dmn_DbusConfig::bus_address']]],

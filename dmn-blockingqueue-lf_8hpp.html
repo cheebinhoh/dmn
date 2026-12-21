@@ -130,13 +130,15 @@ Classes</h2></td></tr>
 </ul>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md6"></a>
 Blocking model</h2>
-<p>The queue does not use condition variables. "Blocking" means active waiting with yielding (and cancellation checks where applicable). This is suitable for scenarios where latency is prioritized and threads are expected to wake soon, but it may be inefficient for long idle waits with constraints number of cpus.</p>
+<p>The queue does not use condition variables. "Blocking" means active waiting with yielding (and cancellation checks where applicable). This is suitable for scenarios where latency is prioritized and threads are expected to wake soon, but a long idle wait burns a CPU.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md7"></a>
 Shutdown behavior</h2>
-<p>Destruction triggers shutdown. After shutdown begins:</p><ul>
-<li>push operations fail (throw).</li>
-<li>blocking pops are interrupted and will throw.</li>
-<li>non-blocking pops return empty.</li>
+<p>Destruction triggers shutdown. shutdown() sets the flag, stores nullptr in the tail, and waits for admitted in-flight calls to leave. The pop loop sees that null tail by spinning and yielding. It does not wait on the tail atomic, so m_tail.notify_all() does not wake it.</p>
+<p>After the tail is detached:</p><ul>
+<li>push() throws.</li>
+<li>pop() throws when popOptional() returns no item. A null tail makes that happen even if nodes are still linked from the head. Those nodes are not drained.</li>
+<li>popNoWait() returns empty for the same reason.</li>
+<li>pop(count, timeout) does not throw merely because shutdown began. It returns items it already took, or an empty vector.</li>
 </ul>
 <dl class="section note"><dt>Note</dt><dd>Memory reclamation is integrated with the inflight-guard interface; callers do not need to manage hazard pointers/epochs directly. </dd></dl>
 </div></div><!-- contents -->

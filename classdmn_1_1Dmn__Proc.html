@@ -127,7 +127,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a1cf8c172854fc269f833c76c0f979263" id="r_a1cf8c172854fc269f833c76c0f979263"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1cf8c172854fc269f833c76c0f979263">Dmn_Proc</a> (std::string_view name, const <a class="el" href="#a5d1f8f0f3d1258fdd21422315bb11c73">Dmn_Proc::Task</a> &amp;fnc={}, <a class="el" href="#aba0dd1b62e444a8e60bfa9b8d4ae60bc">ExceptionPolicy</a> exceptionPolicy=<a class="el" href="#aba0dd1b62e444a8e60bfa9b8d4ae60bca0de86bbcdd9cc86fd540e678777219f0">ExceptionPolicy::kTerminate</a>)</td></tr>
 <tr class="memdesc:a1cf8c172854fc269f833c76c0f979263"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct a <a class="el" href="classdmn_1_1Dmn__Proc.html" title="A small RAII-style wrapper around pthreads that runs a user-provided task (std::function&lt;void()&gt;) in ...">Dmn_Proc</a>.  <br /></td></tr>
 <tr class="memitem:a2bb6b7a36df1279036ad00b6f64d769b" id="r_a2bb6b7a36df1279036ad00b6f64d769b"><td class="memItemLeft" align="right" valign="top">virtual&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2bb6b7a36df1279036ad00b6f64d769b">~Dmn_Proc</a> () noexcept</td></tr>
-<tr class="memdesc:a2bb6b7a36df1279036ad00b6f64d769b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destructor that ensures proper cleanup of the thread.  <br /></td></tr>
+<tr class="memdesc:a2bb6b7a36df1279036ad00b6f64d769b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Cancel and join a still-running worker.  <br /></td></tr>
 <tr class="memitem:acb4e7ca8351d28393ad0efcbf713f5b1" id="r_acb4e7ca8351d28393ad0efcbf713f5b1"><td class="memItemLeft" align="right" valign="top"><a id="acb4e7ca8351d28393ad0efcbf713f5b1" name="acb4e7ca8351d28393ad0efcbf713f5b1"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>Dmn_Proc</b> (const Dmn_Proc &amp;obj)=delete</td></tr>
 <tr class="memitem:a55f2ea85e64ad8fd2594628529deb462" id="r_a55f2ea85e64ad8fd2594628529deb462"><td class="memItemLeft" align="right" valign="top"><a id="a55f2ea85e64ad8fd2594628529deb462" name="a55f2ea85e64ad8fd2594628529deb462"></a>
@@ -202,11 +202,15 @@ std::atomic&lt; <a class="el" href="#aef72c9dc7a5bc8bc96643c5ba655bdb2">ThreadId
 <li>Construct with an optional name and/or task. The name is stored for diagnostic purposes (no threading name APIs are invoked here).</li>
 <li><a class="el" href="#aa68e0b42ef052f6a66bf4d9be1af0542" title="Execute the provided task in a new asynchronous thread.">exec()</a>: start the thread and run the given task (or the previously-set task from the constructor). Returns true on successful start.</li>
 <li><a class="el" href="#a1372ff6e753f214b128883327d44a30b" title="Wait (join) for the asynchronous thread to finish.">wait()</a>: join the thread, blocking until it completes. Returns true if the join succeeded; throws if no thread is running or joining fails. By default, an uncaught task exception terminates the process. The optional capture policy stores it and rethrows it from <a class="el" href="#a1372ff6e753f214b128883327d44a30b" title="Wait (join) for the asynchronous thread to finish.">wait()</a>.</li>
-<li><a class="el" href="#a07ccda9cd84f912b6af92b94fa875fba" title="Cancel the running thread and wait for it to terminate.">stopExec()</a>: attempt to cancel the running thread and join it. The destructor uses this to clean up a running thread, which requires the task to be responsive to pthread cancellation.</li>
-<li><a class="el" href="#aba0dd1b62e444a8e60bfa9b8d4ae60bc" title="Policy for reporting exceptions thrown by the worker task.">ExceptionPolicy</a> defaults to kTerminate to retain legacy behavior. With kCaptureAndRethrowFromWait, task exceptions are delivered to the caller of <a class="el" href="#a1372ff6e753f214b128883327d44a30b" title="Wait (join) for the asynchronous thread to finish.">wait()</a> after the thread has been joined.</li>
+<li><a class="el" href="#a07ccda9cd84f912b6af92b94fa875fba" title="Cancel the running thread and wait for it to terminate.">stopExec()</a>: cancel the running thread with pthread_cancel, then join it. The destructor uses this. The task must reach a cancellation point.</li>
+<li><a class="el" href="#aba0dd1b62e444a8e60bfa9b8d4ae60bc" title="Policy for reporting exceptions thrown by the worker task.">ExceptionPolicy</a> defaults to kTerminate. An exception that escapes the task then terminates the process. With kCaptureAndRethrowFromWait, <a class="el" href="#a1372ff6e753f214b128883327d44a30b" title="Wait (join) for the asynchronous thread to finish.">wait()</a> rethrows it after the join. A task that catches and records the exception returns normally, so <a class="el" href="#a1372ff6e753f214b128883327d44a30b" title="Wait (join) for the asynchronous thread to finish.">wait()</a> does not rethrow that failure.</li>
 </ul>
-<p>Cancellation warning:</p><ul>
-<li>pthread cancellation is cooperative. If the task never reaches a cancellation point (or explicitly enables deferred cancellation without checking), cancellation will be delayed indefinitely. For loops that may run for a long time, call <a class="el" href="#a45fd201e765bae2c57ad30417ba1eb8c" title="Voluntarily yield execution to allow other threads to run and to create a cooperative cancellation po...">Dmn_Proc::yield()</a> periodically to create cancellation points (or otherwise ensure the task calls functions that are cancellation points).</li>
+<p>Cancellation and a woken pop:</p><ul>
+<li>Cancellation is deferred and cooperative. A task that never reaches a cancellation point makes <a class="el" href="#a07ccda9cd84f912b6af92b94fa875fba" title="Cancel the running thread and wait for it to terminate.">stopExec()</a> and the destructor wait indefinitely. Call <a class="el" href="#a45fd201e765bae2c57ad30417ba1eb8c" title="Voluntarily yield execution to allow other threads to run and to create a cooperative cancellation po...">Dmn_Proc::yield()</a> or <a class="el" href="#a8be7a6ef05b4fa9aa6d232dc5c6c669f" title="Voluntarily test if the current thread has a pending cancellation request.">Dmn_Proc::testcancel()</a> in a long-running loop.</li>
+<li>Do not cancel a thread that is already unwinding a C++ exception. Join it. pthread_cancel during that unwind aborts, and Darwin reports the abort as SIGTRAP. libstdc++ represents a successful cancellation as __cxxabiv1::__forced_unwind. That exception must keep propagating. It is not a task failure.</li>
+<li>Shutdown of a queue wakes a blocked pop. The pop itself does not throw merely because the queue closed. It returns the items still present, or none. <a class="el" href="classdmn_1_1Dmn__Pipe.html" title="FIFO I/O pipe with optional background processing and deadline writes.">Dmn_Pipe</a>'s own worker is a <a class="el" href="classdmn_1_1Dmn__Proc.html" title="A small RAII-style wrapper around pthreads that runs a user-provided task (std::function&lt;void()&gt;) in ...">Dmn_Proc</a> task that calls readAndProcess(), not read(). After the woken pop, that task sees the pipe shutdown flag and returns. It does not take the throw from read(). In scheduled-write mode that worker does not call read() or readAndProcess() at all. It leaves its own loop when shutdown stops it.</li>
+<li>An external caller blocked in read() is not that worker. After the same empty pop, read() throws std::runtime_error. Pipe shutdown joins only its worker, after the admitted pop has left the queue. The caller must join the external reader. Do not pthread_cancel that reader while the exception is unwinding.</li>
+<li>If the pipe worker enters pop after the queue is already closed, the inflight gate throws. The worker catches and records that exception, so the task returns and <a class="el" href="#a1372ff6e753f214b128883327d44a30b" title="Wait (join) for the asynchronous thread to finish.">wait()</a> does not rethrow it. That is a different path from the woken pop, and it is not read()'s throw.</li>
 </ul>
 <p>Thread-safety:</p><ul>
 <li>State, task, and native thread-handle access is not internally synchronized. Callers must ensure lifecycle operations do not overlap and that each operation happens-before the next one. This may be done by handing control between caller threads with external synchronization; a single OS thread is not required. Do not replace the task until the worker has been joined or destroy the object concurrently with another operation. Destruction stops and joins a running worker. The worker ID accessor is synchronized independently. Derived classes must stop the worker before destroying members accessed by its task. State accessed by both the task and callers needs its own synchronization. </li>
@@ -281,7 +285,7 @@ std::atomic&lt; <a class="el" href="#aef72c9dc7a5bc8bc96643c5ba655bdb2">ThreadId
   <table class="params">
     <tr><td class="paramname">name</td><td>Human-readable name for diagnostics/logging. </td></tr>
     <tr><td class="paramname">fnc</td><td>Optional task to run when <a class="el" href="#aa68e0b42ef052f6a66bf4d9be1af0542" title="Execute the provided task in a new asynchronous thread.">exec()</a> is called. If not provided, a task must be provided to <a class="el" href="#aa68e0b42ef052f6a66bf4d9be1af0542" title="Execute the provided task in a new asynchronous thread.">exec()</a>. </td></tr>
-    <tr><td class="paramname">exceptionPolicy</td><td>How exceptions from the worker task are handled. Defaults to <code>kTerminate</code> to preserve legacy behavior.</td></tr>
+    <tr><td class="paramname">exceptionPolicy</td><td>How exceptions from the worker task are handled. Defaults to <code>kTerminate</code> to preserve legacy behavior. An exception the task catches and records is not delivered here.</td></tr>
   </table>
   </dd>
 </dl>
@@ -319,7 +323,9 @@ std::atomic&lt; <a class="el" href="#aef72c9dc7a5bc8bc96643c5ba655bdb2">ThreadId
 </table>
 </div><div class="memdoc">
 
-<p>Destructor that ensures proper cleanup of the thread. </p>
+<p>Cancel and join a still-running worker. </p>
+<p>Destructor that ensures proper cleanup of the thread.</p>
+<p>No-throw. The task must reach a cancellation point. Do not destroy this object to stop a thread that is unwinding a C++ exception: that cancel aborts, and Darwin reports it as <code>SIGTRAP</code>. Join that thread first. Destruction cancels this worker only. It does not join an external reader blocked in <code>read()</code>.</p>
 <p>If the thread is running, it will be stopped (cancelled and joined). Sets state to Unknown to indicate invalid state after destruction. No-throw guarantee - catches and suppresses all exceptions. </p>
 
 </div>
@@ -674,12 +680,12 @@ Current State enum value (kNew, kReady, kRunning, kUnknown) </dd></dl>
 
 <p>Cancel the running thread and wait for it to terminate. </p>
 <p>Stops execution of the running thread.</p>
-<p>If the thread is not currently running, this is a no-op and returns <code>true</code> immediately.</p>
+<p>If the thread is not currently running, this is a no-op and returns <code>true</code> immediately. This is <code>pthread_cancel</code> followed by <code><a class="el" href="#a1372ff6e753f214b128883327d44a30b" title="Wait (join) for the asynchronous thread to finish.">wait()</a></code>. Do not call it on a thread that is already unwinding a C++ exception. Join that thread instead. On Darwin the cancel aborts and is reported as <code>SIGTRAP</code>. A pipe's external <code>read()</code>, after shutdown wakes an empty pop, is that case. The pipe worker is not: its woken pop does not throw, and pipe shutdown joins it without cancelling it.</p>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if the thread was stopped (or was not running). </dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">std::runtime_error</td><td>if cancellation or joining fails. </td></tr>
-    <tr><td class="paramname">The</td><td>captured task exception when using <code><a class="el" href="#aba0dd1b62e444a8e60bfa9b8d4ae60bca21fd5719dc490acab6309268020e8099" title="Store the exception and rethrow from wait().">ExceptionPolicy::kCaptureAndRethrowFromWait</a></code>.</td></tr>
+    <tr><td class="paramname">The</td><td>captured task exception when using <code><a class="el" href="#aba0dd1b62e444a8e60bfa9b8d4ae60bca21fd5719dc490acab6309268020e8099" title="Store the exception and rethrow from wait().">ExceptionPolicy::kCaptureAndRethrowFromWait</a></code>. A task that caught and recorded the exception does not make this call rethrow it.</td></tr>
   </table>
   </dd>
 </dl>
@@ -741,7 +747,7 @@ Current State enum value (kNew, kReady, kRunning, kUnknown) </dd></dl>
 
 <p>Wait (join) for the asynchronous thread to finish. </p>
 <p>Waits for the running thread to complete execution.</p>
-<p>If configured with <code><a class="el" href="#aba0dd1b62e444a8e60bfa9b8d4ae60bca21fd5719dc490acab6309268020e8099" title="Store the exception and rethrow from wait().">ExceptionPolicy::kCaptureAndRethrowFromWait</a></code>, an exception captured from the task is rethrown after the thread is joined and the process returns to the ready state.</p>
+<p>If configured with <code><a class="el" href="#aba0dd1b62e444a8e60bfa9b8d4ae60bca21fd5719dc490acab6309268020e8099" title="Store the exception and rethrow from wait().">ExceptionPolicy::kCaptureAndRethrowFromWait</a></code>, an exception that escaped the task is rethrown after the thread is joined and the process returns to the ready state. An exception the task caught and recorded is not rethrown here. Cancellation is not that exception: <code>__forced_unwind</code> keeps propagating and is not stored for this call.</p>
 <dl class="section return"><dt>Returns</dt><dd>True if the thread was joined successfully. </dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
