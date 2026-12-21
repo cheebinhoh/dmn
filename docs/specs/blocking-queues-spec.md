@@ -20,10 +20,14 @@ lock-free implementations, and in-flight operation guard.
 
 `push(const T&)` copies; `push(T&&)` forwards as a move. `pop()` waits for one
 item and throws if shutdown interrupts it. `popNoWait()` returns an empty
-optional when no item is available. `pop(count, timeout)` is an implementation
-virtual: callers must consult the selected queue contract for timeout units and
-partial-result behavior. `waitForEmpty()` waits until queued items have been
-removed and returns a cumulative count. The abstract queue's `shutdown()` sets
+optional when no item can be taken. The mutex queue does that only when empty.
+The lock-free queue also does it after shutdown nulls the tail, even if nodes
+remain. `pop(count, timeout)` is an implementation virtual. Both queues treat
+timeout 0 as wait indefinitely and a positive timeout as microseconds. An
+already-admitted bulk pop does not throw on shutdown. `waitForEmpty()` waits
+until the concrete empty condition, shutdown, or `abandonWaitForEmpty()`. The
+mutex queue returns the pop count. The lock-free queue returns the successful
+push count. The abstract queue's `shutdown()` sets
 the base shutdown flag; each concrete queue must wake/block/reject operations
 appropriately.
 
@@ -62,10 +66,15 @@ instead.
 The live FIFO is a linked list with a dummy head node and atomic head/tail
 pointers. Push/pop follow the Michael–Scott helping pattern. The public
 blocking pop actively retries and yields rather than sleeping on a condition
-variable. Bulk pop returns up to `count`, bounded by a positive microsecond
-timeout; zero waits indefinitely unless shutdown begins. Shutdown nulls the
-tail, rejects future pushes, allows waiters to leave, and waits for in-flight
-operations.
+variable. `pop()` throws when that wait ends with no item. Bulk pop returns
+up to `count`, bounded by a positive microsecond timeout; zero waits
+indefinitely unless shutdown begins. It does not throw merely because
+shutdown began. Shutdown nulls the tail, rejects future pushes, and waits for
+admitted in-flight tickets. The pop loop observes the null tail on its next
+load. `m_tail.notify_all()` does not wake that spin. A later pop does not
+drain nodes still linked from the head. The destructor frees them. The
+initializer constructor copies each element through `push()`, so it takes the
+same in-flight ticket as a later push.
 
 Removed head nodes are retired to an epoch bucket associated with the caller's
 in-flight ticket and reclaimed only when that bucket is inactive. The epoch

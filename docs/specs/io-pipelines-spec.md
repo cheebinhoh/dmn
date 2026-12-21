@@ -67,8 +67,9 @@ accumulate in the FIFO until the caller reads them. Calling `writeAt()` on a
 pipe constructed without scheduled writes enabled throws `std::logic_error`;
 use ordinary `write()` for immediate FIFO writes. The batch-count and
 pop-timeout arguments apply only to the ordinary worker loop. In scheduled
-mode the worker appends every already-due item, then takes one FIFO item, and
-waits indefinitely.
+mode each pass appends every already-due item, then takes at most one FIFO
+item. When the callback returns, the next pass starts at once if another item
+is waiting. The worker sleeps only when the FIFO is empty and nothing is due.
 
 `write()` still enters the FIFO. `writeAt()` stores the item in a deadline
 multimap. Equal deadlines keep submission order. On each wake the worker
@@ -78,7 +79,10 @@ set or jump ahead of it. This happens whether or not a callback is live, so a
 continuous FIFO stream cannot defer an already-due item once that wake has
 appended it. Items already queued, and items written while the callback is
 running, stay ahead until the next wake. With a live callback the worker then
-takes one FIFO item. `read()` can take an appended item too. Without a
+takes one FIFO item, releases the mutex, and calls the callback. That is one
+item per pass, not a drain of the FIFO. When the callback returns, the next
+pass starts immediately if another item is waiting. `read()` can take an
+appended item too, including while the callback is running. Without a
 callback, or after the callback has failed, the worker does not pop the FIFO.
 The append is not processing. `read()` cannot see an item before that append.
 After the append it is an ordinary FIFO item. A later `write()` queues behind
@@ -120,9 +124,9 @@ The pipe shutdown flag and underlying queue shutdown flag are separate
 lifecycles. The queue's in-flight guard checks its own shutdown state, so
 setting the pipe flag does not prematurely reject a non-blocking FIFO poll.
 The scheduled worker does not block inside a queue pop, so shutdown can wake
-it without closing the FIFO first. With a live callback it takes an
-already-queued FIFO item before a due scheduled item and before observing a
-stop request.
+it without closing the FIFO first. On that wake it appends already-due items
+before taking one FIFO item. It does not hand a due item to the callback
+directly.
 
 A processing callback exception stops further calls to that callback. The
 first exception is retained. `waitForEmpty()` wakes immediately and rethrows

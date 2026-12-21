@@ -9,7 +9,7 @@
  * --------
  * Dmn_BlockingQueue_Mt<T> is a thread-safe FIFO queue implementation intended
  * for use by producer and consumer threads. Key behavioral properties:
- *  - push operations are non-blocking (they will not wait for consumers).
+ *  - push operations do not wait for a consumer. They may wait for the mutex.
  *  - pop operations may block waiting for data (either indefinitely or with a
  *    timeout, depending on the API used).
  *
@@ -40,31 +40,27 @@
  *
  * Blocking and timeout semantics
  * ------------------------------
- * - pop(): Blocks until at least one item is available, then returns that
- *   item.
+ * - pop(): Blocks until an item is available, then returns it. An item still
+ *   queued is returned after shutdown. If shutdown leaves the wait with no
+ *   item, the base pop() throws std::runtime_error.
  *
- * - popNoWait(): Non-blocking pop that returns std::nullopt if the queue is
- *   empty.
+ * - popNoWait(): Returns the front item without waiting, including after
+ *   shutdown. Returns std::nullopt only when the queue is empty. Shutdown
+ *   does not detach this queue.
  *
  * - pop(count, timeout):
- *   This function attempts to retrieve up to `count` items. Its blocking and
- *   return behavior:
+ *   This function attempts to retrieve up to `count` items:
  *     1. If the queue already contains >= count items, it returns exactly
  *        `count` items immediately.
- *     2. If the queue contains 0 items, it blocks:
- *        - If timeout == 0: blocks indefinitely until at least `count` items
- *          become available (returns exactly `count`).
- *        - If timeout > 0: waits up to `timeout` microseconds for items.
- *          * If enough items are available before timeout, returns exactly
- *            `count` items.
- *          * If the timeout expires and the queue contains at least 1 item,
- *            returns however many items are currently available (between 1
- *            and `count`).
- *          * If the timeout expires and the queue is still empty, returns
- *            no item.
- *     3. If shutdown wakes a call that was already admitted, it returns up to
- *        `count` items currently in the queue, including a partial batch or an
- *        empty vector. Calls started after shutdown are rejected.
+ *     2. If it contains fewer than `count` items, including zero, it waits
+ *        until `count` items are present, shutdown begins, or the timeout
+ *        ends:
+ *        - timeout == 0: wait until `count` items are available or shutdown
+ *          begins.
+ *        - timeout > 0: wait up to `timeout` microseconds.
+ *     3. After that wait it returns up to `count` items currently queued.
+ *        That may be the full count, a partial batch, or an empty vector.
+ *        A call that starts after shutdown is rejected before it waits.
  *
  *   Note: The timeout is interpreted as a maximum time to wait for the full
  *   `count` items (measured from the first blocking wait inside the call).
@@ -147,17 +143,15 @@ public:
    *
    * Detailed semantics:
    * - count > 0 is required (asserted).
-   * - If the queue has >= count items, this returns exactly count items.
-   * - If the queue is empty:
-   *   - timeout == 0: wait indefinitely for count items (return exactly count).
-   *   - timeout > 0: wait up to timeout microseconds for items.
-   *     * If timeout expires and there is at least one item, return 1..count
-   *       items (the current queue size).
-   *     * If timeout expires and the queue is still empty, the function returns
-   *       no item.
-   * - If shutdown wakes an already-admitted call, return up to @p count items
-   *   currently in the queue. This may be a partial batch or an empty vector.
-   *   Calls started after shutdown are rejected.
+   * - If the queue already has >= count items, return exactly count items.
+   * - If it has fewer than count items, including zero, wait until count
+   *   items are present, shutdown begins, or the timeout ends.
+   *   - timeout == 0: wait until count items are available or shutdown begins.
+   *   - timeout > 0: wait up to timeout microseconds.
+   * - After the wait, return up to @p count items currently queued. That may
+   *   be the full count, a partial batch, or an empty vector. This does not
+   *   throw merely because shutdown began.
+   * - A call that starts after shutdown is rejected before it waits.
    *
    * The returned vector contains moved items removed from the queue.
    *
@@ -182,20 +176,22 @@ public:
    * cancellation still owns it. That is required on Darwin, where
    * cancellation does not run @c std::unique_lock destructors.
    *
-   * This method is called by @c Dmn_Pipe's destructor via the protected
-   * interface.
+   * This is public. Any owner may call it. The destructor calls it when
+   * shutdown has not already begun. It does not wait for an epoch. This
+   * queue has none. It waits for admitted in-flight tickets.
    */
   virtual void shutdown() override;
 
   /**
-   * @brief Wait until the queue becomes empty and return the total number of
-   * items that have passed through the queue.
+   * @brief Wait until the queue is empty, or until waiting should stop.
    *
    * This blocks until the queue is empty, shutdown is set, or
    * @c abandonWaitForEmpty() is true. The pop/push equality assert applies
    * only when the queue is empty.
    *
-   * @return The total number of items that have been passed through the queue.
+   * @return @c m_pop_count, the number of successful pops. That equals
+   * @c m_push_count only when the queue is empty. Shutdown or
+   * @c abandonWaitForEmpty() can return a smaller count while items remain.
    */
   virtual auto waitForEmpty() -> uint64_t override;
 
@@ -417,7 +413,7 @@ template <typename T> void Dmn_BlockingQueue_Mt<T>::shutdown() {
   m_empty_cond.notify_all();
   m_not_empty_cond.notify_all();
 
-  // 3. wait for all threads that already "entered the epoch" to leave
+  // 3. Wait for admitted in-flight tickets to leave. This queue has no epoch.
   this->waitForEmptyInflight();
 }
 
@@ -478,32 +474,28 @@ auto Dmn_BlockingQueue_Mt<T>::pop(size_t count,
   try {
     Dmn_Proc::testcancel();
 
-    // Wait until there are at least 'count' items OR a timeout occurs with at
-    // least one available item.
+    // A short queue still waits. The wait ends only for the full count,
+    // shutdown, or a positive timeout. It does not end because one item
+    // arrived.
+    const auto enoughOrShutdown = [this, count] {
+      return m_queue.size() >= count || this->isInflightGuardClosed();
+    };
+
     if (timeout > 0) {
-      if (m_not_empty_cond.wait_for(
-              lock, std::chrono::microseconds(timeout), [this, count] {
-                return m_queue.size() >= count || this->isInflightGuardClosed();
-              })) {
-        // do nothing and we have what we want
-      } else if (m_queue.empty()) {
-        // do nothing and fetch zero
-      } else {
-        // do nothing and fetch whatever we have
-      }
+      m_not_empty_cond.wait_for(lock, std::chrono::microseconds(timeout),
+                                enoughOrShutdown);
     } else {
-      m_not_empty_cond.wait(lock, [this, count] {
-        return m_queue.size() >= count || this->isInflightGuardClosed();
-      });
+      m_not_empty_cond.wait(lock, enoughOrShutdown);
     }
 
-    // Collect up to 'count' items (moved out).
-    while (count > 0 && (!m_queue.empty())) {
+    // Three results, chosen here rather than by empty branches:
+    // the full count, a partial batch left by timeout or shutdown, or none.
+    const auto take = std::min(count, m_queue.size());
+    ret.reserve(take);
+    for (size_t n = 0; n < take; ++n) {
       ret.push_back(std::move_if_noexcept(m_queue.front()));
       m_queue.pop_front();
       ++m_pop_count;
-
-      count--;
     }
 
     // If queue became empty as a result of this pop, notify waitForEmpty()
