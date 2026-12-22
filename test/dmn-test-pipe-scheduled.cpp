@@ -12,6 +12,7 @@
 #include <condition_variable>
 #include <functional>
 #include <future>
+#include <memory>
 #include <mutex>
 #include <stdexcept>
 #include <thread>
@@ -760,20 +761,81 @@ TEST(DmnPipeScheduledTest, ReadSeesImmediateWriteBeforeFutureScheduledItem) {
   EXPECT_LT(Clock::now(), deadline);
 }
 
+// Moved once by writeAt into the schedule, then again by the worker when it
+// appends the due item. That second move runs under the pipe mutex before
+// the FIFO push, and the mutex stays held until the push finishes.
+struct PromotionProbe {
+  int value{};
+  std::shared_ptr<std::atomic<int>> transfers{};
+
+  PromotionProbe() = default;
+  PromotionProbe(int value, std::shared_ptr<std::atomic<int>> transfers)
+      : value{value}, transfers{std::move(transfers)} {}
+
+  PromotionProbe(const PromotionProbe &other)
+      : value{other.value}, transfers{other.transfers} {
+    note();
+  }
+
+  PromotionProbe(PromotionProbe &&other) noexcept
+      : value{other.value}, transfers{std::move(other.transfers)} {
+    note();
+  }
+
+  auto operator=(const PromotionProbe &other) -> PromotionProbe & {
+    value = other.value;
+    transfers = other.transfers;
+    note();
+
+    return *this;
+  }
+
+  auto operator=(PromotionProbe &&other) noexcept -> PromotionProbe & {
+    value = other.value;
+    transfers = std::move(other.transfers);
+    note();
+
+    return *this;
+  }
+
+  void note() const {
+    if (transfers != nullptr) {
+      transfers->fetch_add(1, std::memory_order_release);
+    }
+  }
+};
+
 TEST(DmnPipeScheduledTest, LaterWriteDoesNotPassPromotedItem) {
-  Pipe pipe{"scheduled-read", {}, 1, 0, kEnableScheduledWrites};
+  using ProbePipe = dmn::Dmn_Pipe<PromotionProbe>;
+
+  ProbePipe pipe{"scheduled-read", {}, 1, 0, kEnableScheduledWrites};
+  auto transfers{std::make_shared<std::atomic<int>>(0)};
   const auto deadline{Clock::now() + std::chrono::milliseconds(40)};
-  pipe.writeAt(deadline, 1);
-  std::this_thread::sleep_until(deadline + std::chrono::milliseconds(40));
-  pipe.write(2);
+
+  pipe.writeAt(deadline, PromotionProbe{1, transfers});
+  const auto queued{transfers->load(std::memory_order_acquire)};
+  // A sleep past the deadline is not promotion. On a busy runner the worker
+  // can still be unscheduled, and write() then enters the empty FIFO first.
+  const auto limit{Clock::now() + std::chrono::seconds(2)};
+
+  while (transfers->load(std::memory_order_acquire) == queued) {
+    if (Clock::now() >= limit) {
+      FAIL() << "worker did not promote the due item";
+      return;
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+
+  pipe.write(PromotionProbe{2, nullptr});
 
   const auto first{pipe.read()};
   ASSERT_TRUE(first);
-  EXPECT_EQ(*first, 1);
+  EXPECT_EQ(first->value, 1);
 
   const auto second{pipe.read()};
   ASSERT_TRUE(second);
-  EXPECT_EQ(*second, 2);
+  EXPECT_EQ(second->value, 2);
 }
 
 TEST(DmnPipeScheduledTest, ShutdownWithoutTaskDoesNotWaitForFutureDeadline) {
