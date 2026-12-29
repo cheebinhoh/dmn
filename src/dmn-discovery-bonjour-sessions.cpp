@@ -65,6 +65,20 @@ bool sameKey(const DiscoveryServiceKey &left,
          rightDomain && *leftDomain == *rightDomain;
 }
 
+// Sample this before publishing a recoverable failure. The dispatcher can run
+// the owner callback as soon as that publish notifies, and the callback may
+// advance a fake clock. A sample taken afterward would schedule the retry
+// from the advanced clock and miss a backoff the owner has already observed.
+std::chrono::steady_clock::time_point
+retryDeadline(std::chrono::steady_clock::time_point now, unsigned seconds) {
+  const auto delay{std::chrono::seconds{seconds}};
+  if (now > std::chrono::steady_clock::time_point::max() - delay) {
+    return std::chrono::steady_clock::time_point::max();
+  }
+
+  return now + delay;
+}
+
 } // namespace
 
 // The owner joins its worker before destroying the poller or browser state.
@@ -504,6 +518,8 @@ DiscoveryBonjourPoller::DriveResult DiscoveryBonjourSessions::drive() try {
           state == DiscoveryRegistrationState::kUnavailable) {
         if (error.m_native_category ==
             DiscoveryNativeErrorCategory::kUnavailable) {
+          const auto due{
+              retryDeadline(m_clock(), registration.m_retry_seconds)};
           propagateUnavailable(error);
           registration.m_error.reset();
           auto lost{registration.m_handle.backendLost()};
@@ -514,13 +530,7 @@ DiscoveryBonjourPoller::DriveResult DiscoveryBonjourSessions::drive() try {
               return std::unexpected{lost.error()};
             }
           } else {
-            const auto now{m_clock()};
-            const auto delay{
-                std::chrono::seconds{registration.m_retry_seconds}};
-            registration.m_retry_due =
-                now > std::chrono::steady_clock::time_point::max() - delay
-                    ? std::chrono::steady_clock::time_point::max()
-                    : now + delay;
+            registration.m_retry_due = due;
             registration.m_retry_seconds =
                 std::min(registration.m_retry_seconds * 2, 30u);
             next = std::chrono::steady_clock::time_point::min();
@@ -734,7 +744,9 @@ DiscoveryBonjourPoller::DriveResult DiscoveryBonjourSessions::drive() try {
           current.m_delivery.m_state == DiscoveryDeliveryState::kRunning) {
         const bool recoverable{error.m_native_category ==
                                DiscoveryNativeErrorCategory::kUnavailable};
+        std::optional<std::chrono::steady_clock::time_point> retryAt;
         if (recoverable) {
+          retryAt = retryDeadline(m_clock(), browser.m_retry_seconds);
           propagateUnavailable(error);
           browser.m_error.reset();
           next = std::chrono::steady_clock::time_point::min();
@@ -747,16 +759,11 @@ DiscoveryBonjourPoller::DriveResult DiscoveryBonjourSessions::drive() try {
               after.m_delivery.m_state == DiscoveryDeliveryState::kRunning) {
             return std::unexpected{reported.error()};
           }
-        } else if (recoverable) {
-          const auto now{m_clock()};
-          const auto delay{std::chrono::seconds{browser.m_retry_seconds}};
-          browser.m_retry_due =
-              now > std::chrono::steady_clock::time_point::max() - delay
-                  ? std::chrono::steady_clock::time_point::max()
-                  : now + delay;
+        } else if (retryAt) {
+          browser.m_retry_due = *retryAt;
           browser.m_retry_seconds = std::min(browser.m_retry_seconds * 2, 30u);
           if (!next || *browser.m_retry_due < *next) {
-            next = browser.m_retry_due;
+            next = *retryAt;
           }
         }
       }

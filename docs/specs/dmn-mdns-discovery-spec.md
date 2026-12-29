@@ -754,7 +754,10 @@ guarantee is accepted until the relevant platform tests demonstrate it.
    do not rely on an unscoped blocking `getaddrinfo()` for `.local` identity.
    Recreate the address lookup when the SRV target changes; callbacks from
    older generations cannot contribute addresses. Immediate/asynchronous
-   failures use the same retry/cancellation rules as Linux.
+   failures use the same retry/cancellation rules as Linux. Commit a
+   recoverable backoff from the worker clock before publishing the failure.
+   A client that advances a fake clock after observing that failure must not
+   be able to extend the already committed delay.
 4. Process references using the owned socket event loop and
    `DNSServiceProcessResult`; cancel/deallocate every browser, resolver,
    query, address lookup and registration exactly once.
