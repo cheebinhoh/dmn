@@ -33,7 +33,10 @@ namespace dmn::detail {
 /**
  * @brief Worker-owned Bonjour browser and registration integration.
  *
- * The owner must coordinate destruction with calls.
+ * The owner must coordinate destruction with calls. Recoverable daemon
+ * loss commits its backoff from the worker clock before the failure
+ * notification is published, so a callback that advances a fake clock cannot
+ * extend that delay.
  */
 class DiscoveryBonjourSessions {
 public:

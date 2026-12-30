@@ -289,6 +289,46 @@ struct DiscoveryBonjourRef {
 namespace {
 using namespace dmn::detail;
 
+// A failed assertion used to leave these raw mock pointers aimed at destroyed
+// stack state. The next test then crashed or closed a reused descriptor.
+class ResetBonjourFakes final : public testing::EmptyTestEventListener {
+public:
+  void OnTestEnd(const testing::TestInfo &) override {
+    g_next_browse_ref = nullptr;
+    g_browse_refs.clear();
+    g_browse_ref_index = 0;
+    g_browse_error = 0;
+    g_browse_calls = 0;
+    g_browse_immediate = false;
+    g_second_browse_call = nullptr;
+    g_next_record_ref = nullptr;
+    g_record_error = 0;
+    g_record_refs.clear();
+    g_record_ref_index = 0;
+    g_record_started = nullptr;
+    g_next_address_ref = nullptr;
+    g_address_started = nullptr;
+    g_deallocation_ref = nullptr;
+    g_deallocation_event = nullptr;
+    g_next_register_ref = nullptr;
+    g_register_refs.clear();
+    g_register_ref_index = 0;
+    g_register_error = 0;
+    g_register_calls = 0;
+    g_register_immediate = false;
+    g_register_started = nullptr;
+    g_second_register_call = nullptr;
+  }
+};
+
+struct InstallResetBonjourFakes {
+  InstallResetBonjourFakes() {
+    testing::UnitTest::GetInstance()->listeners().Append(new ResetBonjourFakes);
+  }
+};
+
+const InstallResetBonjourFakes g_installResetBonjourFakes{};
+
 TEST(DmnDiscoveryBonjourTest, NativeAdapterUsesDnsServiceReferenceOperations) {
   _DNSServiceRef_t native{17, -42, 0, 0};
   auto api{makeDiscoveryBonjourApi()};
@@ -1826,6 +1866,9 @@ TEST(DmnDiscoveryBonjourTest, BrowseSessionBacksOffRepeatedDaemonFailures) {
   ASSERT_EQ(firstFuture.wait_for(std::chrono::seconds{3}),
             std::future_status::ready);
   EXPECT_EQ(g_browse_calls.load(), 1);
+  // The failure callback may already have run. The backoff must still be the
+  // one-second deadline committed before that callback, not one second after
+  // this advance.
   seconds = 1;
   EXPECT_FALSE(session->refresh({"Missing", "_ipp._tcp", "local.", 7}));
   ASSERT_EQ(secondFuture.wait_for(std::chrono::seconds{3}),
@@ -1850,6 +1893,37 @@ TEST(DmnDiscoveryBonjourTest, BrowseSessionBacksOffRepeatedDaemonFailures) {
   EXPECT_EQ(ref.m_deallocated, 1);
   ASSERT_EQ(close(fds[0]), 0);
   ASSERT_EQ(close(fds[1]), 0);
+}
+
+TEST(DmnDiscoveryBonjourTest,
+     BrowseSessionBackoffIgnoresClockMovedByFailureCallback) {
+  g_browse_error = kDNSServiceErr_ServiceNotRunning;
+  g_browse_calls = 0;
+  g_second_browse_call = nullptr;
+  std::atomic<int> seconds{0};
+  std::promise<void> secondAttempt;
+  auto secondFuture{secondAttempt.get_future()};
+  g_second_browse_call = &secondAttempt;
+  auto owner{DiscoveryBonjourSessions::create(DiscoveryOptions{}, [&] {
+    return std::chrono::steady_clock::time_point{} +
+           std::chrono::seconds{seconds.load()};
+  })};
+  ASSERT_TRUE(owner);
+  auto session{(*owner)->browse(
+      {"_ipp._tcp", "local.", 7}, [&](DiscoveryDelivery event) {
+        if (event.m_control == DiscoveryControl::kBackendUnavailable) {
+          seconds = 1;
+        }
+      })};
+  ASSERT_TRUE(session);
+  EXPECT_FALSE(session->refresh({"Missing", "_ipp._tcp", "local.", 7}));
+  ASSERT_EQ(secondFuture.wait_for(std::chrono::seconds{3}),
+            std::future_status::ready);
+  ASSERT_TRUE(session->stop());
+  ASSERT_TRUE((*owner)->shutdown());
+  EXPECT_EQ(g_browse_calls.load(), 2);
+  g_second_browse_call = nullptr;
+  g_browse_error = 0;
 }
 
 TEST(DmnDiscoveryBonjourTest, RecoveryAcceptsImmediateNativeBrowseCallback) {
