@@ -134,28 +134,27 @@ Epoch-based reclamation (implementation notes)</h2></td></tr>
 <p>Note that the m_epochData.m_id is a running counter, but multiple consecutive m_id will be derived into a same epochIndex that is used to reference the entry in the m_epochReclaimNode and m_epochInFlightCount.</p>
 <p>Such design allows us to have configuration in time (s_epochTimeScale) and space (s_epochIdScale) when deriving the epochIndex where multiple calls in short proximity in time are same epoch, but uses the space factor to make sure that we do not have a large number of retired nodes waiting to be freed. </p>
 </td></tr>
-<tr class="memitem:a8f01b013d89cedd6c565128df1d10cf5" id="r_a8f01b013d89cedd6c565128df1d10cf5"><td class="memItemLeft" align="right" valign="top"><a id="a8f01b013d89cedd6c565128df1d10cf5" name="a8f01b013d89cedd6c565128df1d10cf5"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>Dmn_BlockingQueue_Lf</b> ()</td></tr>
-<tr class="memdesc:a8f01b013d89cedd6c565128df1d10cf5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Default constructor: initialises the sentinel head/tail node and epoch bookkeeping structures. <br /></td></tr>
-<tr class="memitem:af8431b8a4f89439bbfcd47dc249a4292" id="r_af8431b8a4f89439bbfcd47dc249a4292"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af8431b8a4f89439bbfcd47dc249a4292">Dmn_BlockingQueue_Lf</a> (std::initializer_list&lt; T &gt; list)</td></tr>
-<tr class="memdesc:af8431b8a4f89439bbfcd47dc249a4292"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct and populate the queue from an initializer list.  <br /></td></tr>
+<tr class="memitem:a3dd82b495a1d95ab32563bd1cb68b664" id="r_a3dd82b495a1d95ab32563bd1cb68b664"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3dd82b495a1d95ab32563bd1cb68b664">Dmn_BlockingQueue_Lf</a> (long spinBeforeWaitUs=0)</td></tr>
+<tr class="memdesc:a3dd82b495a1d95ab32563bd1cb68b664"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct an empty queue.  <br /></td></tr>
+<tr class="memitem:a694ab537fda97ae860f620e3ddb5b941" id="r_a694ab537fda97ae860f620e3ddb5b941"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a694ab537fda97ae860f620e3ddb5b941">Dmn_BlockingQueue_Lf</a> (std::initializer_list&lt; T &gt; list, long spinBeforeWaitUs=0)</td></tr>
+<tr class="memdesc:a694ab537fda97ae860f620e3ddb5b941"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct and populate the queue from an initializer list.  <br /></td></tr>
 <tr class="memitem:afa20688923154394c5d20a81e1aca09e" id="r_afa20688923154394c5d20a81e1aca09e"><td class="memItemLeft" align="right" valign="top"><a id="afa20688923154394c5d20a81e1aca09e" name="afa20688923154394c5d20a81e1aca09e"></a>
 virtual&#160;</td><td class="memItemRight" valign="bottom"><b>~Dmn_BlockingQueue_Lf</b> () noexcept</td></tr>
 <tr class="memdesc:afa20688923154394c5d20a81e1aca09e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy the queue; triggers shutdown and reclaims all nodes. <br /></td></tr>
 <tr class="memitem:aac421bbed2f3de3efe0d5527ea0d240d" id="r_aac421bbed2f3de3efe0d5527ea0d240d"><td class="memItemLeft" align="right" valign="top"><a id="aac421bbed2f3de3efe0d5527ea0d240d" name="aac421bbed2f3de3efe0d5527ea0d240d"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>Dmn_BlockingQueue_Lf</b> (const Dmn_BlockingQueue_Lf&lt; T &gt; &amp;obj)=delete</td></tr>
 <tr class="memitem:a00c503201d977c95fa9754be344755d8" id="r_a00c503201d977c95fa9754be344755d8"><td class="memItemLeft" align="right" valign="top"><a id="a00c503201d977c95fa9754be344755d8" name="a00c503201d977c95fa9754be344755d8"></a>
-<a class="el" href="#a8f01b013d89cedd6c565128df1d10cf5">Dmn_BlockingQueue_Lf</a>&lt; T &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="#a8f01b013d89cedd6c565128df1d10cf5">Dmn_BlockingQueue_Lf</a>&lt; T &gt; &amp;obj)=delete</td></tr>
+<a class="el" href="#a3dd82b495a1d95ab32563bd1cb68b664">Dmn_BlockingQueue_Lf</a>&lt; T &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="#a3dd82b495a1d95ab32563bd1cb68b664">Dmn_BlockingQueue_Lf</a>&lt; T &gt; &amp;obj)=delete</td></tr>
 <tr class="memitem:aba4543168ad5c211dfc84d2d93c55ad7" id="r_aba4543168ad5c211dfc84d2d93c55ad7"><td class="memItemLeft" align="right" valign="top"><a id="aba4543168ad5c211dfc84d2d93c55ad7" name="aba4543168ad5c211dfc84d2d93c55ad7"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>Dmn_BlockingQueue_Lf</b> (Dmn_BlockingQueue_Lf&lt; T &gt; &amp;&amp;obj)=delete</td></tr>
 <tr class="memitem:a90f16972c05c12c6276fa256181ecaf6" id="r_a90f16972c05c12c6276fa256181ecaf6"><td class="memItemLeft" align="right" valign="top"><a id="a90f16972c05c12c6276fa256181ecaf6" name="a90f16972c05c12c6276fa256181ecaf6"></a>
-<a class="el" href="#a8f01b013d89cedd6c565128df1d10cf5">Dmn_BlockingQueue_Lf</a>&lt; T &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="#a8f01b013d89cedd6c565128df1d10cf5">Dmn_BlockingQueue_Lf</a>&lt; T &gt; &amp;&amp;obj)=delete</td></tr>
+<a class="el" href="#a3dd82b495a1d95ab32563bd1cb68b664">Dmn_BlockingQueue_Lf</a>&lt; T &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (<a class="el" href="#a3dd82b495a1d95ab32563bd1cb68b664">Dmn_BlockingQueue_Lf</a>&lt; T &gt; &amp;&amp;obj)=delete</td></tr>
 <tr class="memitem:a2c69dfa5fe6aab130f85d476034531a7" id="r_a2c69dfa5fe6aab130f85d476034531a7"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2c69dfa5fe6aab130f85d476034531a7">pop</a> (size_t count, long timeout=0) -&gt; std::vector&lt; T &gt; override</td></tr>
 <tr class="memdesc:a2c69dfa5fe6aab130f85d476034531a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pop up to <code class="param">count</code> items, optionally bounded by a timeout.  <br /></td></tr>
 <tr class="memitem:a8f8a9e7e65653655d215f36e60903426" id="r_a8f8a9e7e65653655d215f36e60903426"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8f8a9e7e65653655d215f36e60903426">shutdown</a> () override</td></tr>
 <tr class="memdesc:a8f8a9e7e65653655d215f36e60903426"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stop admission and wait for calls that already entered.  <br /></td></tr>
 <tr class="memitem:a01136ab99c8d9617a24b49218feeda38" id="r_a01136ab99c8d9617a24b49218feeda38"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a01136ab99c8d9617a24b49218feeda38">waitForEmpty</a> () -&gt; uint64_t override</td></tr>
-<tr class="memdesc:a01136ab99c8d9617a24b49218feeda38"><td class="mdescLeft">&#160;</td><td class="mdescRight">Busy-wait until the queue becomes empty.  <br /></td></tr>
+<tr class="memdesc:a01136ab99c8d9617a24b49218feeda38"><td class="mdescLeft">&#160;</td><td class="mdescRight">Busy-wait until the queue is empty, shutdown begins, or <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty()</a> is true.  <br /></td></tr>
 <tr class="memitem:aab6cb2147147155c19171806b2543067" id="r_aab6cb2147147155c19171806b2543067"><td class="memItemLeft" align="right" valign="top"><a id="aab6cb2147147155c19171806b2543067" name="aab6cb2147147155c19171806b2543067"></a>
 virtual auto&#160;</td><td class="memItemRight" valign="bottom"><b>popOptional</b> (bool wait) -&gt; std::optional&lt; T &gt; override</td></tr>
 <tr class="memdesc:aab6cb2147147155c19171806b2543067"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wrapper to internal <a class="el" href="#aab6cb2147147155c19171806b2543067" title="Wrapper to internal popOptional() that requires inflight guard object.">popOptional()</a> that requires inflight guard object. <br /></td></tr>
@@ -204,8 +203,43 @@ Additional Inherited Members</h2></td></tr>
 class dmn::Dmn_BlockingQueue_Lf&lt; T &gt;</div><p>Lock-Free Thread-safe FIFO queue. </p>
 <p>Template parameter T is the stored item type. </p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
-<a id="af8431b8a4f89439bbfcd47dc249a4292" name="af8431b8a4f89439bbfcd47dc249a4292"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af8431b8a4f89439bbfcd47dc249a4292">&#9670;&#160;</a></span>Dmn_BlockingQueue_Lf()</h2>
+<a id="a3dd82b495a1d95ab32563bd1cb68b664" name="a3dd82b495a1d95ab32563bd1cb68b664"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3dd82b495a1d95ab32563bd1cb68b664">&#9670;&#160;</a></span>Dmn_BlockingQueue_Lf() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classdmn_1_1Dmn__BlockingQueue__Lf.html">dmn::Dmn_BlockingQueue_Lf</a>&lt; T &gt;::Dmn_BlockingQueue_Lf </td>
+          <td>(</td>
+          <td class="paramtype">long</td>          <td class="paramname"><span class="paramname"><em>spinBeforeWaitUs</em></span><span class="paramdefsep"> = </span><span class="paramdefval">0</span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel explicit">explicit</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Construct an empty queue. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">spinBeforeWaitUs</td><td>Microseconds an empty indefinite pop may spin before m_tail.wait(). 0, the default, never parks: the pop keeps spinning. 1 means spin for up to 1 microsecond, then park. The value is a cap. It is not an exact sleep. A negative value fails an assert. Pass it in parentheses. Braces select the initializer-list constructor when T can be constructed from a long. This is not an argument of <a class="el" href="#a2c69dfa5fe6aab130f85d476034531a7" title="Pop up to count items, optionally bounded by a timeout.">pop()</a>; the mutex queue has no equivalent. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a694ab537fda97ae860f620e3ddb5b941" name="a694ab537fda97ae860f620e3ddb5b941"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a694ab537fda97ae860f620e3ddb5b941">&#9670;&#160;</a></span>Dmn_BlockingQueue_Lf() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -215,14 +249,24 @@ template&lt;typename T&gt; </div>
         <tr>
           <td class="memname"><a class="el" href="classdmn_1_1Dmn__BlockingQueue__Lf.html">dmn::Dmn_BlockingQueue_Lf</a>&lt; T &gt;::Dmn_BlockingQueue_Lf </td>
           <td>(</td>
-          <td class="paramtype">std::initializer_list&lt; T &gt;</td>          <td class="paramname"><span class="paramname"><em>list</em></span></td><td>)</td>
+          <td class="paramtype">std::initializer_list&lt; T &gt;</td>          <td class="paramname"><span class="paramname"><em>list</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">long</td>          <td class="paramname"><span class="paramname"><em>spinBeforeWaitUs</em></span><span class="paramdefsep"> = </span><span class="paramdefval">0</span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
 <p>Construct and populate the queue from an initializer list. </p>
-<p>Each element is copied through <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a9b21173276eb14668e55250512e6fc3e">push()</a>. That takes the same in-flight ticket as a later push. Construction is still single-threaded, but the gate is not skipped, so a later change that publishes this before the loop finishes does not need a special path. </p>
+<p>Each element is copied through <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a9b21173276eb14668e55250512e6fc3e">push()</a>. That takes the same in-flight ticket as a later push. Construction is still single-threaded, but the gate is not skipped, so a later change that publishes this before the loop finishes does not need a special path.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">spinBeforeWaitUs</td><td>Same contract as the empty constructor. 0 never parks. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>
@@ -368,6 +412,7 @@ template&lt;typename T&gt; </div>
 </ul>
 <p>If the timeout elapses (or shutdown begins) and at least one item was dequeued, the returned vector contains the items obtained so far.</p>
 <p>If no item was dequeued before timeout/shutdown, the returned vector is empty.</p>
+<p>An empty indefinite call (timeout == 0) uses blockUntilTailChanges(). That spins, then parks on m_tail only when the constructor budget is positive. A positive timeout does not use that budget and does not park: atomic::wait has no deadline. The budget does not shorten the timeout. A positive timeout is measured from the start of the call and includes time spent taking items.</p>
 <dl class="section warning"><dt>Warning</dt><dd>The returned items are not guaranteed to be consecutive relative to other concurrent consumers. This function only returns items successfully dequeued by the calling thread.</dd></dl>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
@@ -566,7 +611,7 @@ template&lt;typename T&gt; </div>
 </div><div class="memdoc">
 
 <p>Stop admission and wait for calls that already entered. </p>
-<p>Sets the shutdown flag, stores nullptr in the tail, and waits for admitted in-flight tickets to leave. A pop that is spinning sees the null tail on its next load. notify_all() does not wake that loop. It remains for a future atomic wait.</p>
+<p>Sets the shutdown flag, stores nullptr in the tail, and waits for admitted in-flight tickets to leave. A spinning pop sees the null tail on its next load. notify_all() wakes a pop that already parked in m_tail.wait() after a positive spin budget. A single-item pop woken that way returns no item. A bulk pop returns items it already took.</p>
 <p>A later <a class="el" href="#a2c69dfa5fe6aab130f85d476034531a7" title="Pop up to count items, optionally bounded by a timeout.">pop()</a> throws. A later pop(count, timeout) returns what it already took, or an empty vector. Nodes still linked from the head are not drained. The destructor frees them. </p>
 
 <p>Reimplemented from <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#ad42c30b1169bb56646b90f38d45cfc6a">dmn::Dmn_BlockingQueue&lt; Dmn_BlockingQueue_Lf&lt; std::string &gt;, std::string &gt;</a>.</p>
@@ -598,7 +643,7 @@ template&lt;typename T&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Busy-wait until the queue becomes empty. </p>
+<p>Busy-wait until the queue is empty, shutdown begins, or <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty()</a> is true. </p>
 <p>This method waits until the outstanding-item count reaches zero. It may run concurrently with consumers. It also returns when shutdown begins or <a class="el" href="classdmn_1_1Dmn__BlockingQueue.html#a3127e02bb4c1fad37fe5c22dc27ead19">abandonWaitForEmpty()</a> is true, even if items remain. The return is the successful push count, not the number consumed. Producers must be stopped before calling this method and kept stopped until it returns; otherwise a producer may enqueue after the zero observation.</p>
 <p>The in-flight ticket protects this call from teardown and the item count avoids reading queue nodes that may be reclaimed by the epoch mechanism.</p>
 <dl class="section return"><dt>Returns</dt><dd>Total number of successful pushes observed by this queue since construction. </dd></dl>

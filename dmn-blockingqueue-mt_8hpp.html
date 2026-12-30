@@ -138,7 +138,7 @@ Synchronization and semantics</h2>
 <ul>
 <li>A mutex (m_mutex) protects the internal std::deque&lt;T&gt; m_queue and associated counters (m_push_count, m_pop_count).</li>
 <li>Two condition variables are used:<ul>
-<li>m_not_empty_cond: signaled on push. pop(), popOptional(), and pop(count, timeout) wait on it.</li>
+<li>m_not_empty_cond: signaled on push and when a pop leaves items. pop(), popOptional(), and pop(count, timeout) wait on it. Those waits do not share one predicate, so every signal is notify_all. notify_one can wake a bulk waiter that still needs more items; that waiter sleeps again and does not wake the others.</li>
 <li>m_empty_cond: signaled when the queue becomes empty; used by waitForEmpty() to wait until all outstanding items have been consumed.</li>
 </ul>
 </li>
@@ -147,12 +147,12 @@ Synchronization and semantics</h2>
 <li>m_pop_count: incremented on every successful pop. waitForEmpty() asserts m_pop_count == m_push_count only when it returns because the queue is empty. Shutdown or abandonWaitForEmpty() can return with items left.</li>
 </ul>
 </li>
-<li>shutdown() sets the shutdown flag while holding m_mutex, then notifies and waits for admitted operations to leave. push(), pop(), and waitForEmpty() register a pthread cleanup handler that unlocks m_mutex if cancellation still owns it. Darwin cancellation does not run std::unique_lock destructors, so without that handler shutdown() would deadlock on the mutex a cancelled waiter abandoned.</li>
+<li>shutdown() sets the shutdown flag while holding m_mutex, then notifies, then waits for admitted push() and pop() tickets. waitForEmpty() does not take a ticket, so shutdown wakes it but does not wait for it. push(), pop(), and waitForEmpty() register a pthread cleanup handler that unlocks m_mutex if cancellation still owns it. Darwin cancellation does not run std::unique_lock destructors, so without that handler shutdown() would deadlock on the mutex a cancelled waiter abandoned.</li>
 </ul>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md10"></a>
 Blocking and timeout semantics</h2>
 <ul>
-<li>pop(): Blocks until an item is available, then returns it. An item still queued is returned after shutdown. If shutdown leaves the wait with no item, the base pop() throws std::runtime_error.</li>
+<li>pop(): Blocks until an item is available or shutdown is set. An item already queued when the call looks is returned, including after shutdown. A waiting call does not take an item if the shutdown flag is already set when the wait returns, even if the deque is not empty. The base pop() then throws std::runtime_error.</li>
 <li>popNoWait(): Returns the front item without waiting, including after shutdown. Returns std::nullopt only when the queue is empty. Shutdown does not detach this queue.</li>
 <li><p class="startli">pop(count, timeout): This function attempts to retrieve up to <span class="tt">count</span> items:</p><ol type="1">
 <li>If the queue already contains &gt;= count items, it returns exactly <span class="tt">count</span> items immediately.</li>
@@ -163,7 +163,7 @@ Blocking and timeout semantics</h2>
 </li>
 <li>After that wait it returns up to <span class="tt">count</span> items currently queued. That may be the full count, a partial batch, or an empty vector. A call that starts after shutdown is rejected before it waits.</li>
 </ol>
-<p class="startli">Note: The timeout is interpreted as a maximum time to wait for the full <span class="tt">count</span> items (measured from the first blocking wait inside the call). A zero timeout value means "wait forever".</p>
+<p class="startli">Note: A positive timeout is only the condition wait, measured when that wait starts. Time spent moving items afterward is not charged. If the queue already has <span class="tt">count</span> items, there is no wait. A zero timeout means "wait forever". push() and a pop that leaves items call notify_all on the condition shared with pop(). A bulk waiter and a single-item pop do not share a predicate, so waking only one waiter can leave the single-item pop blocked while an item is queued.</p>
 </li>
 </ul>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md11"></a>

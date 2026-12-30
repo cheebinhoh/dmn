@@ -120,12 +120,12 @@ Design pattern</h2>
 </ul>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md13"></a>
 Static polymorphism</h2>
-<p>We use Curiously Recurring Template Pattern (CRTP) to achieve static polymorphism that effectively offsets the runtime overhead of vtable lookup by moving the function dispatch to compile time.</p>
+<p>CRTP lets the final public methods call the concrete queue without a second virtual hop. pop(), push(), and popNoWait() are final and static_cast to the derived type. popOptional(), pushCopy(), and pushMove() are still virtual hooks, so those calls can use the vtable unless the compiler devirtualizes them.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md14"></a>
 Move and copy behavior</h2>
 <ul>
 <li>push(const T&amp;): Accepts a const lvalue and enqueues it by copy. Passing a plain lvalue such as <span class="tt">push(item)</span> will bind to this overload and copy the item into the queue.</li>
-<li>push(T&amp;&amp;): Accepts an rvalue and enqueues it using move semantics when possible. Concrete implementations may employ strategies such as <span class="tt">std::move_if_noexcept</span>, which can fall back to copying for types with throwing move constructors. To move from an lvalue, call <span class="tt">push(std::move(item))</span> so that this rvalue overload is selected. </li>
+<li>push(T&amp;&amp;): Accepts an rvalue and std::move's it into the queue. Neither queue uses move_if_noexcept on push. A throwing move can leave the caller's object moved-from. move_if_noexcept is used only when an item is taken out. To move from an lvalue, call push(std::move(item)). </li>
 </ul>
 </div></div><!-- contents -->
 </div><!-- doc-content -->

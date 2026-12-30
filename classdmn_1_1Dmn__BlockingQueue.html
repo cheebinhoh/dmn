@@ -109,7 +109,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a9b21173276eb14668e55250512e6fc3e" id="r_a9b21173276eb14668e55250512e6fc3e"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b21173276eb14668e55250512e6fc3e">push</a> (const T &amp;item) final</td></tr>
 <tr class="memdesc:a9b21173276eb14668e55250512e6fc3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy and enqueue the const lvalue item into the tail of the queue.  <br /></td></tr>
 <tr class="memitem:a36227293543dbac3d4132b501ca78251" id="r_a36227293543dbac3d4132b501ca78251"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a36227293543dbac3d4132b501ca78251">push</a> (T &amp;&amp;item) final</td></tr>
-<tr class="memdesc:a36227293543dbac3d4132b501ca78251"><td class="mdescLeft">&#160;</td><td class="mdescRight">Enqueue an rvalue item into the tail of the queue via move semantics.  <br /></td></tr>
+<tr class="memdesc:a36227293543dbac3d4132b501ca78251"><td class="mdescLeft">&#160;</td><td class="mdescRight">Move an rvalue item into the tail of the queue.  <br /></td></tr>
 <tr class="memitem:ad42c30b1169bb56646b90f38d45cfc6a" id="r_ad42c30b1169bb56646b90f38d45cfc6a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad42c30b1169bb56646b90f38d45cfc6a">shutdown</a> ()</td></tr>
 <tr class="memdesc:ad42c30b1169bb56646b90f38d45cfc6a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Flag the m_shutdown flag and shutdown the object to prevent further use prior to initializing the teardown.  <br /></td></tr>
 <tr class="memitem:aec70bc8ab391e91af61d5da42a9c3c25" id="r_aec70bc8ab391e91af61d5da42a9c3c25"><td class="memItemLeft" align="right" valign="top">virtual auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aec70bc8ab391e91af61d5da42a9c3c25">waitForEmpty</a> () -&gt; std::uint64_t</td></tr>
@@ -134,8 +134,8 @@ Protected Member Functions</h2></td></tr>
 <div class="textblock"><div class="compoundTemplParams">template&lt;typename Derived, typename T&gt;<br />
 class dmn::Dmn_BlockingQueue&lt; Derived, T &gt;</div><p><a class="el" href="classdmn_1_1Dmn__BlockingQueue.html" title="Dmn_BlockingQueue is the top-level class for the abstraction and implementation classes in the Bridge...">Dmn_BlockingQueue</a> is the top-level class for the abstraction and implementation classes in the Bridge pattern, using CRTP to achieve static polymorphism. </p>
 <ul>
-<li>There are a set of primitive methods to be overridden by concrete implementation subclasses. Those methods are protected virtual implementation hooks and are defined in this class with CRTP to achieve static polymorphism when calling subclass implementations. They correspond to methods in the implementation tree in the Bridge design pattern.</li>
-<li>There are a set of composite methods that are marked as final and implemented in terms of primitive methods. These correspond to methods in the abstraction tree in the Bridge design pattern. </li>
+<li>The primitive hooks are still virtual: <a class="el" href="#a6b95f579fc1899d9799540ce25c7943b" title="Remove and return the front item, optionally blocking until one is available.">popOptional()</a>, <a class="el" href="#ab337404901fdbb7b2898abc660de178b" title="Enqueue a copy of item at the tail of the queue.">pushCopy()</a>, and <a class="el" href="#a3ea9c2f330b03945a3727b08d5c20dc7" title="Enqueue item at the tail of the queue using move semantics.">pushMove()</a>. CRTP names the derived type, but a call through those hooks can still use the vtable.</li>
+<li>The composite methods <a class="el" href="#ac5e4917d4e2247327fc3c12ffe614fda" title="Remove and return the front item, waiting until an item is available.">pop()</a>, <a class="el" href="#a9b21173276eb14668e55250512e6fc3e" title="Copy and enqueue the const lvalue item into the tail of the queue.">push()</a>, and <a class="el" href="#a1e87c82f8b03427f2b19510fe82f567f" title="Attempt to pop a single item without waiting.">popNoWait()</a> are final. They static_cast to the derived type and call those hooks. </li>
 </ul>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a3127e02bb4c1fad37fe5c22dc27ead19" name="a3127e02bb4c1fad37fe5c22dc27ead19"></a>
@@ -258,11 +258,12 @@ template&lt;typename Derived, typename T&gt; </div>
 </div><div class="memdoc">
 
 <p>Remove and return the front item, waiting until an item is available. </p>
-<p>If the queue is empty, this call waits until an item is pushed or the wait ends with no item. An item still present is returned, including after shutdown. An empty result throws.</p>
+<p>If the queue is empty, this call waits until an item is pushed or the wait ends with no item. An empty result throws.</p>
+<p>The mutex queue returns an item it finds already queued, including after shutdown. If it was waiting and the shutdown flag is already set when that wait returns, it leaves a concurrently queued item in the deque and this method throws. The lock-free queue throws after shutdown nulls the tail, even if nodes remain linked from the head.</p>
 <dl class="section return"><dt>Returns</dt><dd>The dequeued item.</dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>If the wait ends with no item. Shutdown is the usual cause. A queued item is not discarded by this method. </td></tr>
+    <tr><td class="paramname">std::runtime_error</td><td>If the wait ends with no item. Shutdown is the usual cause. See above for an item left behind. </td></tr>
   </table>
   </dd>
 </dl>
@@ -302,7 +303,7 @@ template&lt;typename Derived, typename T&gt; </div>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">count</td><td>Maximum number of items to pop. </td></tr>
-    <tr><td class="paramname">timeout</td><td>Optional timeout in microseconds. Both implementations treat 0 as wait indefinitely. A positive timeout may return a partial or empty vector. Shutdown of an already-admitted call does not throw here. See the selected queue for whether remaining items are drained.</td></tr>
+    <tr><td class="paramname">timeout</td><td>Optional timeout in microseconds. Both implementations treat 0 as wait indefinitely. A positive timeout may return a partial or empty vector. Shutdown of an already-admitted call does not throw here. See the selected queue for whether remaining items are drained. The lock-free spin budget is a constructor argument, not this timeout. It applies only to an indefinite lock-free pop. A positive timeout never parks on the lock-free tail. The mutex timeout measures only the condition wait. The lock-free timeout is measured from the start of the call and includes time spent taking items. A negative timeout is not a supported contract. <code class="param">count</code> must be greater than 0. That check is an assert and disappears when NDEBUG is set.</td></tr>
   </table>
   </dd>
 </dl>
@@ -369,11 +370,11 @@ template&lt;typename Derived, typename T&gt; </div>
 <p>Subclasses must implement this primitive. The composite public methods <a class="el" href="#ac5e4917d4e2247327fc3c12ffe614fda" title="Remove and return the front item, waiting until an item is available.">pop()</a> and <a class="el" href="#a1e87c82f8b03427f2b19510fe82f567f" title="Attempt to pop a single item without waiting.">popNoWait()</a> delegate here.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">wait</td><td>If <code>true</code>, block until an item is available; otherwise return <code>std::nullopt</code> immediately when the queue is empty. </td></tr>
+    <tr><td class="paramname">wait</td><td>If <code>true</code>, block until an item is available or the wait should end; otherwise return <code>std::nullopt</code> immediately when no item can be taken. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>An <code>optional</code> containing the dequeued item, or <code>std::nullopt</code> if the queue is empty (when <code class="param">wait</code> is <code>false</code>) or shutdown while waiting (when <code class="param">wait</code> is <code>true</code>). </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>An <code>optional</code> containing the dequeued item, or <code>std::nullopt</code>. The mutex queue returns an item it already sees queued, including after shutdown. If it was waiting and the shutdown flag is already set when the wait returns, it returns <code>std::nullopt</code> and leaves that item. The lock-free queue returns <code>std::nullopt</code> after shutdown nulls the tail, even if nodes remain, and also when <code class="param">wait</code> is false and the queue is empty. </dd></dl>
 
 <p>Reimplemented in <a class="el" href="classdmn_1_1Dmn__BlockingQueue__Mt.html#a00f8a147a6000229314e9886722b0c15">dmn::Dmn_BlockingQueue_Mt&lt; dmn::Dmn_Runtime_Job &gt;</a>, and <a class="el" href="classdmn_1_1Dmn__BlockingQueue__Mt.html#a00f8a147a6000229314e9886722b0c15">dmn::Dmn_BlockingQueue_Mt&lt; T &gt;</a>.</p>
 
@@ -439,7 +440,8 @@ template&lt;typename Derived, typename T&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Enqueue an rvalue item into the tail of the queue via move semantics. </p>
+<p>Move an rvalue item into the tail of the queue. </p>
+<p>This is std::move, not move_if_noexcept. A throwing move can leave the caller's object moved-from. move_if_noexcept is used only when taking an item out.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">item</td><td>The rvalue item to be enqueued. </td></tr>
@@ -513,7 +515,7 @@ template&lt;typename Derived, typename T&gt; </div>
 </div><div class="memdoc">
 
 <p>Enqueue <code class="param">item</code> at the tail of the queue using move semantics. </p>
-<p>Subclasses must implement this primitive. The public <a class="el" href="#a36227293543dbac3d4132b501ca78251" title="Enqueue an rvalue item into the tail of the queue via move semantics.">push(T&amp;&amp;)</a> overload delegates here.</p>
+<p>Subclasses must implement this primitive. The public <a class="el" href="#a36227293543dbac3d4132b501ca78251" title="Move an rvalue item into the tail of the queue.">push(T&amp;&amp;)</a> overload delegates here.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">item</td><td>The item to move into the queue. </td></tr>
