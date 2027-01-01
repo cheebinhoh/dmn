@@ -145,7 +145,7 @@ TEST(DmnPipeContract, OrdinaryShutdownWakesAccountingWait) {
   ASSERT_EQ(stopper.wait_for(std::chrono::seconds(1)),
             std::future_status::ready);
   ASSERT_EQ(waiterStatus, std::future_status::ready);
-  EXPECT_EQ(waiter.get(), static_cast<uint64_t>(1));
+  EXPECT_EQ(waiter.get(), static_cast<uint64_t>(0));
 }
 
 TEST(DmnPipeContract, ShutdownWakesBlockedReadWithRuntimeError) {

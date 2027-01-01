@@ -99,10 +99,11 @@ or append a future item.
 In scheduled mode, `waitForEmpty()` snapshots accepted ordinary and scheduled
 writes and waits until that snapshot has been consumed. Appending an item is
 not consumption, so the wait includes the deadline and the later read or
-callback. It returns the inbound count captured for that snapshot. Shutdown
-can wake the wait before the count has been processed, so the return value is
-not proof that every item ran. Ordinary `shutdown()` notifies the accounting
-wait after setting its flag and before joining. `shutdown()` with a
+callback. The return is how many of those accepted items have had a callback
+return. If processing catches up, that equals the snapshot. Shutdown can wake
+the wait early; the return is then only that processed prefix, and it can be
+0. A discarded `writeAt()` item is not included. Ordinary `shutdown()` notifies
+the accounting wait after setting its flag and before joining. `shutdown()` with a
 live processing callback rejects later writes, appends due items as their
 deadlines arrive, delivers the FIFO to the callback, and waits through pending
 deadlines before closing the FIFO. That join can wait until the latest pending
