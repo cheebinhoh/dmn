@@ -359,7 +359,7 @@ TEST(DmnPipeScheduledTest, DiscardingShutdownWakesWaitForEmpty) {
   ASSERT_EQ(waiter.wait_for(std::chrono::seconds(1)),
             std::future_status::ready);
   EXPECT_LT(Clock::now() - started, std::chrono::seconds(1));
-  EXPECT_EQ(waiter.get(), 1);
+  EXPECT_EQ(waiter.get(), 0);
   EXPECT_EQ(processed.load(std::memory_order_acquire), 0);
 }
 
@@ -442,7 +442,7 @@ TEST(DmnPipeScheduledTest, DiscardingShutdownWakesOrdinaryWaitForEmpty) {
 
   ASSERT_EQ(waiter.wait_for(std::chrono::seconds(1)),
             std::future_status::ready);
-  EXPECT_EQ(waiter.get(), 1);
+  EXPECT_EQ(waiter.get(), 0);
   EXPECT_EQ(processed.load(std::memory_order_acquire), 0);
 
   {
@@ -456,6 +456,60 @@ TEST(DmnPipeScheduledTest, DiscardingShutdownWakesOrdinaryWaitForEmpty) {
   stopped.get();
   EXPECT_EQ(processed.load(std::memory_order_acquire), 1);
   EXPECT_THROW(pipe.write(2), std::runtime_error);
+}
+
+TEST(DmnPipeScheduledTest, ShutdownReturnsOnlyTheProcessedPrefix) {
+  std::mutex mutex;
+  std::condition_variable started_cond;
+  std::condition_variable release_cond;
+  bool started{false};
+  bool release{false};
+  std::atomic_int processed{0};
+
+  Pipe pipe{"processed-prefix",
+            [&](int) {
+              const auto seen{
+                  processed.fetch_add(1, std::memory_order_acq_rel) + 1};
+              if (seen == 1) {
+                return;
+              }
+
+              std::unique_lock<std::mutex> lock(mutex);
+              started = true;
+              started_cond.notify_one();
+              release_cond.wait(lock, [&release]() { return release; });
+            },
+            1};
+  pipe.write(1);
+  pipe.write(2);
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    ASSERT_TRUE(started_cond.wait_for(lock, std::chrono::seconds(1),
+                                      [&started]() { return started; }));
+  }
+
+  auto waiter{std::async(std::launch::async,
+                         [&pipe]() { return pipe.waitForEmpty(); })};
+  std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  auto stopped{std::async(std::launch::async, [&pipe]() {
+    dmn::Dmn_Io<int> &interface{pipe};
+    interface.shutdown();
+  })};
+
+  ASSERT_EQ(waiter.wait_for(std::chrono::seconds(1)),
+            std::future_status::ready);
+  EXPECT_EQ(waiter.get(), 1);
+  EXPECT_EQ(processed.load(std::memory_order_acquire), 2);
+
+  {
+    std::lock_guard<std::mutex> lock(mutex);
+    release = true;
+    release_cond.notify_one();
+  }
+
+  ASSERT_EQ(stopped.wait_for(std::chrono::seconds(1)),
+            std::future_status::ready);
+  stopped.get();
 }
 
 TEST(DmnPipeScheduledTest, ShutdownDrainsScheduledWritesAtTheirDeadlines) {
