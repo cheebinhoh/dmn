@@ -22,9 +22,12 @@ The pipe combines `Dmn_Io`, a queue implementation, and `Dmn_Proc`. Without a
 processing callback, consumers read synchronously. With a callback supplied to
 the constructor, a background thread repeatedly dequeues up to the configured
 batch count and invokes the callback for each item. Writes enqueue immediately.
-In ordinary mode, `waitForEmpty()` waits for the underlying queue to drain,
-then waits for processed accounting to catch up, unless a processing failure
-is already published. That failure is rethrown immediately. Scheduled mode
+In ordinary mode, `waitForEmpty()` first waits on the queue. That snapshot is
+the queue pop count. It equals accepted writes only when the queue wait ended
+because the FIFO was empty. The pipe then waits for processed accounting to
+cover that pop count, unless shutdown or a processing failure ends the wait.
+A failure is rethrown and no count is returned. The return is the processed
+prefix of that pop-count snapshot, so shutdown can make it 0. Scheduled mode
 snapshots accepted writes instead; see below.
 
 `readAndProcess()` performs the dequeue and invokes callbacks before updating
@@ -97,12 +100,14 @@ a wait for the current head. Ordinary writes also wake it, because writers use
 or append a future item.
 
 In scheduled mode, `waitForEmpty()` snapshots accepted ordinary and scheduled
-writes and waits until that snapshot has been consumed. Appending an item is
-not consumption, so the wait includes the deadline and the later read or
-callback. The return is how many of those accepted items have had a callback
-return. If processing catches up, that equals the snapshot. Shutdown can wake
-the wait early; the return is then only that processed prefix, and it can be
-0. A discarded `writeAt()` item is not included. Ordinary `shutdown()` notifies
+writes and waits until that snapshot has been processed, unless shutdown or a
+retained exception ends the wait first. Appending an item is not processing,
+so the wait includes the deadline and the later read or callback. The return
+is how many of those accepted items have had a callback return. If processing
+catches up, that equals the snapshot. Shutdown can wake the wait early; the
+return is then only that processed prefix, and it can be 0. A discarded
+`writeAt()` item was accepted into the snapshot, but it is not in the returned
+count. Ordinary `shutdown()` notifies
 the accounting wait after setting its flag and before joining. `shutdown()` with a
 live processing callback rejects later writes, appends due items as their
 deadlines arrive, delivers the FIFO to the callback, and waits through pending
@@ -125,9 +130,10 @@ The pipe shutdown flag and underlying queue shutdown flag are separate
 lifecycles. The queue's in-flight guard checks its own shutdown state, so
 setting the pipe flag does not prematurely reject a non-blocking FIFO poll.
 The scheduled worker does not block inside a queue pop, so shutdown can wake
-it without closing the FIFO first. On that wake it appends already-due items
-before taking one FIFO item. It does not hand a due item to the callback
-directly.
+it without closing the FIFO first. On an orderly shutdown wake it appends
+already-due items before taking one FIFO item. A discard stop with a live
+task skips that append, because those items were already removed. It does not
+hand a due item to the callback directly.
 
 A processing callback exception stops further calls to that callback. The
 first exception is retained. `waitForEmpty()` wakes immediately and rethrows
